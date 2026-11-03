@@ -941,3 +941,12 @@ Pendiente de F1: F1.4 (reglas fuera del código: fontanería, sentencias, inform
 - Pruebas: granulares sobre los módulos tocados (`test_golden`, `test_batch`, `test_compile_outputs`, `test_describe`, `test_store`, `test_rules_validate`, `test_motivos`, `test_decisiones`, `test_generadores`, `test_explain`, `test_macros`, `test_talend_translator`, `test_frontend`, `test_selectors`, `test_no_script_specific_names`): 130 pasan. Los goldens no cambian.
 - Verificación: `uv run ruff check .`: limpio. `uv run pytest -q`: suite completa en el commit.
 - Decisión: no se tocan `region.py`, `p08_partition.py` ni `p10_components.py`, que están en diseño por otros. Se usan fachadas con reexportación y `__all__` para que los importadores no cambien. El mixto `ControlMixin` evita pasar el expansor como argumento a cada función de control.
+
+## Hito 50. README y revisión del runbook
+
+- Fecha: 2026-11-03
+- Qué se hizo: `README.md` pasó de vacío a documentar qué es sgm, instalación con `uv sync`, los comandos reales de `src/sgm/cli.py` y `src/sgm/cli_*.py`, qué produce, principios y enlaces a `docs/automatizacion/`.
+- Revisión de `docs/automatizacion/04-runbook.md`: el archivo vive en la rama principal (hito 27) y no está en esta rama, así que no se editó aquí. Contra la rama principal: los comandos `intake`, `facts`, `mapa`, `gaps list`, `explain`, `compile`, `metrics --check` y `rules validate` existen; los campos de reglas (`cuando`, `produce`, `prioridad`, `casos`) coinciden con `rules/mapping/` de esa rama; el límite de 120 s está en `tests/unit/test_invariantes_produccion.py`. Las cifras medidas (26 s, 29 MB) no se volvieron a medir.
+- Pruebas: documentación, sin código nuevo. Los enlaces de `README.md` a `docs/automatizacion/` solo resuelven después de integrar la rama principal.
+- Verificación: `uv run ruff check .`: limpio; `uv run pytest -q`: 376 pasan, 1 se salta (suite completa tras la división de la hito 48).
+- Decisión: no copiar `docs/automatizacion/` a esta rama para no crear conflictos de añadir-añadir al integrar la rama principal.
