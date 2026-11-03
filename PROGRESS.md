@@ -927,3 +927,17 @@ Pendiente de F1: F1.4 (reglas fuera del código: fontanería, sentencias, inform
 - Prueba: métricas y diagnóstico validan la frecuencia de advertencias de `scan()` e `input()` en fixtures separados.
 - Verificación: `uv run pytest -q`: 376 pasan, 1 se salta; `uv run ruff check .`: limpio; `rules validate` limpio; `metrics --check`: trinquete sin empeorar.
 - Decisión: agrupar por texto exacto de advertencia; no generalizar mensajes que pueden señalar distintos nombres o causas.
+
+## Hito 48. Dividir los archivos grandes de src/
+
+- Fecha: 2026-11-03
+- Qué se hizo: se dividieron por responsabilidad los cinco módulos de más de 300 líneas. El código se movió sin cambiarlo, por rangos de líneas, y el módulo original queda como fachada que reexporta los nombres públicos.
+  - `expressions/talend_translator.py` (736 líneas) pasó a `talend_base.py` (tipos y guardas), `talend_parser.py` (tokens y gramática) y `talend_functions.py` (funciones SAS); la fachada queda en 54 líneas.
+  - `expressions/expressions.py` (700) pasó a `inline_base.py`, `inline_functions.py` e `inline_parser.py`; la fachada queda en 141 líneas.
+  - `frontend/macros.py` (478) pasó a `macro_model.py` (tipos, índice y utilidades), `macro_control.py` (`%if` y `%do` como mixto) y `macro_expander.py`; la fachada queda en 37 líneas.
+  - `frontend/steps.py` (305) pasó a `steps_model.py` (tipos de paso); `steps.py` queda en 216 líneas.
+  - `cli.py` (387) pasó a `cli_support.py`, `cli_decisions.py`, `cli_gaps.py`, `cli_env.py` y `cli_rules.py`; `cli.py` queda en 191 líneas y sigue exportando `app` y `_collect`.
+- Mayor archivo tras la división: `talend_functions.py`, con 300 líneas.
+- Pruebas: granulares sobre los módulos tocados (`test_golden`, `test_batch`, `test_compile_outputs`, `test_describe`, `test_store`, `test_rules_validate`, `test_motivos`, `test_decisiones`, `test_generadores`, `test_explain`, `test_macros`, `test_talend_translator`, `test_frontend`, `test_selectors`, `test_no_script_specific_names`): 130 pasan. Los goldens no cambian.
+- Verificación: `uv run ruff check .`: limpio. `uv run pytest -q`: suite completa en el commit.
+- Decisión: no se tocan `region.py`, `p08_partition.py` ni `p10_components.py`, que están en diseño por otros. Se usan fachadas con reexportación y `__all__` para que los importadores no cambien. El mixto `ControlMixin` evita pasar el expansor como argumento a cada función de control.
