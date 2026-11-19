@@ -8879,3 +8879,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 1 módulo de código actualizado, 4 casos nuevos en el test de DataFlow, 1 catálogo actualizado y 0 dependencias nuevas.
 - Decisiones: los enlaces internos usan dataset `(interno)`; cada enlace se ordena por su nodo de origen en el recorrido topológico. No se emite `.dfw` ni se conecta al tenant.
 - Bloqueos: falta propagar esquema al traductor para convertir `select drop`; joins y ramas múltiples siguen pendientes hasta su mapeo específico.
+
+## Hito 299 (2026-11-19). Traducir copias simples de campos a Calculate fields
+
+- `derive` acepta únicamente asignaciones de un identificador simple a otro distinto. Emite un nodo lógico `Calculate fields` con expresión Qlik `[origen]`, conserva la asignación SAS y queda parcial mientras se confirme el esquema, las colisiones, los tipos y missing/null.
+- Se emite un procesador por asignación para preservar el orden de DATA step y permitir que la siguiente lea el campo anterior. Aritmética, autoasignaciones, atributos declarados, estado y parámetros extra permanecen como `Pending:derive`; nunca se copia una expresión SAS como si fuera Qlik.
+- Evidencia: SAS `LESTMTSREF`, p. 44, documenta asignación a variables nuevas o existentes y evaluación del lado derecho; Qlik `Calculate fields processor` documenta campos calculados por expresión Qlik, procesamiento por fila y la limitación de referencias entre nuevos campos del mismo procesador. Catálogo actualizado y change OpenSpec creado/validado.
+- Pruebas TDD: 4 casos nuevos para derivaciones secuenciales, aritmética pendiente, orden dentro de `map.steps` y autoasignación pendiente. `uv run python -m pytest -q tests/unit/test_qlik_dataflow.py`: 12 aprobadas; `uv run ruff check src/sgm/qlik_dataflow.py tests/unit/test_qlik_dataflow.py`: limpio. CI integral: `uv run python tools/ci.py` verde: Ruff, 7146 aprobadas, 655 omitidas, 145 xfail, cruces del corpus (78), oráculo (388 casos) y tablero OK. Se ejecutará de nuevo sobre el árbol preparado para commit.
+- Métricas: 1 módulo de código actualizado, 4 pruebas nuevas, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas.
+- Decisiones: el adaptador solo genera referencias `[campo]` para identificadores SAS ASCII simples; expresiones más amplias se desarrollarán con conversiones SAS→Qlik demostradas. No se reutiliza el traductor Talend.
+- Bloqueos: sin esquema de entrada no se puede confirmar que `target` sea una columna nueva; los casos parciales no se conectan ni validan en Qlik tenant.

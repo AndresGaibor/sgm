@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any
@@ -41,6 +42,8 @@ _MAPPED_KINDS = {
     "write": "Target",
 }
 
+_SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
 
 def _node(node_id: str, kind: str, params: dict, evidence: list[Evidence]) -> DataFlowNode:
     component = _MAPPED_KINDS.get(kind)
@@ -79,22 +82,94 @@ def _node(node_id: str, kind: str, params: dict, evidence: list[Evidence]) -> Da
     )
 
 
+def _derive_nodes(
+    node_id: str, params: dict[str, Any], evidence: list[Evidence]
+) -> list[DataFlowNode]:
+    assignments = params.get("assignments")
+    if not isinstance(assignments, list) or not assignments:
+        return [_node(node_id, "derive", params, evidence)]
+
+    nodes = []
+    for index, assignment in enumerate(assignments, 1):
+        assignment_id = (
+            f"{node_id}:field:{index}" if len(assignments) > 1 else node_id
+        )
+        if not isinstance(assignment, dict):
+            nodes.append(_pending_derive(assignment_id, {"value": assignment}, evidence))
+            continue
+
+        target = assignment.get("target")
+        expression = assignment.get("expression")
+        extra_assignment_params = set(assignment) - {"target", "expression", "origin"}
+        supported = (
+            isinstance(target, str)
+            and isinstance(expression, str)
+            and _SIMPLE_FIELD.fullmatch(target) is not None
+            and _SIMPLE_FIELD.fullmatch(expression.strip()) is not None
+            and target.casefold() != expression.strip().casefold()
+            and not extra_assignment_params
+            and not params.get("declared")
+            and not params.get("estado")
+            and params.get("modo") in {None, "agrega"}
+        )
+        if not supported:
+            nodes.append(
+                _pending_derive(assignment_id, {"assignments": [assignment]}, evidence)
+            )
+            continue
+
+        nodes.append(
+            DataFlowNode(
+                id=assignment_id,
+                kind="Calculate fields",
+                params={
+                    "fields": [
+                        {"name": target, "expression": f"[{expression.strip()}]"}
+                    ],
+                    "source_assignment": deepcopy(assignment),
+                },
+                status="parcial",
+                notes=[
+                    "Falta el esquema de entrada para confirmar que el campo destino no existe ya.",
+                    "La equivalencia de tipos y valores faltantes debe validarse en DataFlow.",
+                ],
+                evidence=list(evidence),
+            )
+        )
+    return nodes
+
+
+def _pending_derive(
+    node_id: str, params: dict[str, Any], evidence: list[Evidence]
+) -> DataFlowNode:
+    node = _node(node_id, "derive", params, evidence)
+    node.notes = [
+        "No hay un conversor SAS a expresiones Qlik para esta asignación."
+    ]
+    return node
+
+
 def _nodes_for(operator: Operator) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
-    if operator.kind != "map" or not isinstance(steps, list) or not steps:
+    if operator.kind != "map":
+        if operator.kind == "derive":
+            return _derive_nodes(operator.id, operator.params, operator.evidence)
+        return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
+    if not isinstance(steps, list) or not steps:
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
     if "branches" in operator.params:
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
 
-    return [
-        _node(
-            f"{operator.id}:step:{index}",
-            str(step.get("kind", "unknown")),
-            step.get("params") if isinstance(step.get("params"), dict) else {},
-            operator.evidence,
-        )
-        for index, step in enumerate(steps, 1)
-    ]
+    nodes = []
+    for index, step in enumerate(steps, 1):
+        step_id = f"{operator.id}:step:{index}"
+        kind = str(step.get("kind", "unknown"))
+        step_params = step.get("params") if isinstance(step.get("params"), dict) else {}
+        if kind == "derive":
+            nodes.extend(_derive_nodes(step_id, step_params, operator.evidence))
+        else:
+            nodes.append(_node(step_id, kind, step_params, operator.evidence))
+    return nodes
 
 
 def map_graph(graph: Graph) -> DataFlowGraph:

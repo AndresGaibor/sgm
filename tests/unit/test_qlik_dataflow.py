@@ -122,6 +122,92 @@ def test_data_step_map_expands_rename_and_keep_in_order():
     assert graph.edges() == before_edges
 
 
+def test_data_step_sequential_derive_assignments_become_calculate_fields():
+    source = "data work.out; set work.in; first=value; second=first; run;"
+    compiled, _ = compile_project({"p.sas": source})
+    graph = compiled["p.sas"].plan.graph
+
+    result = map_graph(graph)
+
+    assert [(node.id, node.kind) for node in result.nodes] == [
+        ("op00001", "Source"),
+        ("op00002:field:1", "Calculate fields"),
+        ("op00002:field:2", "Calculate fields"),
+        ("w00001", "Target"),
+    ]
+    assert [node.params for node in result.nodes[1:3]] == [
+        {
+            "fields": [{"name": "first", "expression": "[value]"}],
+            "source_assignment": {"target": "first", "expression": "value"},
+        },
+        {
+            "fields": [{"name": "second", "expression": "[first]"}],
+            "source_assignment": {"target": "second", "expression": "first"},
+        },
+    ]
+    assert [node.status for node in result.nodes[1:3]] == ["parcial", "parcial"]
+    assert [(edge.src, edge.dst, edge.dataset) for edge in result.edges] == [
+        ("op00001", "op00002:field:1", "(interno)"),
+        ("op00002:field:1", "op00002:field:2", "(interno)"),
+        ("op00002:field:2", "w00001", "WORK.out"),
+    ]
+
+
+def test_derive_with_arithmetic_stays_pending_instead_of_copying_sas_expression():
+    source = "data work.out; set work.in; total=value + 1; run;"
+    compiled, _ = compile_project({"p.sas": source})
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    derived = result.nodes[1]
+    assert derived.kind == "Pending:derive"
+    assert derived.status == "pendiente"
+    assert derived.params["assignments"] == [
+        {"target": "total", "expression": "value + 1"}
+    ]
+    assert "conversor" in " ".join(derived.notes).lower()
+
+
+def test_derive_inside_fused_map_keeps_following_steps_in_order():
+    source = (
+        "data work.out; set work.in; copied=value; "
+        "rename copied=alias; keep alias; run;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    assert [(node.id, node.kind) for node in result.nodes] == [
+        ("op00001", "Source"),
+        ("op00005:step:1", "Calculate fields"),
+        ("op00005:step:2", "Select fields"),
+        ("op00005:step:3", "Select fields"),
+        ("w00001", "Target"),
+    ]
+    assert [(edge.src, edge.dst) for edge in result.edges] == [
+        ("op00001", "op00005:step:1"),
+        ("op00005:step:1", "op00005:step:2"),
+        ("op00005:step:2", "op00005:step:3"),
+        ("op00005:step:3", "w00001"),
+    ]
+
+
+def test_derive_copying_a_field_onto_itself_stays_pending():
+    graph = Graph()
+    graph.add_operator(
+        Operator(
+            "derive",
+            "derive",
+            {"assignments": [{"target": "value", "expression": "value"}]},
+        )
+    )
+
+    result = map_graph(graph)
+
+    assert result.nodes[0].kind == "Pending:derive"
+    assert result.nodes[0].status == "pendiente"
+
+
 def test_drop_without_input_schema_stays_pending():
     graph = Graph()
     graph.add_operator(Operator("drop", "select", {"mode": "drop", "names": ["secret"]}))
