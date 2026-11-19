@@ -8900,3 +8900,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 1 módulo de código actualizado, 1 prueba nueva y 1 prueba ampliada, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas.
 - Decisiones: solo operandos ASCII simples y enteros; se omiten división por cero, formato decimal regional y gramática anidada hasta documentar cada caso.
 - Bloqueos: no hay schema/mapping de missing de la fuente Qlik con que comprobar equivalencia de ejecución.
+
+## Hito 301 (2026-11-19). Documentar la frontera de missing por fuente DataFlow
+
+- Se verificó en documentación oficial que DataFlow puede leer archivos/datasets y tablas desde conexiones heterogéneas; el esquema se revisa por fuente. Qlik reconoce NULL desde ODBC, pero los archivos de texto requieren configurar `NULLINTERPRET` para interpretar un símbolo como NULL.
+- Se documentó en el catálogo que el esquema local SAS de `env/schemas/` aporta tipos SAS, pero no demuestra cómo el conector Qlik representa missing al cargar. No existe evidencia de una conversión universal SAS missing→Qlik NULL.
+- Decisión: conservar las derivaciones aritméticas básicas como parciales; no cambiar el mapeo ni añadir conversión de valores faltantes por conjetura. La prueba debe usar el conector y formato de entrada que se vaya a configurar.
+- Verificación: `uv run python tools/ci.py` verde: Ruff, 7147 aprobadas, 655 omitidas, 145 xfail, cruces del corpus (78), oráculo (388 casos) y tablero OK. Se repite en el árbol preparado para commit.
+- Métricas: 1 catálogo actualizado, 0 archivos de código, 0 dependencias nuevas.
+- Bloqueos: se requiere conocer una fuente representativa de Qlik y su configuración (o el contrato de metadatos que la herramienta validadora puede entregar) para demostrar el mapeo de missing.

@@ -57,8 +57,14 @@ Solo se citan páginas de Qlik Cloud Analytics DataFlow, no de Qlik Talend Data 
 | Sort | [Sort processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-sort.htm) |
 | Deduplicación candidata | [Select fields processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-select-columns.htm) |
 | Exportación/traslado de DataFlows | [Managing data flows](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/managing-data-flows.htm) |
+| Tipos de fuente, esquema y CSV | [Building a data flow](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/Creating-data-flow.htm) |
+| NULL de acuerdo con la entrada | [NULL value handling](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Scripting/null-value-handling.htm) |
 
 Qlik documenta `Select fields` como selección, renombrado y reordenamiento, con `Distinct`; el documento de SAS para `NODUPKEY` define una operación por claves de ordenación. Esas descripciones no prueban que retenga las mismas columnas o la misma observación, por eso `dedup` permanece pendiente.
+
+### Missing y NULL dependen de la fuente
+
+DataFlow admite datasets cargados desde distintos formatos y tablas de conexiones; el esquema de un dataset se puede revisar y actualizar al configurar la fuente. La guía de Qlik indica que valores NULL de ODBC se reconocen como NULL, mientras que los archivos de texto no contienen NULL por definición y requieren configurar `NULLINTERPRET` para interpretar un símbolo como NULL. Por tanto, la expresión aritmética Qlik puede propagar NULL, pero el traductor no puede asumir que un missing numérico SAS llegará como NULL sin conocer el conector, el formato y su configuración. Los esquemas SAS locales describen columnas/tipos SAS y no prueban esa transformación de entrada en Qlik.
 
 ## Evidencia SAS y huella de la IR
 
