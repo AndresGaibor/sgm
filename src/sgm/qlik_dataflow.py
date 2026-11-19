@@ -239,6 +239,62 @@ def _join_node(
     )
 
 
+def _union_node(
+    node_id: str,
+    params: dict[str, Any],
+    evidence: list[Evidence],
+    input_order: list[str],
+) -> DataFlowNode:
+    branches = params.get("columns_by_branch")
+    supported = (
+        len(input_order) >= 2
+        and isinstance(params.get("all"), bool)
+        and params.get("sources") == []
+        and params.get("op") is None
+        and not params.get("outer_union_corr")
+        and isinstance(branches, list)
+        and len(branches) == len(input_order)
+    )
+    columns = []
+    if supported:
+        for branch in branches:
+            if (
+                not isinstance(branch, list)
+                or not branch
+                or not all(
+                    isinstance(column, str) and _SIMPLE_FIELD.fullmatch(column)
+                    for column in branch
+                )
+                or len({column.casefold() for column in branch}) != len(branch)
+            ):
+                supported = False
+                break
+            normalized = [column.casefold() for column in branch]
+            if columns and normalized != [column.casefold() for column in columns]:
+                supported = False
+                break
+            columns = branch
+
+    if not supported:
+        return _node(node_id, "union", params, evidence)
+
+    return DataFlowNode(
+        id=node_id,
+        kind="Union",
+        params={
+            "union_all": params["all"],
+            "columns": list(columns),
+            "input_order": list(input_order),
+            "source_params": deepcopy(params),
+        },
+        status="parcial",
+        notes=[
+            "Falta validar tipos, NULL y eliminación de duplicados en Qlik DataFlow."
+        ],
+        evidence=list(evidence),
+    )
+
+
 def _nodes_for(operator: Operator, input_order: list[str]) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if operator.kind != "map":
@@ -246,6 +302,8 @@ def _nodes_for(operator: Operator, input_order: list[str]) -> list[DataFlowNode]
             return _derive_nodes(operator.id, operator.params, operator.evidence)
         if operator.kind == "join":
             return [_join_node(operator.id, operator.params, operator.evidence, input_order)]
+        if operator.kind == "union":
+            return [_union_node(operator.id, operator.params, operator.evidence, input_order)]
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
     if not isinstance(steps, list) or not steps:
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]

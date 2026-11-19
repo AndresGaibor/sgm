@@ -8919,3 +8919,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 1 módulo de código actualizado, 3 pruebas nuevas, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas.
 - Decisiones: se admiten solo dos entradas, tipo compatible y pares de campos identificadores simples; input order se toma del orden de predecesores de la IR.
 - Bloqueos: falta validar matching de missing/NULL y resolución de nombres de salida en Qlik DataFlow.
+
+## Hito 303 (2026-11-19). Traducir UNION SQL alineado a DataFlow
+
+- La IR SQL conserva los nombres proyectados por rama. El adaptador genera `Union` parcial para `UNION`/`UNION ALL` con dos o más ramas solo si todas tienen nombres simples, únicos e idénticos en el mismo orden; configura si se conservan duplicados y preserva el orden, parámetros y evidencia.
+- La restricción evita confundir la alineación SAS por posición con la alineación Qlik por nombre. `SELECT *`, nombres u orden diferentes, `OUTER UNION CORR`, `EXCEPT`, `INTERSECT` y `SET` de DATA step quedan pendientes.
+- Evidencia: SAS `SQLPROC` pp. 129, 131–132 documenta posición, tipos y duplicados; Qlik Cloud Analytics `Union processor` documenta múltiples entradas, opción de duplicados y campos faltantes rellenados con NULL. No se asumen compatibilidad de tipos ni igualdad de la semántica de NULL/deduplicación.
+- Pruebas TDD: el nuevo caso de mapeo falló antes del adaptador; `tests/unit/test_qlik_dataflow.py`: 19 aprobadas; Ruff y OpenSpec estricto limpios. CI integral repetida verde: 7153 aprobadas, 655 omitidas, 145 xfail, cruces del corpus, oráculo (388 casos) y tablero OK. Una primera corrida falló una vez en la prueba de medición de rendimiento; esa prueba pasó aislada y en la corrida integral siguiente. No se cambió su código ni sus límites.
+- Métricas: 2 módulos de código actualizados, 3 pruebas nuevas, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas.
+- Decisiones: solo proyecciones de columnas explícitas, nombres identificadores ASCII, únicos y en el mismo orden; el tipo permanece parcial porque no se demuestra con las ramas actuales.
+- Bloqueos: se requiere validación Qlik para tipos, NULL y deduplicación; el traductor no se conecta al tenant.

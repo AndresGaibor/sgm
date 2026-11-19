@@ -312,6 +312,74 @@ def test_map_keeps_empty_derive_when_it_carries_declared_fields():
     assert result.nodes[0].params["declared"] == {"created": ["String", 12]}
 
 
+def test_proc_sql_union_maps_only_matching_explicit_projection_names():
+    for operator, union_all in (("union", False), ("union all", True)):
+        source = (
+            "proc sql; create table work.out as "
+            "select id, label from work.lefts "
+            f"{operator} select id, label from work.rights; quit;"
+        )
+        compiled, _ = compile_project({"p.sas": source})
+
+        result = map_graph(compiled["p.sas"].plan.graph)
+
+        union = next(node for node in result.nodes if node.kind == "Union")
+        assert union.status == "parcial"
+        assert union.params["union_all"] is union_all
+        assert union.params["columns"] == ["id", "label"]
+        assert union.params["input_order"] == ["op00002", "op00004"]
+        assert union.params["source_params"]["all"] is union_all
+        assert [(edge.src, edge.dst) for edge in result.edges if edge.dst == union.id] == [
+            ("op00002:field:2", union.id),
+            ("op00004:field:2", union.id),
+        ]
+
+
+def test_union_with_positional_name_mismatch_or_outer_union_corr_stays_pending():
+    for clause, left_projection, right_projection in (
+        ("union all", "select id, label from work.lefts", "select label, id from work.rights"),
+        ("union all", "select id, label from work.lefts", "select id, description from work.rights"),
+        ("union all", "select * from work.lefts", "select * from work.rights"),
+        ("outer union corr", "select id, label from work.lefts", "select id, label from work.rights"),
+    ):
+        source = (
+            "proc sql; create table work.out as "
+            f"{left_projection} {clause} {right_projection}; quit;"
+        )
+        compiled, _ = compile_project({"p.sas": source})
+
+        result = map_graph(compiled["p.sas"].plan.graph)
+
+        union = next(node for node in result.nodes if node.kind == "Pending:union")
+        assert union.status == "pendiente"
+
+
+def test_except_intersect_and_data_step_set_union_remain_pending():
+    for operation in ("except", "intersect"):
+        source = (
+            "proc sql; create table work.out as "
+            f"select id from work.lefts {operation} select id from work.rights; quit;"
+        )
+        compiled, _ = compile_project({"p.sas": source})
+
+        result = map_graph(compiled["p.sas"].plan.graph)
+
+        assert any(node.kind == "Pending:union" for node in result.nodes)
+
+    graph = Graph()
+    graph.add_operator(Operator("left", "read", {"dataset": "WORK.left"}))
+    graph.add_operator(Operator("right", "read", {"dataset": "WORK.right"}))
+    graph.add_operator(
+        Operator("set", "union", {"sources": ["WORK.left", "WORK.right"], "all": True})
+    )
+    graph.add_edge(Edge("left", "set", "WORK.left"))
+    graph.add_edge(Edge("right", "set", "WORK.right"))
+
+    result = map_graph(graph)
+
+    assert result.nodes[2].kind == "Pending:union"
+
+
 def test_drop_without_input_schema_stays_pending():
     graph = Graph()
     graph.add_operator(Operator("drop", "select", {"mode": "drop", "names": ["secret"]}))
