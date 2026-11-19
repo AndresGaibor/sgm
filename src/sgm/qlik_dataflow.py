@@ -178,11 +178,74 @@ def _pending_derive(
     return node
 
 
-def _nodes_for(operator: Operator) -> list[DataFlowNode]:
+def _join_node(
+    node_id: str,
+    params: dict[str, Any],
+    evidence: list[Evidence],
+    input_order: list[str],
+) -> DataFlowNode:
+    join_type = params.get("join_type")
+    keys = params.get("keys")
+    supported = (
+        len(input_order) == 2
+        and isinstance(join_type, str)
+        and join_type in {"inner", "left", "right", "full"}
+        and isinstance(keys, list)
+        and bool(keys)
+        and params.get("condition") is None
+        and params.get("modo") != "merge"
+        and not params.get("in_flags")
+    )
+    conditions = []
+    if supported:
+        for pair in keys:
+            if (
+                not isinstance(pair, (list, tuple))
+                or len(pair) != 2
+                or not all(isinstance(key, str) for key in pair)
+            ):
+                supported = False
+                break
+            left = pair[0].rsplit(".", 1)[-1]
+            right = pair[1].rsplit(".", 1)[-1]
+            if not _SIMPLE_FIELD.fullmatch(left) or not _SIMPLE_FIELD.fullmatch(right):
+                supported = False
+                break
+            conditions.append({"left_key": left, "right_key": right})
+
+    if not supported:
+        node = _node(node_id, "join", params, evidence)
+        node.notes = [
+            "El mapeo inicial exige dos entradas, llaves simples y un tipo soportado.",
+            "MERGE, cross y condiciones arbitrarias quedan pendientes.",
+        ]
+        return node
+
+    return DataFlowNode(
+        id=node_id,
+        kind="Join",
+        params={
+            "join_type": join_type,
+            "conditions": conditions,
+            "input_order": list(input_order),
+            "source_params": deepcopy(params),
+        },
+        status="parcial",
+        notes=[
+            "Falta validar cómo se comparan llaves missing SAS y NULL Qlik.",
+            "El esquema de salida debe revisarse por campos duplicados y renombrados.",
+        ],
+        evidence=list(evidence),
+    )
+
+
+def _nodes_for(operator: Operator, input_order: list[str]) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if operator.kind != "map":
         if operator.kind == "derive":
             return _derive_nodes(operator.id, operator.params, operator.evidence)
+        if operator.kind == "join":
+            return [_join_node(operator.id, operator.params, operator.evidence, input_order)]
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
     if not isinstance(steps, list) or not steps:
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
@@ -195,16 +258,31 @@ def _nodes_for(operator: Operator) -> list[DataFlowNode]:
         kind = str(step.get("kind", "unknown"))
         step_params = step.get("params") if isinstance(step.get("params"), dict) else {}
         if kind == "derive":
+            if (
+                step_params.get("assignments") == []
+                and set(step_params).issubset({"assignments", "outputs"})
+            ):
+                continue
             nodes.extend(_derive_nodes(step_id, step_params, operator.evidence))
+        elif kind == "join":
+            nodes.append(
+                _join_node(
+                    step_id,
+                    step_params,
+                    operator.evidence,
+                    input_order if index == 1 else [],
+                )
+            )
         else:
             nodes.append(_node(step_id, kind, step_params, operator.evidence))
-    return nodes
+    return nodes or [_node(operator.id, operator.kind, operator.params, operator.evidence)]
 
 
 def map_graph(graph: Graph) -> DataFlowGraph:
     """Representa la IR sin certificar equivalencias ni crear recursos Qlik."""
     by_operator = {
-        op_id: _nodes_for(graph.operator(op_id)) for op_id in graph.topological()
+        op_id: _nodes_for(graph.operator(op_id), graph.predecessors(op_id))
+        for op_id in graph.topological()
     }
     nodes = [node for group in by_operator.values() for node in group]
     edges = []

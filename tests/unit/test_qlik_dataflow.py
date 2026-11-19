@@ -234,6 +234,84 @@ def test_derive_copying_a_field_onto_itself_stays_pending():
     assert result.nodes[0].status == "pendiente"
 
 
+def test_proc_sql_equi_join_maps_to_dataflow_join_with_ordered_inputs():
+    for join_type in ("inner", "left", "right", "full"):
+        source = (
+            "proc sql; create table work.out as select * from work.lefts l "
+            f"{join_type} join work.rights r on l.id=r.id; quit;"
+        )
+        compiled, _ = compile_project({"p.sas": source})
+
+        result = map_graph(compiled["p.sas"].plan.graph)
+
+        assert [(node.id, node.kind) for node in result.nodes] == [
+            ("op00001", "Source"),
+            ("op00002", "Source"),
+            ("op00005:step:1", "Join"),
+            ("w00001", "Target"),
+        ]
+        join = result.nodes[2]
+        assert join.status == "parcial"
+        assert join.params["join_type"] == join_type
+        assert join.params["conditions"] == [
+            {"left_key": "id", "right_key": "id"}
+        ]
+        assert join.params["input_order"] == ["op00001", "op00002"]
+        assert join.params["source_params"]["keys"] == [["lefts.id", "rights.id"]]
+        assert [(edge.src, edge.dst, edge.dataset) for edge in result.edges] == [
+            ("op00001", "op00005:step:1", "(interno)"),
+            ("op00002", "op00005:step:1", "(interno)"),
+            ("op00005:step:1", "w00001", "WORK.out"),
+        ]
+
+
+def test_merge_and_cross_joins_remain_pending():
+    for params in (
+        {"join_type": "left", "by": ["id"], "sources": ["WORK.left", "WORK.right"],
+         "modo": "merge"},
+        {"join_type": "cross", "keys": [], "sources": ["WORK.left"]},
+        {"join_type": "inner", "keys": [["left.id", "right.id"]],
+         "condition": "left.id > right.id"},
+        {"join_type": ["inner"], "keys": [["left.id", "right.id"]]},
+        {"join_type": "inner", "keys": [["left.id", 1]]},
+    ):
+        graph = Graph()
+        graph.add_operator(Operator("left", "read", {"dataset": "WORK.left"}))
+        graph.add_operator(Operator("right", "read", {"dataset": "WORK.right"}))
+        graph.add_operator(Operator("join", "join", params))
+        graph.add_edge(Edge("left", "join", "WORK.left"))
+        graph.add_edge(Edge("right", "join", "WORK.right"))
+
+        mapped = map_graph(graph).nodes[2]
+
+        assert mapped.kind == "Pending:join"
+        assert mapped.status == "pendiente"
+
+
+def test_map_keeps_empty_derive_when_it_carries_declared_fields():
+    graph = Graph()
+    graph.add_operator(
+        Operator(
+            "mapped",
+            "map",
+            {
+                "steps": [
+                    {
+                        "kind": "derive",
+                        "params": {"assignments": [], "declared": {"created": ["String", 12]}},
+                    }
+                ]
+            },
+        )
+    )
+
+    result = map_graph(graph)
+
+    assert result.nodes[0].id == "mapped:step:1"
+    assert result.nodes[0].kind == "Pending:derive"
+    assert result.nodes[0].params["declared"] == {"created": ["String", 12]}
+
+
 def test_drop_without_input_schema_stays_pending():
     graph = Graph()
     graph.add_operator(Operator("drop", "select", {"mode": "drop", "names": ["secret"]}))

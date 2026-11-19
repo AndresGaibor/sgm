@@ -8909,3 +8909,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Verificación: `uv run python tools/ci.py` verde: Ruff, 7147 aprobadas, 655 omitidas, 145 xfail, cruces del corpus (78), oráculo (388 casos) y tablero OK. Se repite en el árbol preparado para commit.
 - Métricas: 1 catálogo actualizado, 0 archivos de código, 0 dependencias nuevas.
 - Bloqueos: se requiere conocer una fuente representativa de Qlik y su configuración (o el contrato de metadatos que la herramienta validadora puede entregar) para demostrar el mapeo de missing.
+
+## Hito 302 (2026-11-19). Traducir equijoins SQL acotados a DataFlow
+
+- El adaptador mapea a `Join` los joins de dos entradas con tipo inner/left/right/full y una o más llaves simples explícitas. Conserva condiciones, parámetros SAS originales, orden de entradas y enlaces externos; el candidato queda parcial.
+- `MERGE` de DATA step, cross join, predicados arbitrarios, llaves no simples y joins fuera de la primera posición del mapa permanecen pendientes. El `derive` vacío generado para `SELECT *` se omite dentro de `map.steps` porque no transforma columnas.
+- SAS PROC SQL hace coincidir missing del mismo tipo en sus llaves (`SQLPROC`, p. 102); la documentación Qlik consultada no define la comparación de llaves NULL. También falta validar columnas homónimas del esquema de salida. No se declara equivalencia completa.
+- Evidencia y límites añadidos al catálogo; change OpenSpec creado/validado. TDD RED confirmado para el JOIN SQL real y para conservar un `derive` vacío con metadatos. La prueba focal `tests/unit/test_qlik_dataflow.py` pasa con 16 casos; OpenSpec estricto es válido. CI integral verde: Ruff, 7150 aprobadas, 655 omitidas, 145 xfail, cruces del corpus, oráculo (388 casos) y tablero OK. Se repetirá sobre el árbol preparado para commit.
+- Métricas: 1 módulo de código actualizado, 3 pruebas nuevas, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas.
+- Decisiones: se admiten solo dos entradas, tipo compatible y pares de campos identificadores simples; input order se toma del orden de predecesores de la IR.
+- Bloqueos: falta validar matching de missing/NULL y resolución de nombres de salida en Qlik DataFlow.
