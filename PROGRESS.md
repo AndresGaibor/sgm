@@ -8852,3 +8852,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 0 archivos de código, 0 casos de corpus y 0 dependencias nuevas; 4 artefactos OpenSpec y 2 documentos de diseño/plan.
 - Decisiones: primera implementación prevista para el hito 296, limitada al grafo lógico y estados parciales/pendientes; Qlik Script solo se reevalúa con una instrucción posterior.
 - Bloqueos: falta una API oficial documentada para crear/importar nodos DataFlow; el tipo de `total` sigue sin demostrarse en el SAS de ejemplo.
+
+## Hito 296 (2026-11-19). Mapear SAS a Qlik DataFlow
+
+- Se agregó `src/sgm/qlik_dataflow.py`, un adaptador local desde la IR existente a nodos `Source`, `Filter`, `Aggregate` y `Target`; conserva parámetros, evidencia y enlaces sin leer componentes Talend ni modificar el grafo de entrada.
+- Las fuentes y destinos quedan pendientes por falta de ubicación Qlik; filtros parciales porque la equivalencia de la expresión SAS no está validada; agregados pendientes si el tipo de entrada requerido no está demostrado. Los operadores restantes se conservan como pendientes. No hay llamadas a Qlik ni generación/importación de artefactos; la generación visual sigue NO-GO.
+- Pruebas: RED confirmado por ausencia del módulo; después `uv run python -m pytest -q tests/unit/test_qlik_dataflow.py`: 4 aprobadas. `uv run ruff check .`: limpio. `uv run python tools/ci.py`: verde, 7138 aprobadas, 655 omitidas, 145 xfail; cruces del corpus, oráculo (388 casos) y tablero OK.
+- Métricas: 1 módulo, 1 archivo de pruebas, 4 casos unitarios y 0 dependencias nuevas; no se cambiaron emisores Talend, CLI, frontend ni integración Qlik.
+- Decisiones: el adaptador consume `Graph` directamente y no propaga `Edge.materialize`, que es una decisión de particionado del backend; conserva expresiones SAS sin declarar equivalencia de ejecución Qlik.
+- Bloqueos: sigue faltando contrato oficial de API para generar el grafo visual DataFlow; la conexión con Qlik queda para una etapa posterior.
