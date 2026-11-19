@@ -8870,3 +8870,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 1 documento nuevo, 11 operaciones inventariadas, 0 cambios de código y 0 dependencias nuevas.
 - Decisiones: la herramienta validadora de tenant es responsabilidad del otro componente; este catálogo guía el traductor y no define llamadas de API ni un formato `.dfw` sin contrato oficial.
 - Bloqueos: hace falta acordar con el compañero el modelo de salida/errores del traductor y validador; la generación programática del grafo importable sigue en NO-GO.
+
+## Hito 298 (2026-11-19). Traducir select y rename fusionados a DataFlow
+
+- El adaptador ahora despliega `map.steps` lineales con IDs deterministas `<map-id>:step:<ordinal>`, enlaza cada paso en orden y redirige los enlaces externos al primer/último nodo. `select` y `rename` se representan como `Select fields`; `filter` conserva su mapeo parcial y los demás tipos siguen visibles como pendientes.
+- `select keep` y `rename` quedan parciales; `select drop` queda pendiente porque no hay esquema de entrada para producir una lista positiva de campos. Los mapas con `branches` no se aplanan y siguen pendientes. Parámetros/evidencia se copian y la IR de entrada no se modifica.
+- Prueba focal: `uv run python -m pytest -q tests/unit/test_qlik_dataflow.py`: 8 aprobadas; `uv run ruff check src/sgm/qlik_dataflow.py tests/unit/test_qlik_dataflow.py`: limpio. CI integral: `uv run python tools/ci.py` verde: Ruff, 7142 aprobadas, 655 omitidas, 145 xfail, cruces del corpus, oráculo (388 casos) y tablero OK. El test de medición de procesos pasó aislado y en la repetición integral.
+- Métricas: 1 módulo de código actualizado, 4 casos nuevos en el test de DataFlow, 1 catálogo actualizado y 0 dependencias nuevas.
+- Decisiones: los enlaces internos usan dataset `(interno)`; cada enlace se ordena por su nodo de origen en el recorrido topológico. No se emite `.dfw` ni se conecta al tenant.
+- Bloqueos: falta propagar esquema al traductor para convertir `select drop`; joins y ramas múltiples siguen pendientes hasta su mapeo específico.

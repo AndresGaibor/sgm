@@ -90,3 +90,88 @@ def test_empty_evidence_is_preserved_without_assumptions():
     result = map_graph(graph)
 
     assert result.nodes[0].evidence == []
+
+
+def test_data_step_map_expands_rename_and_keep_in_order():
+    source = "data work.out; set work.in; rename a=b; keep b; run;"
+    compiled, _ = compile_project({"p.sas": source})
+    graph = compiled["p.sas"].plan.graph
+    before_operators = deepcopy(graph.operators())
+    before_edges = graph.edges()
+
+    result = map_graph(graph)
+
+    assert [(node.id, node.kind) for node in result.nodes] == [
+        ("op00001", "Source"),
+        ("op00004:step:1", "Select fields"),
+        ("op00004:step:2", "Select fields"),
+        ("w00001", "Target"),
+    ]
+    rename, select = result.nodes[1:3]
+    assert rename.params == {"pairs": [["a", "b"]]}
+    assert select.params["mode"] == "keep"
+    assert select.params["names"] == ["b"]
+    assert [rename.status, select.status] == ["parcial", "parcial"]
+    assert all(node.evidence for node in (rename, select))
+    assert [(edge.src, edge.dst, edge.dataset) for edge in result.edges] == [
+        ("op00001", "op00004:step:1", "(interno)"),
+        ("op00004:step:1", "op00004:step:2", "(interno)"),
+        ("op00004:step:2", "w00001", "WORK.out"),
+    ]
+    assert graph.operators() == before_operators
+    assert graph.edges() == before_edges
+
+
+def test_drop_without_input_schema_stays_pending():
+    graph = Graph()
+    graph.add_operator(Operator("drop", "select", {"mode": "drop", "names": ["secret"]}))
+
+    result = map_graph(graph)
+
+    assert result.nodes[0].kind == "Select fields"
+    assert result.nodes[0].status == "pendiente"
+    assert "esquema" in " ".join(result.nodes[0].notes).lower()
+    assert result.nodes[0].params["names"] == ["secret"]
+
+
+def test_unknown_step_inside_linear_map_is_pending_and_keeps_outer_edges():
+    graph = Graph()
+    graph.add_operator(Operator("source", "read", {"dataset": "WORK.input"}))
+    graph.add_operator(
+        Operator(
+            "mapped",
+            "map",
+            {"steps": [{"kind": "mystery_step", "params": {"value": 7}}]},
+        )
+    )
+    graph.add_operator(Operator("target", "write", {"dataset": "WORK.output"}))
+    graph.add_edge(Edge("source", "mapped", "(interno)"))
+    graph.add_edge(Edge("mapped", "target", "WORK.output"))
+
+    result = map_graph(graph)
+
+    pending = next(node for node in result.nodes if node.id == "mapped:step:1")
+    assert pending.kind == "Pending:mystery_step"
+    assert pending.status == "pendiente"
+    assert pending.params == {"value": 7}
+    assert [(edge.src, edge.dst, edge.dataset) for edge in result.edges] == [
+        ("source", "mapped:step:1", "(interno)"),
+        ("mapped:step:1", "target", "WORK.output"),
+    ]
+
+
+def test_branched_map_remains_pending_without_flattening():
+    graph = Graph()
+    graph.add_operator(Operator("source", "read", {"dataset": "WORK.input"}))
+    graph.add_operator(Operator("branched", "map", {"branches": [{"expression": "a > 0"}]}))
+    graph.add_edge(Edge("source", "branched", "(interno)"))
+
+    result = map_graph(graph)
+
+    mapped = next(node for node in result.nodes if node.id == "branched")
+    assert mapped.kind == "Pending:map"
+    assert mapped.status == "pendiente"
+    assert mapped.params["branches"] == [{"expression": "a > 0"}]
+    assert [(edge.src, edge.dst, edge.dataset) for edge in result.edges] == [
+        ("source", "branched", "(interno)")
+    ]

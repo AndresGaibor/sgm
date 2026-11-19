@@ -29,6 +29,8 @@ Los estados califican la traducción semántica. Aún no existe un contrato púb
 | `aggregate` | `Aggregate` | `group_by`, `aggregations` (`expression`, `alias`), `outputs`, `pendiente`, `group_outputs`, `output_order` | Campos de agrupación, campo agregado, operación y nombre de salida | **Pendiente:** Qlik documenta agrupación y operaciones como sum, average y count, pero falta comprobar pares concretos de tipos, missing/null, precisión, funciones SAS y orden/salida de columnas antes de emitir una equivalencia. |
 | `write` | `Target` | `dataset` | Destino tipo Data Files o conexión, espacio/ruta y formato de salida | **Pendiente:** el dataset de salida SAS no basta para elegir destino, espacio, nombre de archivo o formato Qlik. |
 
+En el adaptador actual, `select`/`rename` de nodos directos y de cadenas `map.steps` se exponen como `Select fields`. `select keep` y `rename` quedan parciales; `select drop` sin esquema de entrada queda pendiente. La fila conserva estado parcial porque los parámetros lógicos todavía no son un payload serializable de Qlik.
+
 ## Límites del traductor que afectan el catálogo
 
 1. La IR final de compilación puede contener un nodo `map` con una lista ordenada de suboperaciones (`filter`, `derive`, `rename`, `select`, `join`). El adaptador debe inspeccionar tanto nodos directos como esos pasos internos; no debe marcar el `map` completo como una operación Qlik desconocida ni perder el orden.
@@ -73,7 +75,7 @@ Los parámetros anteriores reflejan constructores de la IR, no un contrato de AP
 
 ## Siguiente trabajo técnico
 
-1. Añadir pruebas de `map_graph` para `select`, `rename`, `derive`, `join`, `union`, `sort`, `dedup` y para pasos internos de `map`.
-2. Traducir primero los casos parciales más acotados y verificables: selección `keep`, renombrado con esquema conocido, orden por campo simple y expresiones de cálculo que ya tengan traductor SAS→Qlik documentado.
-3. Mantener pendientes `dedup` por clave, joins no equitativos/cross, uniones con alineación no demostrada y agregados sin tipos y semántica verificados.
+1. Traducir `derive` a `Calculate fields` solo para expresiones que tengan conversión SAS→Qlik demostrada; mantener los demás pasos dentro de `map` como pendientes.
+2. Implementar `join` y `union` por casos acotados, probando número de entradas, llaves y alineación de campos.
+3. Mantener pendientes `dedup` por clave y agregados hasta verificar selección de observación, tipos, missing/null y semántica.
 4. Acordar con la herramienta validadora el modelo de salida y los errores que recibe; ese acuerdo no habilita por sí solo a crear recursos ni a llamar la API del tenant desde este traductor.
