@@ -1,0 +1,79 @@
+# Catálogo inicial de equivalencias SAS a Qlik DataFlow
+
+**Revisión:** 2026-11-19
+**Alcance:** nodos actuales `read`, `filter`, `aggregate`, `write` y operaciones priorizadas `select`, `rename`, `derive`, `join`, `union`, `sort`, `dedup`.
+
+Este catálogo guía el traductor desde la IR SAS hacia componentes de **Qlik Cloud Analytics DataFlow**. Un componente documentado como candidato no significa que el traductor ya lo emita ni que el resultado se pueda importar o ejecutar. La integración con el tenant y su validación pertenecen a otra herramienta. No se usa documentación de Qlik Talend Data Integration como prueba de comportamiento de Analytics DataFlow.
+
+## Estados
+
+- **Soportada:** forma SAS, componente DataFlow, configuración y semántica están demostrados; hay prueba del traductor para el caso.
+- **Parcial:** existe un componente candidato y una parte de la semántica coincide, pero hay diferencias de expresiones, esquema, valores faltantes, orden u otros casos todavía no cubiertos.
+- **Pendiente:** falta evidencia suficiente o no hay una configuración DataFlow equivalente demostrada. El traductor debe conservar la operación y su evidencia sin inventar componente ni parámetros.
+
+Los estados califican la traducción semántica. Aún no existe un contrato público revisado para generar programáticamente el grafo visual de DataFlow; por eso ninguna fila certifica un artefacto importable o ejecutable.
+
+## Matriz
+
+| Operación IR SAS | Componente DataFlow candidato | Parámetros SAS de la IR que deben traducirse | Parámetros/configuración DataFlow documentados | Estado inicial |
+|---|---|---|---|---|
+| `read` | `Source` | `dataset`; a veces `in` | Tipo de fuente y recurso/dataset que se leerá | **Pendiente:** el nombre SAS no identifica por sí mismo un recurso, conexión o archivo del tenant. |
+| `filter` | `Filter` | `expression`; opcionalmente `outputs` | Campo, operador, comparación con valor o campo, combinación de filtros | **Parcial:** la IR conserva una expresión SAS general; DataFlow configura predicados por campo. Hay que traducir operadores, funciones y semántica de missing/null antes de declararla equivalente. |
+| `select` | `Select fields` | `mode` (`keep`/`drop`), `names` | Campos seleccionados, su orden y opción `Distinct` | **Parcial:** `keep` puede convertirse cuando los nombres están demostrados. `drop` exige conocer el esquema para enumerar lo que se conserva. `Distinct` no debe activarse por inferencia. |
+| `rename` | `Select fields` | `pairs` (campo origen, campo destino) | Renombrado y orden de los campos | **Parcial:** requiere resolver nombres contra el esquema de entrada y preservar los demás campos. |
+| `derive` | `Calculate fields` | `assignments` (`target`, `expression`), opcionalmente `declared`, `outputs`, `modo`, `estado` | Nombre del campo y expresión Qlik Script por cada campo calculado | **Parcial:** requiere traducción de expresiones SAS; el procesador evalúa expresiones por fila, no agregaciones ni funciones interregistro, y no permite que un campo nuevo se use dentro de la misma instancia del procesador. |
+| `join` | `Join` | `join_type`, `keys`, `sources`, `condition`; DATA step `MERGE` también puede aportar `by`, `in_flags`, `modo` | Dos entradas, tipo inner/left/right/full y pares de campos llave | **Parcial:** candidato solo para join de dos entradas con llaves de igualdad y tipo compatible. `cross`, predicados arbitrarios, cardinalidad y la semántica fila a fila de `MERGE` requieren manejo o evidencia adicional. |
+| `union` | `Union` | `sources`; ramas SQL pueden aportar `all`, `outer_union_corr`, `columns_by_branch`, `outputs` | Varias entradas y opción para conservar o quitar duplicados | **Parcial:** `UNION ALL` y eliminación de duplicados tienen candidatos documentados, pero hay que validar cómo se alinean los campos, los tipos y las ramas `OUTER UNION CORR` antes de emitirlo. |
+| `sort` | `Sort` | `by`, `descending`, `inputs`, `equals`, `outputs` | Una o más claves de campo y orden ascendente/descendente | **Parcial:** los órdenes básicos por campo tienen candidato. No se da por cubierta la colación, missing values, estabilidad `EQUALS/NOEQUALS` ni semántica de formatos SAS. |
+| `dedup` | `Select fields` con `Distinct`, candidato limitado | `by`, `keep`, `outputs`, `duplicate_outputs` | Selección de campos y eliminación de filas duplicadas | **Pendiente:** `Distinct` sobre las columnas seleccionadas no demuestra `NODUPKEY` por subconjunto conservando la fila elegida ni la salida `DUPOUT=`. Solo se reconsidera por caso SAS demostrado. |
+| `aggregate` | `Aggregate` | `group_by`, `aggregations` (`expression`, `alias`), `outputs`, `pendiente`, `group_outputs`, `output_order` | Campos de agrupación, campo agregado, operación y nombre de salida | **Pendiente:** Qlik documenta agrupación y operaciones como sum, average y count, pero falta comprobar pares concretos de tipos, missing/null, precisión, funciones SAS y orden/salida de columnas antes de emitir una equivalencia. |
+| `write` | `Target` | `dataset` | Destino tipo Data Files o conexión, espacio/ruta y formato de salida | **Pendiente:** el dataset de salida SAS no basta para elegir destino, espacio, nombre de archivo o formato Qlik. |
+
+## Límites del traductor que afectan el catálogo
+
+1. La IR final de compilación puede contener un nodo `map` con una lista ordenada de suboperaciones (`filter`, `derive`, `rename`, `select`, `join`). El adaptador debe inspeccionar tanto nodos directos como esos pasos internos; no debe marcar el `map` completo como una operación Qlik desconocida ni perder el orden.
+2. El mapeo debe usar `Operator.kind`, `Operator.params`, `Operator.schema` y `Evidence`; no debe depender de `Operator.component` ni de estados de Talend.
+3. Si falta un tipo o nombre de campo, el resultado debe quedar parcial o pendiente con la razón y la evidencia disponibles. Los esquemas externos se leen de `env/schemas.json` y los tipos derivados solo se aceptan si el SAS los demuestra; no se consultan bases.
+4. Los estados del catálogo son punto de partida. Una fila pasa a **Soportada** solo después de pruebas de semántica y de que la frontera de salida del traductor esté acordada con la herramienta validadora del tenant.
+5. La documentación de construcción y exportación de DataFlows describe el flujo de trabajo del producto, pero no define el contrato para serializar nodos o crear programáticamente el grafo. La generación de un DataFlow importable sigue **NO-GO** hasta verificar un contrato oficial.
+
+## Evidencia de Qlik
+
+Solo se citan páginas de Qlik Cloud Analytics DataFlow, no de Qlik Talend Data Integration.
+
+| Componente | Evidencia oficial |
+|---|---|
+| Fuentes, procesadores y destinos | [Building a data flow](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/Creating-data-flow.htm) |
+| Filter | [Filter processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-filter.htm) |
+| Select y rename | [Select fields processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-select-columns.htm) |
+| Derivaciones | [Calculate fields processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-calculate-fields.htm) |
+| Join | [Join processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-join.htm) |
+| Union | [Union processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-union.htm) |
+| Aggregate | [Aggregate processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-aggregate.htm) |
+| Sort | [Sort processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-sort.htm) |
+| Deduplicación candidata | [Select fields processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-select-columns.htm) |
+| Exportación/traslado de DataFlows | [Managing data flows](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/managing-data-flows.htm) |
+
+Qlik documenta `Select fields` como selección, renombrado y reordenamiento, con `Distinct`; el documento de SAS para `NODUPKEY` define una operación por claves de ordenación. Esas descripciones no prueban que retenga las mismas columnas o la misma observación, por eso `dedup` permanece pendiente.
+
+## Evidencia SAS y huella de la IR
+
+| Semántica SAS | Referencia local por página | Constructor/forma de IR |
+|---|---|---|
+| Selección SQL y cláusulas | [SAS SQLPROC, índice](../referencia/sas/sqlproc.INDEX.md), `SELECT` p. 37; [texto](../referencia/sas/sqlproc.txt) | `select`: `mode`, `names`; `src/sgm/ir/operadores.py`, `proyectar` |
+| Asignación DATA step | [SAS LESTMTSREF, índice](../referencia/sas/lestmtsref.INDEX.md), p. 44; [texto](../referencia/sas/lestmtsref.txt) | `derive`: `assignments`; `operadores.py`, `calcular` |
+| Renombrado de variables | [SAS LEDSOPTSREF, índice](../referencia/sas/ledsoptsref.INDEX.md), `RENAME=` p. 82; [texto](../referencia/sas/ledsoptsref.txt) | `rename`: `pairs`; `operadores.py`, `renombrar` |
+| Join y predicados de join | [SAS SQLPROC, índice](../referencia/sas/sqlproc.INDEX.md), joins pp. 96–101; [texto](../referencia/sas/sqlproc.txt) | `join`: `join_type`, `keys`, `sources`, `condition`; `operadores.py`, `unir` y `combinar` |
+| Set operators, UNION y OUTER UNION | [SAS SQLPROC, índice](../referencia/sas/sqlproc.INDEX.md), pp. 129–135; [texto](../referencia/sas/sqlproc.txt) | `union`: `sources`, `all`, `outer_union_corr`, `columns_by_branch`; `operadores.py`, `concatenar` y `ramas_union` |
+| Ordenamiento | [SAS PROC, índice](../referencia/sas/proc.INDEX.md), `PROC SORT` p. 2460; [texto](../referencia/sas/proc.txt) | `sort`: `by`, `descending`, `inputs`, `equals`; `operadores.py`, `ordenar` |
+| `NODUPKEY` y observaciones duplicadas | [SAS PROC, índice](../referencia/sas/proc.INDEX.md), ejemplo `NODUPKEY` p. 2502; [texto](../referencia/sas/proc.txt) | `dedup`: `by`, `keep`, `outputs`, `duplicate_outputs`; `operadores.py`, `deduplicar` |
+| Funciones agregadas | [SAS SQLPROC, índice](../referencia/sas/sqlproc.INDEX.md), uso de funciones agregadas pp. 76–82; [texto](../referencia/sas/sqlproc.txt) | `aggregate`: `group_by`, `aggregations`, `group_outputs`; `operadores.py`, `agregar` |
+
+Los parámetros anteriores reflejan constructores de la IR, no un contrato de API de Qlik. Las páginas citadas y la descripción de `OPERATOR_KINDS` están en `src/sgm/ir/operadores.py` y `src/sgm/ir/models.py`; la fusión de pasos en `map` ocurre en `src/sgm/passes/p06_flow_fusion.py`.
+
+## Siguiente trabajo técnico
+
+1. Añadir pruebas de `map_graph` para `select`, `rename`, `derive`, `join`, `union`, `sort`, `dedup` y para pasos internos de `map`.
+2. Traducir primero los casos parciales más acotados y verificables: selección `keep`, renombrado con esquema conocido, orden por campo simple y expresiones de cálculo que ya tengan traductor SAS→Qlik documentado.
+3. Mantener pendientes `dedup` por clave, joins no equitativos/cross, uniones con alineación no demostrada y agregados sin tipos y semántica verificados.
+4. Acordar con la herramienta validadora el modelo de salida y los errores que recibe; ese acuerdo no habilita por sí solo a crear recursos ni a llamar la API del tenant desde este traductor.

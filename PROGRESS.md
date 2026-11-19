@@ -8861,3 +8861,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 1 módulo, 1 archivo de pruebas, 4 casos unitarios y 0 dependencias nuevas; no se cambiaron emisores Talend, CLI, frontend ni integración Qlik.
 - Decisiones: el adaptador consume `Graph` directamente y no propaga `Edge.materialize`, que es una decisión de particionado del backend; conserva expresiones SAS sin declarar equivalencia de ejecución Qlik.
 - Bloqueos: sigue faltando contrato oficial de API para generar el grafo visual DataFlow; la conexión con Qlik queda para una etapa posterior.
+
+## Hito 297 (2026-11-19). Catalogar equivalencias iniciales SAS a DataFlow
+
+- Se añadió `docs/qlik-dataflow/catalogo-equivalencias-sas-dataflow.md` con 11 operaciones IR: `read`, `filter`, `select`, `rename`, `derive`, `join`, `union`, `sort`, `dedup`, `aggregate` y `write`. Para cada una registra el componente candidato, parámetros IR y DataFlow, estado, límite semántico y evidencia oficial Qlik/SAS.
+- Se dejaron estados conservadores: ninguna operación figura como soportada hasta implementar pruebas del traductor; `aggregate` y `dedup` quedan pendientes, las equivalencias parciales explicitan condiciones que deben probarse. Se documentó que `map` puede contener pasos fusionados que el adaptador tendrá que procesar en orden.
+- Verificación documental: referencias locales existentes y páginas SAS citadas presentes en los índices. `uv run ruff check .` limpio. `uv run python tools/ci.py`: verde, 7138 aprobadas, 655 omitidas, 145 xfail; cruces del corpus (78), oráculo (388 casos) y tablero OK. Se repetirá sobre el árbol final con esta entrada antes del commit.
+- Métricas: 1 documento nuevo, 11 operaciones inventariadas, 0 cambios de código y 0 dependencias nuevas.
+- Decisiones: la herramienta validadora de tenant es responsabilidad del otro componente; este catálogo guía el traductor y no define llamadas de API ni un formato `.dfw` sin contrato oficial.
+- Bloqueos: hace falta acordar con el compañero el modelo de salida/errores del traductor y validador; la generación programática del grafo importable sigue en NO-GO.
