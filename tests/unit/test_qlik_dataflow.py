@@ -153,19 +153,45 @@ def test_data_step_sequential_derive_assignments_become_calculate_fields():
     ]
 
 
-def test_derive_with_arithmetic_stays_pending_instead_of_copying_sas_expression():
-    source = "data work.out; set work.in; total=value + 1; run;"
-    compiled, _ = compile_project({"p.sas": source})
+def test_derive_simple_numeric_arithmetic_maps_to_qlik_expression():
+    for source_expression, qlik_expression in [
+        ("value + 1", "[value] + 1"),
+        ("left - right", "[left] - [right]"),
+        ("value * 2", "[value] * 2"),
+    ]:
+        source = (
+            "data work.out; set work.in; "
+            f"total={source_expression}; run;"
+        )
+        compiled, _ = compile_project({"p.sas": source})
 
-    result = map_graph(compiled["p.sas"].plan.graph)
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
 
-    derived = result.nodes[1]
-    assert derived.kind == "Pending:derive"
-    assert derived.status == "pendiente"
-    assert derived.params["assignments"] == [
-        {"target": "total", "expression": "value + 1"}
-    ]
-    assert "conversor" in " ".join(derived.notes).lower()
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [
+            {"name": "total", "expression": qlik_expression}
+        ]
+        assert derived.params["source_assignment"] == {
+            "target": "total",
+            "expression": source_expression,
+        }
+        assert "faltantes" in " ".join(derived.notes).lower()
+
+
+def test_derive_unverified_arithmetic_forms_stay_pending():
+    for expression in ("value / 2", "value + 1.5", "(value + 1) * 2", "value ** 2"):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.status == "pendiente"
+        assert derived.params["assignments"] == [
+            {"target": "result", "expression": expression}
+        ]
+        assert "conversor" in " ".join(derived.notes).lower()
 
 
 def test_derive_inside_fused_map_keeps_following_steps_in_order():

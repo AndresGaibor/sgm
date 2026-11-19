@@ -43,6 +43,33 @@ _MAPPED_KINDS = {
 }
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_INTEGER = re.compile(r"^\d+$")
+
+
+def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
+    expression = expression.strip()
+    if _SIMPLE_FIELD.fullmatch(expression):
+        return f"[{expression}]", {expression.casefold()}
+
+    operand = r"[A-Za-z_][A-Za-z0-9_]*|\d+"
+    match = re.fullmatch(
+        rf"(?P<left>{operand})\s*(?P<operator>[+*\-])\s*(?P<right>{operand})",
+        expression,
+    )
+    if match is None:
+        return None
+
+    rendered = []
+    fields = set()
+    for value in (match["left"], match["right"]):
+        if _SIMPLE_FIELD.fullmatch(value):
+            rendered.append(f"[{value}]")
+            fields.add(value.casefold())
+        elif _INTEGER.fullmatch(value):
+            rendered.append(value)
+        else:
+            return None
+    return f"{rendered[0]} {match['operator']} {rendered[1]}", fields
 
 
 def _node(node_id: str, kind: str, params: dict, evidence: list[Evidence]) -> DataFlowNode:
@@ -100,13 +127,15 @@ def _derive_nodes(
 
         target = assignment.get("target")
         expression = assignment.get("expression")
+        translated = (
+            _qlik_expression(expression) if isinstance(expression, str) else None
+        )
         extra_assignment_params = set(assignment) - {"target", "expression", "origin"}
         supported = (
             isinstance(target, str)
-            and isinstance(expression, str)
             and _SIMPLE_FIELD.fullmatch(target) is not None
-            and _SIMPLE_FIELD.fullmatch(expression.strip()) is not None
-            and target.casefold() != expression.strip().casefold()
+            and translated is not None
+            and target.casefold() not in translated[1]
             and not extra_assignment_params
             and not params.get("declared")
             and not params.get("estado")
@@ -124,7 +153,7 @@ def _derive_nodes(
                 kind="Calculate fields",
                 params={
                     "fields": [
-                        {"name": target, "expression": f"[{expression.strip()}]"}
+                        {"name": target, "expression": translated[0]}
                     ],
                     "source_assignment": deepcopy(assignment),
                 },

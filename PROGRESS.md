@@ -8889,3 +8889,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 1 módulo de código actualizado, 4 pruebas nuevas, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas.
 - Decisiones: el adaptador solo genera referencias `[campo]` para identificadores SAS ASCII simples; expresiones más amplias se desarrollarán con conversiones SAS→Qlik demostradas. No se reutiliza el traductor Talend.
 - Bloqueos: sin esquema de entrada no se puede confirmar que `target` sea una columna nueva; los casos parciales no se conectan ni validan en Qlik tenant.
+
+## Hito 300 (2026-11-19). Traducir aritmética binaria básica a DataFlow
+
+- La expresión de `derive` ahora convierte exactamente una operación `+`, `-` o `*` con operandos de identificador simple o entero sin signo a expresiones Qlik (`[campo] + 1`, `[izq] - [der]`, `[campo] * 2`). Las expresiones originales SAS se conservan.
+- Las derivaciones permanecen parciales por esquema y tipo de campos, precisión y representación de missing. SAS produce missing al operar con un missing (`LRCON`, pp. 128 y 143–144); Qlik documenta propagación de NULL. Sin conocer el tipo de fuente ni cómo se cargó el missing, no se marca soportado.
+- División, decimales, paréntesis, exponentes, funciones, operadores unarios y expresiones con más de una operación siguen `Pending:derive`. No se usa el traductor Talend ni se consulta tenant.
+- Evidencia incorporada al catálogo desde SAS `LRCON` y Qlik Cloud Analytics `Numeric operators`, `NULL value handling` y `Calculate fields processor`; change OpenSpec creado/validado.
+- Pruebas: TDD RED confirmado para suma antes del cambio; `uv run python -m pytest -q tests/unit/test_qlik_dataflow.py`: 13 aprobadas; Ruff focal limpio. `uv run python tools/ci.py`: verde, Ruff, 7147 aprobadas, 655 omitidas, 145 xfail, cruces del corpus (78), oráculo (388 casos) y tablero OK. Se repetirá sobre el árbol preparado para commit.
+- Métricas: 1 módulo de código actualizado, 1 prueba nueva y 1 prueba ampliada, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas.
+- Decisiones: solo operandos ASCII simples y enteros; se omiten división por cero, formato decimal regional y gramática anidada hasta documentar cada caso.
+- Bloqueos: no hay schema/mapping de missing de la fuente Qlik con que comprobar equivalencia de ejecución.
