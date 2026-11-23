@@ -9069,3 +9069,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Aceptación estructural local `.dfw`: 27/388 (6,96%), 361 no serializables y 0 serializados rechazados. Nodos parciales: 344/1445 (23,81%). Estas cifras no demuestran equivalencia SAS ni importación o ejecución Qlik.
 - Decisiones: se deja pendiente `SET` cuando no hay esquemas completos que demuestren compatibilidad de campos; no se infiere que `Union` preserve el orden/semántica de columnas. No se amplía `NODUPKEY`, `NODUPREC` ni `DUPOUT` sin equivalencia de fila retenida.
 - Bloqueos: permanecen sin resolver puertos de ramas, agregados `COUNT`, `SET`/`OUTER UNION`, deduplicación SAS por clave y orden completo por todas las columnas.
+
+## Hito 317 (2026-11-23). Mapear `COMPRESS` de un argumento y auditar pendientes residuales
+
+- `COMPRESS(campo)` sin lista de caracteres ni modificadores se emite como `PurgeChar([campo], ' ')`. SAS documenta que esa forma elimina blancos y restringe la función a SBCS; Qlik documenta `PurgeChar(text, remove_chars)`. El nodo sigue parcial porque faltan validar charset, campo/tipo, missing y la forma importada en DataFlow. Las demás variantes continúan pendientes.
+- Auditoría de pendientes residuales en el corpus: `union` 21 nodos/15 casos: los casos `SET` no llevan esquema completo de cada entrada y `OUTER UNION CORR` requiere alinear columnas por nombre/ausencia; `dedup` 12 nodos/10 casos: subconsultas con eliminación de duplicados o `NODUPKEY`/`DUPOUT` cuya semántica de fila sobreviviente no se puede reducir a `SELECT DISTINCT`; `sort` 2 nodos/2 casos: `BY _ALL_` sin esquema completo demostrado. No se relajaron esas restricciones.
+- CI integral: Ruff, suite (7196 aprobadas, 655 omitidas, 145 xfailed), cruces del corpus, oráculo de 388 casos y tablero OK.
+- Métricas actuales (388 casos): 29 `.dfw` aceptados por `dataflow-local` (7,47%), 359 no serializables y 0 serializados inválidos. Hay 346/1445 nodos de transformación parciales (23,94%) y 564 nodos `Pending:derive` en 243 casos. Estos porcentajes describen candidatos y aceptación estructural local, no equivalencia SAS ni importación/ejecución Qlik.
+- Decisiones: traducir solo la forma por defecto de un argumento; no suponer que lista/modificadores, missing o charset tienen equivalencia.
+- Bloqueos: los 73 `COUNT`, 120 mapas con ramas, `SET`/`OUTER UNION`, deduplicación SAS por llave y orden `BY _ALL_` permanecen sin salida verificable.

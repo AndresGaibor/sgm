@@ -31,12 +31,18 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
         return f"[{expression}]", {expression.casefold()}
 
     function = re.fullmatch(
-        r"(?i)(UPCASE|LOWCASE|STRIP)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
+        r"(?i)(UPCASE|LOWCASE|STRIP|COMPRESS)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
         expression,
     )
     if function is not None:
         field = function.group(2)
-        return f"{_TEXT_FUNCTIONS[function.group(1).upper()]}([{field}])", {field.casefold()}
+        name = function.group(1).upper()
+        rendered = (
+            f"PurgeChar([{field}], ' ')"
+            if name == "COMPRESS"
+            else f"{_TEXT_FUNCTIONS[name]}([{field}])"
+        )
+        return rendered, {field.casefold()}
 
     operand = r"[A-Za-z_][A-Za-z0-9_]*|\d+"
     match = re.fullmatch(
@@ -141,8 +147,8 @@ def _derive_nodes(
                 notes=[
                     "Falta el esquema de entrada para confirmar que el campo destino no existe ya.",
                     "La equivalencia de tipos y valores faltantes debe validarse en DataFlow.",
-                    "Funciones de texto limitadas a un campo y sin opciones; alfabeto y colación "
-                    "deben validarse.",
+                    "Funciones de texto limitadas a un campo y sin opciones; charset, colación "
+                    "y missing deben validarse.",
                 ],
                 evidence=list(evidence),
             )

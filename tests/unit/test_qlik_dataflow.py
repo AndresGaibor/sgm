@@ -179,6 +179,7 @@ def test_derive_maps_single_argument_text_functions_with_simple_fields():
         ("UPCASE", "Upper"),
         ("LOWCASE", "Lower"),
         ("STRIP", "Trim"),
+        ("COMPRESS", "PurgeChar"),
     ]:
         source = f"data work.out; set work.in; result={sas_function}(text); run;"
         compiled, _ = compile_project({"p.sas": source})
@@ -186,12 +187,21 @@ def test_derive_maps_single_argument_text_functions_with_simple_fields():
         derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
 
         assert derived.kind == "Calculate fields"
-        assert derived.params["fields"] == [{"name": "result", "expression": f"{qlik_function}([text])"}]
+        expression = (
+            f"{qlik_function}([text], ' ')" if sas_function == "COMPRESS"
+            else f"{qlik_function}([text])"
+        )
+        assert derived.params["fields"] == [{"name": "result", "expression": expression}]
         assert derived.status == "parcial"
 
 
 def test_derive_text_function_with_options_or_nested_argument_stays_pending():
-    for expression in ("COMPRESS(text)", "UPCASE(STRIP(text))", "UPCASE(text, 'a')"):
+    for expression in (
+        "COMPRESS(text, 'a')",
+        "COMPRESS(text, '', 'd')",
+        "UPCASE(STRIP(text))",
+        "UPCASE(text, 'a')",
+    ):
         source = f"data work.out; set work.in; result={expression}; run;"
         compiled, _ = compile_project({"p.sas": source})
 
