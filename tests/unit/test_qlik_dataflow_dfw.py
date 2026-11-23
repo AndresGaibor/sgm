@@ -1,6 +1,7 @@
 import pytest
 
 from sgm.compile import compile_project
+from sgm.ir.models import Column, Edge, Graph, Operator
 from sgm.qlik_dataflow import map_graph
 from sgm.qlik_dataflow_dfw import serialize_local_dfw, write_local_dfw
 from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowGraph, DataFlowNode
@@ -132,3 +133,57 @@ def test_local_dfw_rejects_filter_expressions_outside_the_simple_subset():
 
     with pytest.raises(ValueError, match="filter.*Filter.*campo operador literal simple"):
         serialize_local_dfw(graph)
+
+
+def test_schema_aware_rename_serializes_every_column_to_preserve_the_input():
+    graph = Graph()
+    graph.add_operator(
+        Operator(
+            "source",
+            "read",
+            {"dataset": "WORK.input"},
+            schema=[Column("id"), Column("old_name"), Column("label")],
+        )
+    )
+    graph.add_operator(
+        Operator(
+            "mapped",
+            "map",
+            {"steps": [{"kind": "rename", "params": {"pairs": [["old_name", "new_name"]]}}]},
+        )
+    )
+    graph.add_operator(Operator("target", "write", {"dataset": "WORK.output"}))
+    graph.add_edge(Edge("source", "mapped", "WORK.input"))
+    graph.add_edge(Edge("mapped", "target", "WORK.output"))
+
+    document = serialize_local_dfw(map_graph(graph))
+
+    processor = document["dataflow"]["graph"]["nodes"][1]
+    selectors = processor["component"]["properties"]["configuration"]["selectors"]
+    assert [(field["field"], field["output"]) for field in selectors] == [
+        ("id", ""),
+        ("old_name", "new_name"),
+        ("label", ""),
+    ]
+
+
+def test_schema_aware_drop_serializes_the_complement_of_dropped_columns():
+    graph = Graph()
+    graph.add_operator(
+        Operator(
+            "source",
+            "read",
+            {"dataset": "WORK.input"},
+            schema=[Column("id"), Column("secret"), Column("label")],
+        )
+    )
+    graph.add_operator(Operator("drop", "select", {"mode": "drop", "names": ["secret"]}))
+    graph.add_operator(Operator("target", "write", {"dataset": "WORK.output"}))
+    graph.add_edge(Edge("source", "drop", "WORK.input"))
+    graph.add_edge(Edge("drop", "target", "WORK.output"))
+
+    document = serialize_local_dfw(map_graph(graph))
+
+    selectors = document["dataflow"]["graph"]["nodes"][1]["component"]["properties"]
+    selectors = selectors["configuration"]["selectors"]
+    assert [field["field"] for field in selectors] == ["id", "label"]

@@ -10,6 +10,7 @@ from sgm.ir.models import Column, Evidence, Graph, Operator
 from sgm.qlik_dataflow_aggregates import aggregate_node
 from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik_dataflow_processors import distinct_node, join_node, sort_node, union_node
+from sgm.qlik_dataflow_select import node_with_schema, output_fields
 
 _MAPPED_KINDS = {
     "read": "Source",
@@ -67,11 +68,12 @@ def _node(node_id: str, kind: str, params: dict, evidence: list[Evidence]) -> Da
     elif kind == "select" and params.get("mode") == "drop":
         status = "pendiente"
         notes = ["Falta el esquema de entrada para enumerar los campos que deben conservarse."]
-    elif kind in {"select", "rename"}:
+    elif kind == "rename":
+        status = "pendiente"
+        notes = ["Falta el esquema de entrada para preservar las columnas no renombradas."]
+    elif kind == "select":
         status = "parcial"
         notes = ["La configuración de campos debe validarse en un DataFlow real."]
-        if kind == "rename":
-            notes.append("Falta confirmar el esquema completo que debe conservar el renombrado.")
     else:
         status = "pendiente"
         component = f"Pending:{kind}"
@@ -96,18 +98,14 @@ def _derive_nodes(
 
     nodes = []
     for index, assignment in enumerate(assignments, 1):
-        assignment_id = (
-            f"{node_id}:field:{index}" if len(assignments) > 1 else node_id
-        )
+        assignment_id = f"{node_id}:field:{index}" if len(assignments) > 1 else node_id
         if not isinstance(assignment, dict):
             nodes.append(_pending_derive(assignment_id, {"value": assignment}, evidence))
             continue
 
         target = assignment.get("target")
         expression = assignment.get("expression")
-        translated = (
-            _qlik_expression(expression) if isinstance(expression, str) else None
-        )
+        translated = _qlik_expression(expression) if isinstance(expression, str) else None
         extra_assignment_params = set(assignment) - {"target", "expression", "origin"}
         supported = (
             isinstance(target, str)
@@ -120,9 +118,7 @@ def _derive_nodes(
             and params.get("modo") in {None, "agrega"}
         )
         if not supported:
-            nodes.append(
-                _pending_derive(assignment_id, {"assignments": [assignment]}, evidence)
-            )
+            nodes.append(_pending_derive(assignment_id, {"assignments": [assignment]}, evidence))
             continue
 
         nodes.append(
@@ -130,9 +126,7 @@ def _derive_nodes(
                 id=assignment_id,
                 kind="Calculate fields",
                 params={
-                    "fields": [
-                        {"name": target, "expression": translated[0]}
-                    ],
+                    "fields": [{"name": target, "expression": translated[0]}],
                     "source_assignment": deepcopy(assignment),
                 },
                 status="parcial",
@@ -146,13 +140,9 @@ def _derive_nodes(
     return nodes
 
 
-def _pending_derive(
-    node_id: str, params: dict[str, Any], evidence: list[Evidence]
-) -> DataFlowNode:
+def _pending_derive(node_id: str, params: dict[str, Any], evidence: list[Evidence]) -> DataFlowNode:
     node = _node(node_id, "derive", params, evidence)
-    node.notes = [
-        "No hay un conversor SAS a expresiones Qlik para esta asignación."
-    ]
+    node.notes = ["No hay un conversor SAS a expresiones Qlik para esta asignación."]
     return node
 
 
@@ -164,6 +154,12 @@ def _nodes_for(
 ) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if operator.kind != "map":
+        if operator.kind in {"select", "rename"}:
+            fields = [column.name for column in input_schema] if input_schema else None
+            mapped = node_with_schema(
+                operator.id, operator.kind, operator.params, operator.evidence, input_order, fields
+            )
+            return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
         if operator.kind == "derive":
             if distinct_projection:
                 return [
@@ -212,17 +208,18 @@ def _nodes_for(
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
 
     nodes = []
+    schema_fields = [column.name for column in input_schema] if input_schema else None
     for index, step in enumerate(steps, 1):
         step_id = f"{operator.id}:step:{index}"
         kind = str(step.get("kind", "unknown"))
         step_params = step.get("params") if isinstance(step.get("params"), dict) else {}
         if kind == "derive":
-            if (
-                step_params.get("assignments") == []
-                and set(step_params).issubset({"assignments", "outputs"})
+            if step_params.get("assignments") == [] and set(step_params).issubset(
+                {"assignments", "outputs"}
             ):
                 continue
             nodes.extend(_derive_nodes(step_id, step_params, operator.evidence))
+            schema_fields = None
         elif kind == "join":
             mapped = join_node(
                 step_id,
@@ -231,8 +228,26 @@ def _nodes_for(
                 input_order if index == 1 else [],
             )
             nodes.append(mapped or _node(step_id, kind, step_params, operator.evidence))
+            schema_fields = None
+        elif kind in {"select", "rename"}:
+            mapped = node_with_schema(
+                step_id,
+                kind,
+                step_params,
+                operator.evidence,
+                input_order if index == 1 else [],
+                schema_fields,
+            )
+            if mapped is None:
+                mapped = _node(step_id, kind, step_params, operator.evidence)
+                schema_fields = None
+            else:
+                schema_fields = output_fields(mapped)
+            nodes.append(mapped)
         else:
             nodes.append(_node(step_id, kind, step_params, operator.evidence))
+            if kind not in {"filter", "sort"}:
+                schema_fields = None
     return nodes or [_node(operator.id, operator.kind, operator.params, operator.evidence)]
 
 

@@ -1,7 +1,7 @@
 from copy import deepcopy
 
 from sgm.compile import compile_project
-from sgm.ir.models import Edge, Graph, Operator
+from sgm.ir.models import Column, Edge, Graph, Operator
 from sgm.qlik_dataflow import map_graph
 
 
@@ -111,7 +111,7 @@ def test_data_step_map_expands_rename_and_keep_in_order():
     assert rename.params == {"pairs": [["a", "b"]]}
     assert select.params["mode"] == "keep"
     assert select.params["names"] == ["b"]
-    assert [rename.status, select.status] == ["parcial", "parcial"]
+    assert [rename.status, select.status] == ["pendiente", "parcial"]
     assert all(node.evidence for node in (rename, select))
     assert [(edge.src, edge.dst, edge.dataset) for edge in result.edges] == [
         ("op00001", "op00004:step:1", "(interno)"),
@@ -159,19 +159,14 @@ def test_derive_simple_numeric_arithmetic_maps_to_qlik_expression():
         ("left - right", "[left] - [right]"),
         ("value * 2", "[value] * 2"),
     ]:
-        source = (
-            "data work.out; set work.in; "
-            f"total={source_expression}; run;"
-        )
+        source = f"data work.out; set work.in; total={source_expression}; run;"
         compiled, _ = compile_project({"p.sas": source})
 
         derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
 
         assert derived.kind == "Calculate fields"
         assert derived.status == "parcial"
-        assert derived.params["fields"] == [
-            {"name": "total", "expression": qlik_expression}
-        ]
+        assert derived.params["fields"] == [{"name": "total", "expression": qlik_expression}]
         assert derived.params["source_assignment"] == {
             "target": "total",
             "expression": source_expression,
@@ -188,17 +183,12 @@ def test_derive_unverified_arithmetic_forms_stay_pending():
 
         assert derived.kind == "Pending:derive"
         assert derived.status == "pendiente"
-        assert derived.params["assignments"] == [
-            {"target": "result", "expression": expression}
-        ]
+        assert derived.params["assignments"] == [{"target": "result", "expression": expression}]
         assert "conversor" in " ".join(derived.notes).lower()
 
 
 def test_derive_inside_fused_map_keeps_following_steps_in_order():
-    source = (
-        "data work.out; set work.in; copied=value; "
-        "rename copied=alias; keep alias; run;"
-    )
+    source = "data work.out; set work.in; copied=value; rename copied=alias; keep alias; run;"
     compiled, _ = compile_project({"p.sas": source})
 
     result = map_graph(compiled["p.sas"].plan.graph)
@@ -268,6 +258,109 @@ def test_drop_without_input_schema_stays_pending():
     assert result.nodes[0].status == "pendiente"
     assert "esquema" in " ".join(result.nodes[0].notes).lower()
     assert result.nodes[0].params["names"] == ["secret"]
+
+
+def test_drop_with_complete_input_schema_emits_remaining_fields_in_schema_order():
+    graph = Graph()
+    graph.add_operator(
+        Operator(
+            "source",
+            "read",
+            {"dataset": "WORK.input"},
+            schema=[
+                Column("id", "Integer", source="catalog"),
+                Column("secret", "String", source="catalog"),
+                Column("label", "String", source="catalog"),
+            ],
+        )
+    )
+    graph.add_operator(Operator("drop", "select", {"mode": "drop", "names": ["secret"]}))
+    graph.add_edge(Edge("source", "drop", "WORK.input"))
+
+    result = map_graph(graph)
+
+    assert result.nodes[1].kind == "Select fields"
+    assert result.nodes[1].status == "parcial"
+    assert result.nodes[1].params["mode"] == "keep"
+    assert result.nodes[1].params["names"] == ["id", "label"]
+
+
+def test_rename_with_complete_input_schema_preserves_unrenamed_fields():
+    graph = Graph()
+    graph.add_operator(
+        Operator(
+            "source",
+            "read",
+            {"dataset": "WORK.input"},
+            schema=[
+                Column("id", "Integer", source="catalog"),
+                Column("old_name", "String", source="catalog"),
+                Column("label", "String", source="catalog"),
+            ],
+        )
+    )
+    graph.add_operator(Operator("rename", "rename", {"pairs": [["old_name", "new_name"]]}))
+    graph.add_edge(Edge("source", "rename", "WORK.input"))
+
+    result = map_graph(graph)
+
+    assert result.nodes[1].kind == "Select fields"
+    assert result.nodes[1].status == "parcial"
+    assert result.nodes[1].params["mode"] == "keep"
+    assert result.nodes[1].params["names"] == ["id", "old_name", "label"]
+    assert result.nodes[1].params["pairs"] == [["old_name", "new_name"]]
+
+
+def test_map_steps_propagate_schema_through_rename_then_drop():
+    graph = Graph()
+    graph.add_operator(
+        Operator(
+            "source",
+            "read",
+            {"dataset": "WORK.input"},
+            schema=[Column("id"), Column("old_name"), Column("label")],
+        )
+    )
+    graph.add_operator(
+        Operator(
+            "mapped",
+            "map",
+            {
+                "steps": [
+                    {"kind": "rename", "params": {"pairs": [["old_name", "new_name"]]}},
+                    {"kind": "select", "params": {"mode": "drop", "names": ["id"]}},
+                ]
+            },
+        )
+    )
+    graph.add_edge(Edge("source", "mapped", "WORK.input"))
+
+    result = map_graph(graph)
+
+    assert [node.params["names"] for node in result.nodes[1:]] == [
+        ["id", "old_name", "label"],
+        ["new_name", "label"],
+    ]
+    assert result.nodes[1].params["pairs"] == [["old_name", "new_name"]]
+    assert result.nodes[2].status == "parcial"
+
+
+def test_drop_unknown_field_and_rename_collision_stay_pending():
+    for kind, params, columns in (
+        ("select", {"mode": "drop", "names": ["missing"]}, [Column("id")]),
+        ("rename", {"pairs": [["old", "id"]]}, [Column("id"), Column("old")]),
+    ):
+        graph = Graph()
+        graph.add_operator(Operator("source", "read", {}, schema=columns))
+        graph.add_operator(Operator("op", kind, params))
+        graph.add_edge(Edge("source", "op", "WORK.input"))
+
+        mapped = map_graph(graph).nodes[1]
+
+        assert mapped.status == "pendiente"
+        assert (
+            "esquema" in " ".join(mapped.notes).lower() or "colis" in " ".join(mapped.notes).lower()
+        )
 
 
 def test_unknown_step_inside_linear_map_is_pending_and_keeps_outer_edges():

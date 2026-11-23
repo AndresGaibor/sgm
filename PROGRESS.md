@@ -8994,3 +8994,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 2 módulos de adaptador (serialización y configuración de procesadores), 1 archivo de pruebas, 1 documento de contrato, 4 artefactos OpenSpec y 2 documentos de diseño/plan; 0 dependencias nuevas y 0 llamadas al tenant.
 - Decisiones: la validación externa directa cubre solo forma y configuración obligatoria; no demuestra equivalencia SAS ni importabilidad. Se rechaza el rename sin esquema para evitar perder columnas sin advertencia.
 - Bloqueos: falta validar componentes y expresiones en un tenant Qlik; referencias de conexión/dataset/destino, semántica de filtros y tipos siguen siendo placeholders o candidatas locales. El primer CI tuvo timeout aislado en la prueba de medición de memoria bajo carga paralela; esa prueba pasó sola y el segundo CI integral pasó completo.
+
+## Hito 310 (2026-11-23). Resolver `SELECT DROP` y `RENAME` con esquema demostrado
+
+- El mapeo Qlik usa el esquema del predecesor para resolver `select drop` y `rename` directos y dentro de cadenas lineales `map.steps`. DROP se convierte a una lista positiva de columnas restantes; RENAME crea selectores para todo el esquema y cambia solo los destinos declarados.
+- La propagación de nombres se mantiene solo después de selecciones y renombrados verificables. Se invalida tras derivaciones, joins y operaciones cuya forma de salida no se demuestra. Esquema ausente, campo desconocido/repetido, origen de rename inexistente, nombres ambiguos o colisión producen pendiente.
+- El serializador `.dfw` valida los pares de renombrado antes de producir selectores. El catálogo ahora distingue `.dfw` estructural sintético de `.dfw` importable y documenta las nuevas formas.
+- TDD RED observado: cinco casos fallaban antes de implementar. Pruebas focales: 30 aprobadas; suite completa y CI integral en verde: 7179 aprobadas, 655 omitidas, 145 xfail, Ruff, 78 cruces del corpus y oráculo (388 casos). OpenSpec estricto válido. El validador local `dfw.validate()` devolvió `VALID` para ejemplos con DROP y RENAME.
+- Métricas: 3 módulos Qlik actualizados/añadidos, 2 archivos de pruebas, 2 documentos Qlik actualizados, 4 artefactos OpenSpec y 2 documentos de diseño/plan; 0 dependencias nuevas y 0 cambios al parser o a Talend.
+- Decisiones: se conserva estado parcial porque la salida estructural con nombres conocidos no valida la semántica del componente en un tenant. No se propagan columnas después de una transformación no demostrada.
+- Bloqueos: sigue sin medirse la proporción de programas SAS traducibles; no hay `.dfw` exportado por Qlik para contrastar el formato ni validación semántica/importación en tenant.

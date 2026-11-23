@@ -38,11 +38,25 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
             node,
             "DISTINCT requiere columnas explícitas.",
         )
-        rename = {
-            str(pair[0]).casefold(): pair[1]
-            for pair in pairs
-            if isinstance(pair, (list, tuple)) and len(pair) == 2
-        }
+        _require(
+            isinstance(pairs, list)
+            and all(
+                isinstance(pair, (list, tuple))
+                and len(pair) == 2
+                and all(isinstance(name, str) and _FIELD.fullmatch(name) for name in pair)
+                for pair in pairs
+            ),
+            node,
+            "RENAME requiere pares de identificadores simples.",
+        )
+        rename = {pair[0].casefold(): pair[1] for pair in pairs}
+        _require(
+            len(rename) == len(pairs)
+            and set(rename) <= {name.casefold() for name in names}
+            and len({rename.get(name.casefold(), name).casefold() for name in names}) == len(names),
+            node,
+            "RENAME tiene orígenes ausentes o destinos repetidos.",
+        )
         selectors = [
             {
                 "path": name,
@@ -52,8 +66,6 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
             }
             for name in names
         ]
-        if pairs and not selectors:
-            raise ValueError(f"Nodo {node.id} ({node.kind}): rename no representable.")
         return "field-selector", {
             "selectors": selectors,
             "distinct": params.get("distinct", False),

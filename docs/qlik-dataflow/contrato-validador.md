@@ -6,7 +6,7 @@
 
 Se contrastó con el repositorio público [`AndresGaibor/dataflow-local`](https://github.com/AndresGaibor/dataflow-local), rama `main`, en el commit revisado `160c56e1852d96378f4d8007ada0570e3b34f0b2` (2026-11-23). Su comando `dfemu validate` recibe rutas a archivos `.dfw`; para validar localmente requiere `dataflow.graph` (y puede revisar `sources` y `subflows`). No carga este sobre JSON. El traductor aún no genera un `.dfw` importable, así que no existe conexión directa entre ambos proyectos.
 
-Este sobre conserva el grafo lógico producido por el traductor SAS→Qlik DataFlow para inspección o para un futuro adaptador. No es todavía el contrato de entrada/salida acordado con `dataflow-local`; tampoco define el formato interno de Qlik, un payload importable ni una llamada al tenant.
+Este sobre conserva el grafo lógico producido por el traductor SAS→Qlik DataFlow para inspección. No es la entrada de `dataflow-local` ni define el formato interno de Qlik, un payload importable o una llamada al tenant. Desde el Hito 309 hay un adaptador separado que recibe `DataFlowGraph` y genera `.dfw` sintético para validación estructural local.
 
 ## Sobre
 
@@ -37,7 +37,7 @@ La evidencia conserva `file`, `line_start`, `line_end`, `label` y `call`. `label
 - El consumidor debe comprobar que `source`, `target` y `node_id` apunten a nodos incluidos. El esquema JSON comprueba tipos y campos, no referencias cruzadas.
 - La validación local de `dataflow-local` llama `dfw.validate()` sobre el documento `.dfw` y devuelve una lista de mensajes; su CLI imprime `OK`/`FAIL` y termina con código 0/1.
 - La validación remota de `dataflow-local` envía `dataflow.graph` al tenant y recibe `validity`, con `status` (`VALID`, `INVALID` o `REJECTED`), posibles `nodesConstraintViolations` (`code` y `title`) y, ante rechazo HTTP estructural, la etiqueta `DATAFLOW_STRUCTURAL_ERROR`. Estos diagnósticos tienen otro productor y otra semántica que los issues `QDF_*`.
-- No se puede mapear de forma fiable un issue `QDF_*` a una violación Qlik: el primero describe una limitación de traducción SAS; el segundo valida un grafo DataFlow `.dfw`. Un futuro adaptador debe convertir el grafo lógico a una estructura `.dfw` válida y mantener separados ambos resultados de validación.
+- No se puede mapear de forma fiable un issue `QDF_*` a una violación Qlik: el primero describe una limitación de traducción SAS; el segundo valida un grafo DataFlow `.dfw`. El adaptador local desde `DataFlowGraph` mantiene separados ambos resultados; sus referencias sintéticas no equivalen a recursos reales.
 - El contrato no transporta credenciales, configuración de tenant ni identificadores de conexión Qlik. No habilita API, creación de recursos, importación de `.dfw` ni ejecución.
 
 ## Ejemplo
@@ -74,7 +74,7 @@ La evidencia conserva `file`, `line_start`, `line_end`, `label` y `call`. `label
 }
 ```
 
-El dueño de `dataflow-local` debe acordar una interfaz para un futuro adaptador antes de depender de intercambio automatizado. El sobre v1 y sus códigos `QDF_*` permanecen locales al traductor; esta revisión no modifica ni conecta el repositorio externo.
+El dueño de `dataflow-local` debe acordar una interfaz para intercambiar este sobre lógico antes de depender de ese formato. El adaptador `.dfw` estructural no consume ni modifica el sobre v1, y no conecta automáticamente ambos repositorios. Los códigos `QDF_*` permanecen locales al traductor.
 
 ## Archivo `.dfw` estructural local
 
