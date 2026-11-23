@@ -11,6 +11,8 @@ from sgm.qlik_dataflow_models import DataFlowNode
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _AGGREGATE = re.compile(r"(?i)^(SUM|AVG|MEAN)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$")
+_COUNT_STAR = re.compile(r"(?i)^COUNT\s*\(\s*\*\s*\)$")
+_COUNT_FIELD = re.compile(r"(?i)^COUNT\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*\)$")
 _NUMERIC_TYPES = {"integer", "long", "double", "bigdecimal"}
 _GROUP_TYPES = _NUMERIC_TYPES | {"string", "date", "boolean"}
 
@@ -36,6 +38,33 @@ def aggregate_node(
     if params.get("pendiente"):
         return _pending(
             node_id, params, evidence, "El agregado requiere remezcla SAS no soportada."
+        )
+
+    aggregations = params.get("aggregations")
+    expressions = (
+        [
+            item["expression"]
+            for item in aggregations
+            if isinstance(item, dict) and isinstance(item.get("expression"), str)
+        ]
+        if isinstance(aggregations, list)
+        else []
+    )
+    if any(_COUNT_STAR.fullmatch(expression.strip()) for expression in expressions):
+        return _pending(
+            node_id,
+            params,
+            evidence,
+            "SAS COUNT(*) cuenta todas las filas; Qlik Aggregate documenta Count sobre un campo "
+            "y no confirma un conteo de filas sin campo.",
+        )
+    if any(_COUNT_FIELD.fullmatch(expression.strip()) for expression in expressions):
+        return _pending(
+            node_id,
+            params,
+            evidence,
+            "SAS COUNT(campo) omite los valores missing SAS; Qlik Aggregate no documenta si Count "
+            "omite NULL/vacío y la fuente no demuestra su representación.",
         )
 
     fields = {column.name.casefold(): column for column in input_schema}
@@ -72,7 +101,6 @@ def aggregate_node(
                 node_id, params, evidence, f"Falta un tipo demostrado para la clave {name}."
             )
 
-    aggregations = params.get("aggregations")
     if not isinstance(aggregations, list) or not aggregations:
         return _pending(node_id, params, evidence, "La IR no declara agregaciones traducibles.")
     mapped = []

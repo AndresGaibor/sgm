@@ -55,3 +55,22 @@ def test_aggregate_stays_pending_without_proven_types_or_supported_expressions()
         aggregate = next(node for node in result.nodes if node.kind == "Pending:aggregate")
         assert aggregate.status == "pendiente"
         assert aggregate.notes[0]
+
+
+def test_count_star_and_count_field_stay_pending_for_different_semantic_reasons():
+    expected = {
+        "count(*)": "COUNT(*) cuenta todas las filas",
+        "count(valor)": "COUNT(campo) omite los valores missing SAS",
+    }
+    for expression, reason in expected.items():
+        source = (
+            "proc sql; create table work.out as "
+            f"select grupo, {expression} as cantidad from ejemplo_lz.clientes group by grupo; quit;"
+        )
+        compiled, _ = compile_project({"p.sas": source})
+
+        result = map_graph(compiled["p.sas"].plan.graph)
+        aggregate = next(node for node in result.nodes if node.kind == "Pending:aggregate")
+
+        assert aggregate.status == "pendiente"
+        assert reason in aggregate.notes[0]

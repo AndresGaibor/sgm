@@ -9040,3 +9040,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Se actualizó el catálogo de equivalencias con referencias SAS (LEFUNCTIONSREF pp. 1219, 1548 y 1618) y Qlik Script.
 - Decisiones: no ampliar `COMPRESS`, `INPUT` ni funciones de fecha con una sustitución sintáctica; requieren validar argumentos, formatos y tipos de salida.
 - Bloqueos: no hay ejecución semántica en tenant ni evidencia del charset de las fuentes; el `.dfw` permanece `LOCAL_ONLY`.
+
+## Hito 314 (2026-11-23). Auditar `COUNT(*)` y `COUNT(campo)` antes de mapear
+
+- La guía SAS confirma que `COUNT(*)` cuenta todas las filas; `COUNT(campo)` cuenta valores no missing y omite los missing (SQLPROC pp. 82–83). La guía oficial de Aggregate DataFlow lista `Count` como operación sobre uno o más campos, pero no especifica el conteo sin campo ni la regla para NULL/vacío.
+- Como la IR y los esquemas locales no garantizan que una columna carezca de missing ni cómo el conector de entrada convierte esos valores a Qlik, ambas formas siguen `Pending:aggregate`. El diagnóstico ahora separa el motivo de `COUNT(*)` del de `COUNT(campo)`; no se amplió el serializador a `Count`.
+- TDD RED confirmado: regresión cubre ambos motivos diferenciados. Suite focalizada de agregado: 3 aprobadas.
+- CI integral: Ruff, suite (7193 aprobadas, 655 omitidas, 145 xfailed), cruces del corpus, oráculo de 388 casos y tablero OK.
+- Decisiones: no inferir equivalencia por el nombre de operación; para avanzar se requiere confirmar conteo de filas de Qlik y el comportamiento de Count sobre NULL, blanco y missing según fuente.
+- Bloqueos: las 73 expresiones `COUNT` del análisis base siguen sin conversión; la guía de Qlik no resuelve por sí sola la semántica de NULL/missing.
