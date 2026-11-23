@@ -6,7 +6,8 @@ import re
 from copy import deepcopy
 from typing import Any
 
-from sgm.ir.models import Evidence, Graph, Operator
+from sgm.ir.models import Column, Evidence, Graph, Operator
+from sgm.qlik_dataflow_aggregates import aggregate_node
 from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik_dataflow_processors import distinct_node, join_node, sort_node, union_node
 
@@ -159,6 +160,7 @@ def _nodes_for(
     operator: Operator,
     input_order: list[str],
     distinct_projection: list[str] | None = None,
+    input_schema: list[Column] | None = None,
 ) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if operator.kind != "map":
@@ -197,6 +199,12 @@ def _nodes_for(
                 params["sql_distinct_projection"] = True
             mapped = distinct_node(operator.id, params, operator.evidence, input_order)
             return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
+        if operator.kind == "aggregate":
+            return [
+                aggregate_node(
+                    operator.id, operator.params, operator.evidence, input_order, input_schema
+                )
+            ]
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
     if not isinstance(steps, list) or not steps:
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
@@ -256,14 +264,13 @@ def map_graph(graph: Graph) -> DataFlowGraph:
         ):
             distinct_projections[op_id] = names
             distinct_projections[projection.id] = names
-    by_operator = {
-        op_id: _nodes_for(
-            graph.operator(op_id),
-            graph.predecessors(op_id),
-            distinct_projections.get(op_id),
+    by_operator = {}
+    for op_id in graph.topological():
+        input_order = graph.predecessors(op_id)
+        input_schema = graph.operator(input_order[0]).schema if len(input_order) == 1 else None
+        by_operator[op_id] = _nodes_for(
+            graph.operator(op_id), input_order, distinct_projections.get(op_id), input_schema
         )
-        for op_id in graph.topological()
-    }
     nodes = [node for group in by_operator.values() for node in group]
     edges = []
     for group in by_operator.values():

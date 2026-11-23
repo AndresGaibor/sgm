@@ -25,7 +25,7 @@ def test_query_maps_to_ordered_dataflow_nodes_with_conservative_statuses():
     assert [(node.id, node.kind) for node in result.nodes] == [
         ("op00001", "Source"),
         ("op00002", "Filter"),
-        ("op00003", "Aggregate"),
+        ("op00003", "Pending:aggregate"),
         ("w00001", "Target"),
     ]
     assert [node.status for node in result.nodes] == [

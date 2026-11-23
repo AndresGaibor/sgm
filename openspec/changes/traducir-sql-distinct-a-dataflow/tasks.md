@@ -5,7 +5,7 @@
 - [x] Comprobar que `SELECT DISTINCT *` y una expresión permanecen pendientes.
 
 ## Implementación
-- [x] Conservar un marcador de procedencia SQL para la proyección acotada y evitar el `derive` de identidad redundante.
+- [x] Reconocer en el adaptador la procedencia SQL y la proyección de identidades existente sin cambiar el lowering compartido.
 - [x] Mapear solo una entrada con nombres simples únicos a `Select fields` con `Distinct`, estado parcial.
 - [x] Mantener fuera del subconjunto las formas PROC SORT y proyecciones complejas.
 

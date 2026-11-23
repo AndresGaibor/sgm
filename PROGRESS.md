@@ -8951,3 +8951,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 2 módulos de código actualizados, 2 pruebas nuevas, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas.
 - Decisiones: inferir el caso únicamente por `origin=proc_sql_work`, un `derive` predecesor de identidades y coincidencia exacta de nombres con todas las claves. No se interpreta `keep="first"` como equivalente Qlik.
 - Bloqueos: no se ejecutó `Select fields` en un tenant Qlik; el tratamiento de NULL/missing permanece sin validar.
+
+## Hito 306 (2026-11-23). Traducir `AGGREGATE` tipado y acotado a DataFlow
+
+- El adaptador mapea a `Aggregate` parcial únicamente con una entrada cuyo esquema inmediato en la IR demuestra tipos de procedencia conocida; exige claves de grupo simples y tipadas, salidas coincidentes, alias simples únicos y el orden grupo→agregados.
+- Se admiten solo `SUM(campo)` con tipo numérico y `AVG`/`MEAN(campo)` numéricos. Se traducen a `Sum` y `Average`, y el nodo conserva tipos de entrada, orden, parámetros SAS originales y evidencia.
+- Sin esquema/tipo demostrado, con clave o campo no tipado, `COUNT`, expresiones compuestas, otras funciones, agregado escalar sin grupo, remezcla o salida fuera del subconjunto, se conserva `Pending:aggregate` con motivo específico.
+- Evidencia: Qlik Cloud Analytics documenta entrada única, campos de agrupación y operaciones `Sum`/`Average`; SAS SQLPROC p. 76 define `AVG`/`MEAN` y `SUM`. El candidato queda parcial por missing/NULL, precisión, tipo de salida y orden real del procesador aún no validados.
+- El lowering compartido no cambia. TDD RED confirmado para el caso tipado antes del adaptador. Validación focal: 16 aprobadas; OpenSpec estricto en verde. CI integral verde: Ruff, 7160 aprobadas, 655 omitidas, 145 xfail, cruces del corpus (78), oráculo (388 casos) y tablero OK. `validacion.py estado` permite commit.
+- Métricas: 2 módulos de código creados/actualizados, 2 archivos de pruebas actualizados, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas. También se corrigió la descripción de implementación de Hito 305 en sus tareas OpenSpec para que coincida con el adaptador final.
+- Decisiones: no inferir tipos; aceptar solo procedencias `catalog`, `file_header` o `derived` en las columnas requeridas. No extrapolar `COUNT(*)` ni el resultado de agregados escalares.
+- Bloqueos: falta validar missing SAS frente a NULL Qlik, precisión/tipo de salida y orden de campos en un tenant DataFlow.
