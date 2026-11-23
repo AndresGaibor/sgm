@@ -4,6 +4,8 @@
 **Estado:** formato lógico local v1; no es compatible directamente con la entrada actual de `dataflow-local`.
 **Esquema:** [`translation.schema.json`](../../schemas/qlik-dataflow/translation.schema.json)
 
+La propuesta de una futura versión con puertos para aristas y nodos está en [`contrato-conexiones-puerto-v2-propuesta.md`](contrato-conexiones-puerto-v2-propuesta.md); no forma parte de v1.0.0 ni está implementada.
+
 Se contrastó con el repositorio público [`AndresGaibor/dataflow-local`](https://github.com/AndresGaibor/dataflow-local), rama `main`, en el commit revisado `160c56e1852d96378f4d8007ada0570e3b34f0b2` (2026-11-23). Su comando `dfemu validate` recibe rutas a archivos `.dfw`; para validar localmente requiere `dataflow.graph` (y puede revisar `sources` y `subflows`). No carga este sobre JSON. El traductor aún no genera un `.dfw` importable, así que no existe conexión directa entre ambos proyectos.
 
 Este sobre conserva el grafo lógico producido por el traductor SAS→Qlik DataFlow para inspección. No es la entrada de `dataflow-local` ni define el formato interno de Qlik, un payload importable o una llamada al tenant. Desde el Hito 309 hay un adaptador separado que recibe `DataFlowGraph` y genera `.dfw` sintético para validación estructural local.

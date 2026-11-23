@@ -38,6 +38,19 @@ El CSV contiene `__QDF_NULL__` en `char_explicit_null` para separar un NULL inte
 3. Ejecutar en el tenant de prueba y guardar las filas de salida, la configuración de la fuente y el resultado de `dfemu validate`/`dfemu compare` si se usa el harness local.
 4. Repetir la corrida si la fuente cambia: el resultado de texto vacío puede depender del conector y su interpretación de NULL.
 
+## Registro que debe devolver el validador
+
+Para poder decidir la equivalencia, devolver el archivo de resultados o completar este registro con la versión de Qlik, el conector, la configuración usada para `__QDF_NULL__` y los resultados globales y agrupados. Escribir `no disponible` si la interfaz solo valida la estructura del grafo.
+
+| Campo | Global | Grupo A | Grupo B |
+|---|---:|---:|---:|
+| `Count(row_id)` | 5 | 2 | 3 |
+| `Count(numeric_value)` | 2 | 1 | 1 |
+| `Count(char_sas_missing)` | por medir | por medir | por medir |
+| `Count(char_explicit_null)` | por medir | por medir | por medir |
+
+Registrar también `Count` sobre el campo con `__QDF_NULL__` antes y después de interpretar el centinela como NULL, si el componente permite ambas configuraciones. No reemplazar `por medir` con el esperado SAS: esos valores son precisamente la evidencia pendiente.
+
 ## Criterio para habilitar traducción
 
 - `COUNT(*)`: solo si se demuestra un componente de conteo de filas sin campo o la IR demuestra un campo no missing y el traductor puede usarlo sin alterar proyección, grupos ni tipos.

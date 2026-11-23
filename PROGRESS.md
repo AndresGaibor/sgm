@@ -9087,3 +9087,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - La prueba dejó una limitación concreta: el runner local interpreta celdas CSV vacías como NULL y no separa empty string de NULL explícito. La fixture tenant usa `__QDF_NULL__`; el responsable debe configurar esa interpretación o proveer una fuente con NULL nativo y devolver resultados globales/por grupo.
 - Decisiones: ningún `COUNT` sale de `Pending:aggregate` a partir de esta prueba local. Un `VALID` estructural no es resultado de ejecución.
 - Bloqueos/acción manual: falta que la herramienta con acceso autorizado al tenant ejecute la fixture y registre salida, versión/conector y configuración de NULL; el traductor no usa credenciales ni llama al tenant.
+
+## Hito 319 (2026-11-23). Preparar coordinación de `COUNT` y contrato de puertos
+
+- Se añadió a la guía de prueba de `COUNT` una tabla de resultados para que el validador registre el conteo global y agrupado, la versión/conector y el tratamiento de `__QDF_NULL__`. No se inventaron resultados para campos missing ni se elevó ninguna forma de `COUNT` a soportada.
+- Se contrastó el contrato v1 con una exportación `.dfw` local de referencia del validador. El `Fork` exportado declara salida `DEFAULT` y `OPTIONAL_1`…`OPTIONAL_9` mediante handles UUID; la especificación Qlik documenta entre dos y diez salidas.
+- Se documentó una propuesta v2 con puertos lógicos, conexiones source/target port, límites, migración compatible y criterios de aceptación del responsable de `dataflow-local`. El esquema, los modelos, el serializador y la traducción v1 no se modificaron.
+- CI integral: Ruff OK; suite (7196 aprobadas, 655 omitidas, 145 xfailed); cruces del corpus, oráculo de 388 casos y tablero OK.
+- Decisiones: nombres lógicos `in`, `out`, `branch_N`; se mantienen fuera UUID y detalles físicos. El mapeo de entradas múltiples como `Join` queda por confirmar con una exportación real; la propuesta no cambia el estado `Pending:map`.
+- Bloqueos/acción manual: el responsable del validador debe ejecutar y devolver el registro `COUNT` con resultados de motor, revisar/aceptar el contrato v2 y facilitar una exportación con `Join`. Sin respuesta de esa herramienta/persona no se puede declarar acordada la interfaz ni decidir equivalencias.
