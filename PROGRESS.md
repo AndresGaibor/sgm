@@ -9078,3 +9078,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas actuales (388 casos): 29 `.dfw` aceptados por `dataflow-local` (7,47%), 359 no serializables y 0 serializados inválidos. Hay 346/1445 nodos de transformación parciales (23,94%) y 564 nodos `Pending:derive` en 243 casos. Estos porcentajes describen candidatos y aceptación estructural local, no equivalencia SAS ni importación/ejecución Qlik.
 - Decisiones: traducir solo la forma por defecto de un argumento; no suponer que lista/modificadores, missing o charset tienen equivalencia.
 - Bloqueos: los 73 `COUNT`, 120 mapas con ramas, `SET`/`OUTER UNION`, deduplicación SAS por llave y orden `BY _ALL_` permanecen sin salida verificable.
+
+## Hito 318 (2026-11-23). Preparar vector de validación para `COUNT`
+
+- Se añadió un fixture SAS y CSV de cinco filas con numeric missing (incluida `.A`), character missing, blancos de archivo y el centinela `__QDF_NULL__` para NULL explícito. Se documentaron resultados SAS globales y por grupo y los criterios para decidir si cada COUNT se puede traducir.
+- En modo local, el validador estructural `dataflow-local` aceptó `VALID` un flujo sintético y su emulador produjo 5/2/3 para Count sobre `row_id`/número/texto cuando las celdas vacías se normalizan a NULL. Esta ejecución DuckDB solo comprueba el fixture/emulador, no el motor Qlik.
+- CI integral: Ruff, suite (7196 aprobadas, 655 omitidas, 145 xfailed), cruces del corpus, oráculo de 388 casos y tablero OK.
+- La prueba dejó una limitación concreta: el runner local interpreta celdas CSV vacías como NULL y no separa empty string de NULL explícito. La fixture tenant usa `__QDF_NULL__`; el responsable debe configurar esa interpretación o proveer una fuente con NULL nativo y devolver resultados globales/por grupo.
+- Decisiones: ningún `COUNT` sale de `Pending:aggregate` a partir de esta prueba local. Un `VALID` estructural no es resultado de ejecución.
+- Bloqueos/acción manual: falta que la herramienta con acceso autorizado al tenant ejecute la fixture y registre salida, versión/conector y configuración de NULL; el traductor no usa credenciales ni llama al tenant.

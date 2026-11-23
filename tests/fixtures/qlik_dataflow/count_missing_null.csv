@@ -1,0 +1,6 @@
+row_id,group_key,numeric_value,char_sas_missing,char_explicit_null
+1,A,10,alpha,alpha
+2,A,,,__QDF_NULL__
+3,B,2,beta,beta
+4,B,,gamma,gamma
+5,B,,,__QDF_NULL__
