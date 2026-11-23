@@ -8929,3 +8929,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 2 módulos de código actualizados, 3 pruebas nuevas, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas.
 - Decisiones: solo proyecciones de columnas explícitas, nombres identificadores ASCII, únicos y en el mismo orden; el tipo permanece parcial porque no se demuestra con las ramas actuales.
 - Bloqueos: se requiere validación Qlik para tipos, NULL y deduplicación; el traductor no se conecta al tenant.
+
+## Hito 304 (2026-11-23). Traducir SORT acotado a DataFlow
+
+- El adaptador genera un `Sort` parcial para PROC SORT o SQL ORDER BY con una entrada y claves simples, únicas y con direcciones válidas. Mantiene el orden de las claves y usa ascendente cuando SAS omite `DESCENDING`.
+- `BY _ALL_`, claves no simples o repetidas, dirección mal formada y entradas ausentes/múltiples quedan `Pending:sort`. Se conservan los parámetros y la evidencia SAS originales.
+- Qlik documenta una entrada, campos y órdenes ascendente/descendente para texto y números. SAS documenta missing numérico, colación dependiente del entorno, `DESCENDING` y estabilidad por `EQUALS/NOEQUALS`; la equivalencia permanece pendiente y el candidato no se declara soportado.
+- Se separaron los tipos y mapeos de procesadores del adaptador principal para respetar el límite de 300 líneas por archivo; `map_graph` conserva su interfaz.
+- TDD RED confirmado con PROC SORT real antes del mapeo. Pruebas focales: 22 aprobadas; OpenSpec estricto válido. CI integral verde: Ruff, 7156 aprobadas, 655 omitidas, 145 xfail, cruces del corpus (78), oráculo (388 casos) y tablero OK. Se repite sobre el árbol final preparado.
+- Métricas: 3 módulos de código actualizados/creados, 3 pruebas nuevas y 5 casos SORT cubiertos, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas.
+- Decisiones: aceptar solo una entrada comprobable y campos identificadores simples; mantener parcial la semántica de colación, missing y empates hasta validación DataFlow.
+- Bloqueos: no se ejecutó el componente en un tenant Qlik; colación, orden de missing y estabilidad siguen sin confirmar.

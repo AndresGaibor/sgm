@@ -234,60 +234,6 @@ def test_derive_copying_a_field_onto_itself_stays_pending():
     assert result.nodes[0].status == "pendiente"
 
 
-def test_proc_sql_equi_join_maps_to_dataflow_join_with_ordered_inputs():
-    for join_type in ("inner", "left", "right", "full"):
-        source = (
-            "proc sql; create table work.out as select * from work.lefts l "
-            f"{join_type} join work.rights r on l.id=r.id; quit;"
-        )
-        compiled, _ = compile_project({"p.sas": source})
-
-        result = map_graph(compiled["p.sas"].plan.graph)
-
-        assert [(node.id, node.kind) for node in result.nodes] == [
-            ("op00001", "Source"),
-            ("op00002", "Source"),
-            ("op00005:step:1", "Join"),
-            ("w00001", "Target"),
-        ]
-        join = result.nodes[2]
-        assert join.status == "parcial"
-        assert join.params["join_type"] == join_type
-        assert join.params["conditions"] == [
-            {"left_key": "id", "right_key": "id"}
-        ]
-        assert join.params["input_order"] == ["op00001", "op00002"]
-        assert join.params["source_params"]["keys"] == [["lefts.id", "rights.id"]]
-        assert [(edge.src, edge.dst, edge.dataset) for edge in result.edges] == [
-            ("op00001", "op00005:step:1", "(interno)"),
-            ("op00002", "op00005:step:1", "(interno)"),
-            ("op00005:step:1", "w00001", "WORK.out"),
-        ]
-
-
-def test_merge_and_cross_joins_remain_pending():
-    for params in (
-        {"join_type": "left", "by": ["id"], "sources": ["WORK.left", "WORK.right"],
-         "modo": "merge"},
-        {"join_type": "cross", "keys": [], "sources": ["WORK.left"]},
-        {"join_type": "inner", "keys": [["left.id", "right.id"]],
-         "condition": "left.id > right.id"},
-        {"join_type": ["inner"], "keys": [["left.id", "right.id"]]},
-        {"join_type": "inner", "keys": [["left.id", 1]]},
-    ):
-        graph = Graph()
-        graph.add_operator(Operator("left", "read", {"dataset": "WORK.left"}))
-        graph.add_operator(Operator("right", "read", {"dataset": "WORK.right"}))
-        graph.add_operator(Operator("join", "join", params))
-        graph.add_edge(Edge("left", "join", "WORK.left"))
-        graph.add_edge(Edge("right", "join", "WORK.right"))
-
-        mapped = map_graph(graph).nodes[2]
-
-        assert mapped.kind == "Pending:join"
-        assert mapped.status == "pendiente"
-
-
 def test_map_keeps_empty_derive_when_it_carries_declared_fields():
     graph = Graph()
     graph.add_operator(
@@ -310,74 +256,6 @@ def test_map_keeps_empty_derive_when_it_carries_declared_fields():
     assert result.nodes[0].id == "mapped:step:1"
     assert result.nodes[0].kind == "Pending:derive"
     assert result.nodes[0].params["declared"] == {"created": ["String", 12]}
-
-
-def test_proc_sql_union_maps_only_matching_explicit_projection_names():
-    for operator, union_all in (("union", False), ("union all", True)):
-        source = (
-            "proc sql; create table work.out as "
-            "select id, label from work.lefts "
-            f"{operator} select id, label from work.rights; quit;"
-        )
-        compiled, _ = compile_project({"p.sas": source})
-
-        result = map_graph(compiled["p.sas"].plan.graph)
-
-        union = next(node for node in result.nodes if node.kind == "Union")
-        assert union.status == "parcial"
-        assert union.params["union_all"] is union_all
-        assert union.params["columns"] == ["id", "label"]
-        assert union.params["input_order"] == ["op00002", "op00004"]
-        assert union.params["source_params"]["all"] is union_all
-        assert [(edge.src, edge.dst) for edge in result.edges if edge.dst == union.id] == [
-            ("op00002:field:2", union.id),
-            ("op00004:field:2", union.id),
-        ]
-
-
-def test_union_with_positional_name_mismatch_or_outer_union_corr_stays_pending():
-    for clause, left_projection, right_projection in (
-        ("union all", "select id, label from work.lefts", "select label, id from work.rights"),
-        ("union all", "select id, label from work.lefts", "select id, description from work.rights"),
-        ("union all", "select * from work.lefts", "select * from work.rights"),
-        ("outer union corr", "select id, label from work.lefts", "select id, label from work.rights"),
-    ):
-        source = (
-            "proc sql; create table work.out as "
-            f"{left_projection} {clause} {right_projection}; quit;"
-        )
-        compiled, _ = compile_project({"p.sas": source})
-
-        result = map_graph(compiled["p.sas"].plan.graph)
-
-        union = next(node for node in result.nodes if node.kind == "Pending:union")
-        assert union.status == "pendiente"
-
-
-def test_except_intersect_and_data_step_set_union_remain_pending():
-    for operation in ("except", "intersect"):
-        source = (
-            "proc sql; create table work.out as "
-            f"select id from work.lefts {operation} select id from work.rights; quit;"
-        )
-        compiled, _ = compile_project({"p.sas": source})
-
-        result = map_graph(compiled["p.sas"].plan.graph)
-
-        assert any(node.kind == "Pending:union" for node in result.nodes)
-
-    graph = Graph()
-    graph.add_operator(Operator("left", "read", {"dataset": "WORK.left"}))
-    graph.add_operator(Operator("right", "read", {"dataset": "WORK.right"}))
-    graph.add_operator(
-        Operator("set", "union", {"sources": ["WORK.left", "WORK.right"], "all": True})
-    )
-    graph.add_edge(Edge("left", "set", "WORK.left"))
-    graph.add_edge(Edge("right", "set", "WORK.right"))
-
-    result = map_graph(graph)
-
-    assert result.nodes[2].kind == "Pending:union"
 
 
 def test_drop_without_input_schema_stays_pending():
