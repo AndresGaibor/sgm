@@ -75,3 +75,13 @@ La evidencia conserva `file`, `line_start`, `line_end`, `label` y `call`. `label
 ```
 
 El dueño de `dataflow-local` debe acordar una interfaz para un futuro adaptador antes de depender de intercambio automatizado. El sobre v1 y sus códigos `QDF_*` permanecen locales al traductor; esta revisión no modifica ni conecta el repositorio externo.
+
+## Archivo `.dfw` estructural local
+
+`sgm.qlik_dataflow_dfw.serialize_local_dfw()` adapta `DataFlowGraph` a la estructura `.dfw` que acepta el validador local; `write_local_dfw()` escribe JSON UTF-8. Es una salida separada del contrato lógico descrito arriba.
+
+El archivo usa IDs deterministas y referencias `LOCAL_ONLY` para `Source` y `Target`. Su descripción indica `SOLO VALIDACION ESTRUCTURAL LOCAL; NO IMPORTABLE`. No se debe importar a Qlik Cloud ni usar como configuración real de conexión, dataset o destino.
+
+El adaptador emite `Select fields` con lista `keep` explícita, `Filter` de una comparación simple entre campo y literal, `Calculate fields`, `Join` equijoin, `Union`, `Sort` y `Aggregate` cuando sus parámetros ya están explícitos. Rechaza `Pending:*`, rename aislado sin esquema (porque no se puede asegurar que conserve los otros campos), filtros fuera del patrón y parámetros incompletos. No elimina operaciones para obtener un archivo validable.
+
+La validación local de `dataflow-local` comprueba estructura y claves obligatorias observadas. No comprueba equivalencia semántica SAS, tipos/colación/missing, existencia de conexiones ni importabilidad; esos puntos requieren evidencia y una validación posterior en Qlik. La validación se realiza localmente, sin opciones remotas ni credenciales.

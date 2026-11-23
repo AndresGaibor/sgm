@@ -8983,3 +8983,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 3 documentos y 4 artefactos OpenSpec actualizados; 0 módulos de código, 0 dependencias y 0 cambios en el repositorio externo.
 - Decisiones: mantener `QDF_*` como claves locales del traductor. Un futuro adaptador debe emitir `.dfw` y conservar separados los diagnósticos de traducción y las respuestas `validity`.
 - Bloqueos: todavía no hay interfaz ejecutable entre este traductor y `dataflow-local`; tampoco se ha verificado un `.dfw` generado por el traductor ni la validación en tenant.
+
+## Hito 309 (2026-11-23). Emitir `.dfw` local desde el grafo DataFlow
+
+- Se añadió `serialize_local_dfw()` y `write_local_dfw()` como adaptador separado del contrato lógico v1. Emite el sobre `.dfw` con nodos, handles, aristas y metadatos mínimos que requiere `dataflow-local`; IDs UUIDv5 estables hacen reproducible la salida.
+- La salida marca el documento y los placeholders de `Source`/`Target` como `LOCAL_ONLY`, y declara `SOLO VALIDACION ESTRUCTURAL LOCAL; NO IMPORTABLE`. Los nodos pendientes, operadores desconocidos, aristas con referencias rotas y parámetros no expresables fallan con `ValueError`.
+- Se adaptaron `Select fields` keep explícito, `Filter` de una comparación campo-operador-literal, `Calculate fields`, `Join`, `Union`, `Sort` y `Aggregate` acotado. `rename` aislado se rechaza porque el grafo no aporta el esquema completo necesario para conservar las demás columnas.
+- TDD RED confirmado al faltar el módulo. Pruebas nuevas cubren determinismo, forma y handles, escritura, rechazo de pendientes y expresiones fuera del subconjunto, y las configuraciones de seis procesadores. Suite completa: 7173 aprobadas, 655 omitidas, 145 xfail. Ruff y OpenSpec estricto en verde.
+- La función `dfw.validate()` del checkout local de `dataflow-local` marcó `VALID` el archivo generado y las seis configuraciones de procesador. La CLI completa no arranca en este entorno porque ese checkout carece de la dependencia `duckdb`; no se instaló nada ni se modificó el repositorio externo.
+- Métricas: 2 módulos de adaptador (serialización y configuración de procesadores), 1 archivo de pruebas, 1 documento de contrato, 4 artefactos OpenSpec y 2 documentos de diseño/plan; 0 dependencias nuevas y 0 llamadas al tenant.
+- Decisiones: la validación externa directa cubre solo forma y configuración obligatoria; no demuestra equivalencia SAS ni importabilidad. Se rechaza el rename sin esquema para evitar perder columnas sin advertencia.
+- Bloqueos: falta validar componentes y expresiones en un tenant Qlik; referencias de conexión/dataset/destino, semántica de filtros y tipos siguen siendo placeholders o candidatas locales. El primer CI tuvo timeout aislado en la prueba de medición de memoria bajo carga paralela; esa prueba pasó sola y el segundo CI integral pasó completo.
