@@ -363,6 +363,26 @@ def test_drop_unknown_field_and_rename_collision_stay_pending():
         )
 
 
+def test_file_reads_and_writes_are_pending_source_and_target_nodes():
+    graph = Graph()
+    graph.add_operator(
+        Operator("input", "read_file", {"datafile": "'/private/input.csv'", "dbms": "csv"})
+    )
+    graph.add_operator(
+        Operator("output", "write_file", {"outfile": "'/private/output.csv'", "dbms": "csv"})
+    )
+    graph.add_edge(Edge("input", "output", "WORK.input"))
+
+    result = map_graph(graph)
+
+    assert [(node.kind, node.status) for node in result.nodes] == [
+        ("Source", "pendiente"),
+        ("Target", "pendiente"),
+    ]
+    assert result.nodes[0].params["datafile"] == "'/private/input.csv'"
+    assert result.nodes[1].params["outfile"] == "'/private/output.csv'"
+
+
 def test_unknown_step_inside_linear_map_is_pending_and_keeps_outer_edges():
     graph = Graph()
     graph.add_operator(Operator("source", "read", {"dataset": "WORK.input"}))

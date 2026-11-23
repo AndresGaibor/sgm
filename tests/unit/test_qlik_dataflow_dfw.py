@@ -187,3 +187,19 @@ def test_schema_aware_drop_serializes_the_complement_of_dropped_columns():
     selectors = document["dataflow"]["graph"]["nodes"][1]["component"]["properties"]
     selectors = selectors["configuration"]["selectors"]
     assert [field["field"] for field in selectors] == ["id", "label"]
+
+
+def test_file_import_filter_export_generates_only_local_placeholders():
+    source = """proc import datafile='LOCAL_INPUT.csv' out=work.input dbms=csv replace;
+    getnames=yes; run;
+    data work.filtered; set work.input; where amount >= 10; run;
+    proc export data=work.filtered outfile='LOCAL_OUTPUT.csv' dbms=csv replace; run;"""
+    graph = _translated(source)
+
+    document = serialize_local_dfw(graph)
+    emitted = str(document)
+
+    assert [node.kind for node in graph.nodes] == ["Source", "Filter", "Target"]
+    assert "LOCAL_ONLY" in emitted
+    assert "LOCAL_INPUT.csv" not in emitted
+    assert "LOCAL_OUTPUT.csv" not in emitted

@@ -9004,3 +9004,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 3 módulos Qlik actualizados/añadidos, 2 archivos de pruebas, 2 documentos Qlik actualizados, 4 artefactos OpenSpec y 2 documentos de diseño/plan; 0 dependencias nuevas y 0 cambios al parser o a Talend.
 - Decisiones: se conserva estado parcial porque la salida estructural con nombres conocidos no valida la semántica del componente en un tenant. No se propagan columnas después de una transformación no demostrada.
 - Bloqueos: sigue sin medirse la proporción de programas SAS traducibles; no hay `.dfw` exportado por Qlik para contrastar el formato ni validación semántica/importación en tenant.
+
+## Hito 311 (2026-11-23). Mapear extremos de archivo a DataFlow local
+
+- El adaptador representa `read_file` y `write_file` con candidatos `Source` y `Target` pendientes. Conserva los parámetros y rutas SAS en el grafo lógico, pero reutiliza los placeholders del serializador local para que las rutas no aparezcan en el `.dfw` sintético.
+- Las lecturas internas `read` con una entrada se colapsan. La proyección de aristas conecta los nodos emitidos más cercanos y elimina duplicados; las lecturas internas con varias entradas permanecen pendientes.
+- Se extrajeron los mapeos básicos a `src/sgm/qlik_dataflow_basic.py`; los módulos quedan por debajo del límite local de 300 líneas. Se actualizaron el catálogo SAS→DataFlow y OpenSpec.
+- TDD RED confirmado para los extremos de archivo y el flujo importación → filtro → exportación sin rutas locales. CI integral verde: 7181 aprobadas, 655 omitidas, 145 xfail; Ruff, cruces del corpus (78), oráculo (388 casos, 0 fallas) y tablero OK. OpenSpec estricto válido.
+- Validación directa de `dfw.validate()` en el checkout local read-only de `dataflow-local`: 20 `.dfw` válidos y 368 no serializables de 388 programas. Frente al Hito 310 (2 válidos), son 18 casos adicionales: 20/388 = 5,15% de aceptación estructural local (antes 0,52%). No se encontraron documentos serializados pero inválidos.
+- Medición adicional del grafo: 310 de 1430 nodos de transformación (21,68%) salen como candidatos parciales; 1120 quedan pendientes. Esta métrica de nodos no equivale a porcentaje de programas SAS traducibles.
+- Métricas: 2 módulos Qlik actualizados/creados, 2 archivos de pruebas actualizados, 1 catálogo, 1 change OpenSpec, 2 documentos de diseño/plan; 0 dependencias nuevas, 0 recursos creados y 0 llamadas al tenant.
+- Decisiones: las rutas de archivos sirven solo como evidencia local y nunca se interpretan como conexión, espacio o recurso Qlik. La aceptación local de `.dfw` no demuestra semántica, importabilidad ni ejecución.
+- Bloqueos: no hay validación en tenant; el formato `.dfw` sigue sintético/`LOCAL_ONLY`. Se necesita que el validador local resuelva la configuración real de fuentes/destinos antes de poder medir programas importables o ejecutables.

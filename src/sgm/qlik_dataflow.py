@@ -2,148 +2,15 @@
 
 from __future__ import annotations
 
-import re
 from copy import deepcopy
-from typing import Any
+from functools import lru_cache
 
-from sgm.ir.models import Column, Evidence, Graph, Operator
+from sgm.ir.models import Column, Graph, Operator
 from sgm.qlik_dataflow_aggregates import aggregate_node
+from sgm.qlik_dataflow_basic import _derive_nodes, _node
 from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik_dataflow_processors import distinct_node, join_node, sort_node, union_node
 from sgm.qlik_dataflow_select import node_with_schema, output_fields
-
-_MAPPED_KINDS = {
-    "read": "Source",
-    "filter": "Filter",
-    "select": "Select fields",
-    "rename": "Select fields",
-    "aggregate": "Aggregate",
-    "write": "Target",
-}
-
-_SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-_INTEGER = re.compile(r"^\d+$")
-
-
-def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
-    expression = expression.strip()
-    if _SIMPLE_FIELD.fullmatch(expression):
-        return f"[{expression}]", {expression.casefold()}
-
-    operand = r"[A-Za-z_][A-Za-z0-9_]*|\d+"
-    match = re.fullmatch(
-        rf"(?P<left>{operand})\s*(?P<operator>[+*\-])\s*(?P<right>{operand})",
-        expression,
-    )
-    if match is None:
-        return None
-
-    rendered = []
-    fields = set()
-    for value in (match["left"], match["right"]):
-        if _SIMPLE_FIELD.fullmatch(value):
-            rendered.append(f"[{value}]")
-            fields.add(value.casefold())
-        elif _INTEGER.fullmatch(value):
-            rendered.append(value)
-        else:
-            return None
-    return f"{rendered[0]} {match['operator']} {rendered[1]}", fields
-
-
-def _node(node_id: str, kind: str, params: dict, evidence: list[Evidence]) -> DataFlowNode:
-    component = _MAPPED_KINDS.get(kind)
-    if kind == "filter":
-        status = "parcial"
-        notes = ["La equivalencia de la expresión SAS no está validada para Qlik DataFlow."]
-    elif kind == "read":
-        status = "pendiente"
-        notes = ["Falta configurar la ubicación de origen en Qlik DataFlow."]
-    elif kind == "write":
-        status = "pendiente"
-        notes = ["Falta configurar la ubicación de destino en Qlik DataFlow."]
-    elif kind == "aggregate":
-        status = "pendiente"
-        notes = ["El tipo de entrada requerido por el agregado no está demostrado."]
-    elif kind == "select" and params.get("mode") == "drop":
-        status = "pendiente"
-        notes = ["Falta el esquema de entrada para enumerar los campos que deben conservarse."]
-    elif kind == "rename":
-        status = "pendiente"
-        notes = ["Falta el esquema de entrada para preservar las columnas no renombradas."]
-    elif kind == "select":
-        status = "parcial"
-        notes = ["La configuración de campos debe validarse en un DataFlow real."]
-    else:
-        status = "pendiente"
-        component = f"Pending:{kind}"
-        notes = [f"No hay un mapeo Qlik DataFlow confirmado para {kind}."]
-
-    return DataFlowNode(
-        id=node_id,
-        kind=component or f"Pending:{kind}",
-        params=deepcopy(params),
-        status=status,
-        notes=notes,
-        evidence=list(evidence),
-    )
-
-
-def _derive_nodes(
-    node_id: str, params: dict[str, Any], evidence: list[Evidence]
-) -> list[DataFlowNode]:
-    assignments = params.get("assignments")
-    if not isinstance(assignments, list) or not assignments:
-        return [_node(node_id, "derive", params, evidence)]
-
-    nodes = []
-    for index, assignment in enumerate(assignments, 1):
-        assignment_id = f"{node_id}:field:{index}" if len(assignments) > 1 else node_id
-        if not isinstance(assignment, dict):
-            nodes.append(_pending_derive(assignment_id, {"value": assignment}, evidence))
-            continue
-
-        target = assignment.get("target")
-        expression = assignment.get("expression")
-        translated = _qlik_expression(expression) if isinstance(expression, str) else None
-        extra_assignment_params = set(assignment) - {"target", "expression", "origin"}
-        supported = (
-            isinstance(target, str)
-            and _SIMPLE_FIELD.fullmatch(target) is not None
-            and translated is not None
-            and target.casefold() not in translated[1]
-            and not extra_assignment_params
-            and not params.get("declared")
-            and not params.get("estado")
-            and params.get("modo") in {None, "agrega"}
-        )
-        if not supported:
-            nodes.append(_pending_derive(assignment_id, {"assignments": [assignment]}, evidence))
-            continue
-
-        nodes.append(
-            DataFlowNode(
-                id=assignment_id,
-                kind="Calculate fields",
-                params={
-                    "fields": [{"name": target, "expression": translated[0]}],
-                    "source_assignment": deepcopy(assignment),
-                },
-                status="parcial",
-                notes=[
-                    "Falta el esquema de entrada para confirmar que el campo destino no existe ya.",
-                    "La equivalencia de tipos y valores faltantes debe validarse en DataFlow.",
-                ],
-                evidence=list(evidence),
-            )
-        )
-    return nodes
-
-
-def _pending_derive(node_id: str, params: dict[str, Any], evidence: list[Evidence]) -> DataFlowNode:
-    node = _node(node_id, "derive", params, evidence)
-    node.notes = ["No hay un conversor SAS a expresiones Qlik para esta asignación."]
-    return node
 
 
 def _nodes_for(
@@ -154,6 +21,19 @@ def _nodes_for(
 ) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if operator.kind != "map":
+        if operator.kind == "read" and input_order:
+            if len(input_order) == 1:
+                return []
+            return [
+                DataFlowNode(
+                    id=operator.id,
+                    kind="Pending:read",
+                    params=deepcopy(operator.params),
+                    status="pendiente",
+                    notes=["La lectura interna tiene más de una entrada en la IR."],
+                    evidence=list(operator.evidence),
+                )
+            ]
         if operator.kind in {"select", "rename"}:
             fields = [column.name for column in input_schema] if input_schema else None
             mapped = node_with_schema(
@@ -293,10 +173,33 @@ def map_graph(graph: Graph) -> DataFlowGraph:
             DataFlowEdge(left.id, right.id, "(interno)")
             for left, right in zip(group, group[1:], strict=False)
         )
-    for edge in graph.edges():
-        edges.append(
-            DataFlowEdge(by_operator[edge.src][-1].id, by_operator[edge.dst][0].id, edge.dataset)
+
+    @lru_cache(maxsize=None)
+    def nearest_source(op_id: str) -> tuple[DataFlowNode, ...]:
+        if by_operator[op_id]:
+            return (by_operator[op_id][-1],)
+        return tuple(
+            node
+            for predecessor in graph.predecessors(op_id)
+            for node in nearest_source(predecessor)
         )
+
+    @lru_cache(maxsize=None)
+    def nearest_target(op_id: str) -> tuple[DataFlowNode, ...]:
+        if by_operator[op_id]:
+            return (by_operator[op_id][0],)
+        return tuple(
+            node for successor in graph.successors(op_id) for node in nearest_target(successor)
+        )
+
+    mapped_edges = {}
+    for edge in graph.edges():
+        for source in nearest_source(edge.src):
+            for target in nearest_target(edge.dst):
+                mapped_edges.setdefault(
+                    (source.id, target.id), DataFlowEdge(source.id, target.id, edge.dataset)
+                )
+    edges.extend(mapped_edges.values())
     node_order = {node.id: index for index, node in enumerate(nodes)}
     edges.sort(key=lambda edge: node_order[edge.src])
     return DataFlowGraph(nodes=nodes, edges=edges)
