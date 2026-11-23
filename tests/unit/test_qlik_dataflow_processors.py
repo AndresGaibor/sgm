@@ -3,6 +3,52 @@ from sgm.ir.models import Edge, Graph, Operator
 from sgm.qlik_dataflow import map_graph
 
 
+def test_sql_distinct_projects_explicit_simple_columns_and_keeps_sort_dedup_pending():
+    source = (
+        "proc sql; create table work.out as "
+        "select distinct id, label from work.input; quit;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    distinct = next(
+        node for node in result.nodes
+        if node.kind == "Select fields" and node.params.get("distinct") is True
+    )
+    assert distinct.status == "parcial"
+    assert distinct.params["mode"] == "keep"
+    assert distinct.params["names"] == ["id", "label"]
+    assert distinct.params["distinct"] is True
+    assert distinct.params["input_order"] == ["op00002"]
+    assert "missing" in " ".join(distinct.notes).lower()
+    assert not any(node.kind == "Pending:derive" for node in result.nodes)
+
+    nodupkey, _ = compile_project(
+        {"p.sas": "proc sort data=work.input out=work.out nodupkey; by id; run;"}
+    )
+    assert any(
+        node.kind == "Pending:dedup"
+        for node in map_graph(nodupkey["p.sas"].plan.graph).nodes
+    )
+
+
+def test_sql_distinct_star_and_expressions_remain_pending():
+    for projection in ("*", "id + 1 as next_id", "id as renamed_id"):
+        compiled, _ = compile_project(
+            {
+                "p.sas": (
+                    "proc sql; create table work.out as select distinct "
+                    f"{projection} from work.input; quit;"
+                )
+            }
+        )
+
+        result = map_graph(compiled["p.sas"].plan.graph)
+
+        assert any(node.kind == "Pending:dedup" for node in result.nodes)
+
+
 def test_proc_sql_equi_join_maps_to_dataflow_join_with_ordered_inputs():
     for join_type in ("inner", "left", "right", "full"):
         source = (

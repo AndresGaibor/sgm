@@ -8940,3 +8940,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 3 módulos de código actualizados/creados, 3 pruebas nuevas y 5 casos SORT cubiertos, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas.
 - Decisiones: aceptar solo una entrada comprobable y campos identificadores simples; mantener parcial la semántica de colación, missing y empates hasta validación DataFlow.
 - Bloqueos: no se ejecutó el componente en un tenant Qlik; colación, orden de missing y estabilidad siguen sin confirmar.
+
+## Hito 305 (2026-11-23). Traducir `SELECT DISTINCT` acotado a DataFlow
+
+- El adaptador reconoce la forma SQL existente: `dedup` de PROC SQL precedido por una proyección `derive` de identidades de columnas cuyas salidas coinciden con todas las claves. Emite la proyección como `Select fields` y luego `Select fields` con `Distinct` activado; ambos nodos quedan parciales.
+- El subconjunto acepta nombres simples, únicos y sin alias. `SELECT DISTINCT *`, alias, expresiones y agregaciones no se amplían. `NODUPKEY`, `NODUPREC` y `DUPOUT=` de PROC SORT permanecen `Pending:dedup`.
+- SAS SQLPROC p. 43 documenta que `DISTINCT` elimina filas cuando coinciden todos los valores de las columnas seleccionadas; Qlik documenta en `Select fields` la salida de valores distintos durante la selección. La equivalencia sigue parcial hasta validar cómo Qlik compara NULL con missing SAS.
+- Se mantuvo intacto el lowering SQL compartido para evitar alterar firmas y ejecución del migrador existente Talend. El reconocimiento se hace solo en el adaptador Qlik usando la IR disponible.
+- TDD RED confirmado para la proyección explícita antes del mapeo. Pruebas focales: 10 aprobadas; regresiones previas de los casos `DISTINCT` del corpus: 4 aprobadas. Suite completa y `uv run python tools/ci.py` en verde: Ruff, 7158 aprobadas, 655 omitidas, 145 xfail, cruces del corpus (78), oráculo (388 casos) y tablero OK. Hubo fallos intermitentes de la prueba de medición de memoria en dos ejecuciones paralelas (timeout/error del proceso auxiliar); aislada pasó en menos de un segundo y una ejecución integral posterior quedó verde. `openspec validate --strict` y `validacion.py estado` permiten commit.
+- Métricas: 2 módulos de código actualizados, 2 pruebas nuevas, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas.
+- Decisiones: inferir el caso únicamente por `origin=proc_sql_work`, un `derive` predecesor de identidades y coincidencia exacta de nombres con todas las claves. No se interpreta `keep="first"` como equivalente Qlik.
+- Bloqueos: no se ejecutó `Select fields` en un tenant Qlik; el tratamiento de NULL/missing permanece sin validar.

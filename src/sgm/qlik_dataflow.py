@@ -8,7 +8,7 @@ from typing import Any
 
 from sgm.ir.models import Evidence, Graph, Operator
 from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowGraph, DataFlowNode
-from sgm.qlik_dataflow_processors import join_node, sort_node, union_node
+from sgm.qlik_dataflow_processors import distinct_node, join_node, sort_node, union_node
 
 _MAPPED_KINDS = {
     "read": "Source",
@@ -155,10 +155,32 @@ def _pending_derive(
     return node
 
 
-def _nodes_for(operator: Operator, input_order: list[str]) -> list[DataFlowNode]:
+def _nodes_for(
+    operator: Operator,
+    input_order: list[str],
+    distinct_projection: list[str] | None = None,
+) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if operator.kind != "map":
         if operator.kind == "derive":
+            if distinct_projection:
+                return [
+                    DataFlowNode(
+                        id=operator.id,
+                        kind="Select fields",
+                        params={
+                            "mode": "keep",
+                            "names": list(distinct_projection),
+                            "input_order": list(input_order),
+                            "source_params": deepcopy(operator.params),
+                        },
+                        status="parcial",
+                        notes=[
+                            "La proyección explícita SQL requiere validar el esquema de entrada."
+                        ],
+                        evidence=list(operator.evidence),
+                    )
+                ]
             return _derive_nodes(operator.id, operator.params, operator.evidence)
         if operator.kind == "join":
             mapped = join_node(operator.id, operator.params, operator.evidence, input_order)
@@ -168,6 +190,12 @@ def _nodes_for(operator: Operator, input_order: list[str]) -> list[DataFlowNode]
             return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
         if operator.kind == "sort":
             mapped = sort_node(operator.id, operator.params, operator.evidence, input_order)
+            return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
+        if operator.kind == "dedup":
+            params = deepcopy(operator.params)
+            if distinct_projection:
+                params["sql_distinct_projection"] = True
+            mapped = distinct_node(operator.id, params, operator.evidence, input_order)
             return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
     if not isinstance(steps, list) or not steps:
@@ -202,8 +230,38 @@ def _nodes_for(operator: Operator, input_order: list[str]) -> list[DataFlowNode]
 
 def map_graph(graph: Graph) -> DataFlowGraph:
     """Representa la IR sin certificar equivalencias ni crear recursos Qlik."""
+    distinct_projections = {}
+    for op_id in graph.topological():
+        operator = graph.operator(op_id)
+        if operator.kind != "dedup" or operator.origin != "proc_sql_work":
+            continue
+        predecessors = graph.predecessors(op_id)
+        if len(predecessors) != 1:
+            continue
+        projection = graph.operator(predecessors[0])
+        assignments = projection.params.get("assignments")
+        names = operator.params.get("by")
+        if (
+            projection.kind == "derive"
+            and isinstance(assignments, list)
+            and assignments
+            and isinstance(names, list)
+            and [item.get("target") for item in assignments if isinstance(item, dict)] == names
+            and all(
+                isinstance(item, dict)
+                and item.get("target") == item.get("expression")
+                and item.get("origin") == "columna"
+                for item in assignments
+            )
+        ):
+            distinct_projections[op_id] = names
+            distinct_projections[projection.id] = names
     by_operator = {
-        op_id: _nodes_for(graph.operator(op_id), graph.predecessors(op_id))
+        op_id: _nodes_for(
+            graph.operator(op_id),
+            graph.predecessors(op_id),
+            distinct_projections.get(op_id),
+        )
         for op_id in graph.topological()
     }
     nodes = [node for group in by_operator.values() for node in group]

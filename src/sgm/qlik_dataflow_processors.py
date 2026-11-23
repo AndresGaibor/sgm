@@ -200,3 +200,39 @@ def sort_node(
         ],
         evidence=list(evidence),
     )
+
+
+def distinct_node(
+    node_id: str,
+    params: dict[str, Any],
+    evidence: list[Evidence],
+    input_order: list[str],
+) -> DataFlowNode | None:
+    names = params.get("by")
+    if (
+        params.get("sql_distinct_projection") is not True
+        or len(input_order) != 1
+        or not isinstance(names, list)
+        or not names
+        or not all(isinstance(name, str) and _SIMPLE_FIELD.fullmatch(name) for name in names)
+        or len({name.casefold() for name in names}) != len(names)
+    ):
+        return None
+
+    return DataFlowNode(
+        id=node_id,
+        kind="Select fields",
+        params={
+            "mode": "keep",
+            "names": list(names),
+            "distinct": True,
+            "input_order": list(input_order),
+            "source_params": deepcopy(params),
+        },
+        status="parcial",
+        notes=[
+            "Falta validar cómo Qlik compara NULL y los valores missing de SAS "
+            "al quitar duplicados."
+        ],
+        evidence=list(evidence),
+    )
