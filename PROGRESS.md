@@ -8962,3 +8962,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 2 módulos de código creados/actualizados, 2 archivos de pruebas actualizados, 1 catálogo actualizado, 1 change OpenSpec y 0 dependencias nuevas. También se corrigió la descripción de implementación de Hito 305 en sus tareas OpenSpec para que coincida con el adaptador final.
 - Decisiones: no inferir tipos; aceptar solo procedencias `catalog`, `file_header` o `derived` en las columnas requeridas. No extrapolar `COUNT(*)` ni el resultado de agregados escalares.
 - Bloqueos: falta validar missing SAS frente a NULL Qlik, precisión/tipo de salida y orden de campos en un tenant DataFlow.
+
+## Hito 307 (2026-11-23). Proponer el contrato local del traductor para el validador
+
+- Se añadió `serialize_translation()` con el sobre `sgm.qlik-dataflow.translation` v1.0.0: estado global, nodos lógicos, conexiones, evidencia e issues pendientes/parciales.
+- Los estados se normalizan a `supported`/`partial`/`pending`; los issues usan códigos `QDF_PENDING_<KIND>` o `QDF_PARTIAL_<KIND>`, severidad, nodo, mensaje y evidencia. Un estado incompleto sin nota produce un issue estructural para no ocultar el motivo ausente.
+- Se añadió `schemas/qlik-dataflow/translation.schema.json` y `docs/qlik-dataflow/contrato-validador.md`. El contrato deja claro que `params` son configuración lógica, que `(interno)` es etiqueta de IR y que el formato no es un payload de Qlik, `.dfw` ni de API.
+- La rama no contiene el código de la herramienta validadora. La v1 es una propuesta concreta para revisión del consumidor; no se registra como acuerdo aceptado hasta recibir su confirmación.
+- TDD RED confirmado por import faltante del serializador. Pruebas focales de DataFlow: 29 aprobadas; Ruff y OpenSpec estricto en verde. JSON Schema 2020-12 validado y una salida real del traductor validada contra el esquema. CI integral verde: Ruff, 7163 aprobadas, 655 omitidas, 145 xfail, cruces del corpus (78), oráculo (388 casos) y tablero OK.
+- Métricas: 1 módulo serializador, 1 archivo de pruebas, 1 JSON Schema, 2 documentos actualizados y 1 change OpenSpec; 0 dependencias añadidas.
+- Decisiones: mensajes son explicativos y no estables; el consumidor debe ramificar por el código de issue. IDs viven solo durante una traducción. El validador debe revisar referencias de endpoints porque JSON Schema no hace esa comprobación cruzada.
+- Bloqueos: falta que el responsable del validador acepte o proponga cambios al contrato; no se hizo transporte ni conexión al tenant.

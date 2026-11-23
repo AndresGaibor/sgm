@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sgm:qlik-dataflow:translation:1.0.0",
+  "title": "SGM logical Qlik DataFlow translation",
+  "description": "Contrato local para entregar el grafo lógico y sus pendientes a una herramienta validadora. No es un payload de Qlik ni habilita llamadas al tenant.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "status",
+    "nodes",
+    "connections",
+    "issues"
+  ],
+  "properties": {
+    "contract": {"const": "sgm.qlik-dataflow.translation"},
+    "contract_version": {"const": "1.0.0"},
+    "status": {"enum": ["supported", "partial", "pending"]},
+    "nodes": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/node"}
+    },
+    "connections": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/connection"}
+    },
+    "issues": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/issue"}
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "line_start", "line_end", "label", "call"],
+      "properties": {
+        "file": {"type": "string", "minLength": 1},
+        "line_start": {"type": "integer", "minimum": 1},
+        "line_end": {"type": "integer", "minimum": 1},
+        "label": {"type": ["string", "null"]},
+        "call": {"type": ["string", "null"]}
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "status", "params", "notes", "evidence"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "minLength": 1},
+        "status": {"enum": ["supported", "partial", "pending"]},
+        "params": {"type": "object"},
+        "notes": {"type": "array", "items": {"type": "string"}},
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}}
+      }
+    },
+    "connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "target", "dataset"],
+      "properties": {
+        "source": {"type": "string", "minLength": 1},
+        "target": {"type": "string", "minLength": 1},
+        "dataset": {"type": "string"}
+      }
+    },
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "severity", "node_id", "message", "evidence"],
+      "properties": {
+        "code": {"type": "string", "pattern": "^QDF_[A-Z0-9_]+$"},
+        "severity": {"enum": ["error", "warning"]},
+        "node_id": {"type": "string", "minLength": 1},
+        "message": {"type": "string", "minLength": 1},
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}}
+      }
+    }
+  }
+}

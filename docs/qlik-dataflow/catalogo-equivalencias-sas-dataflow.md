@@ -11,7 +11,7 @@ Este catálogo guía el traductor desde la IR SAS hacia componentes de **Qlik Cl
 - **Parcial:** existe un componente candidato y una parte de la semántica coincide, pero hay diferencias de expresiones, esquema, valores faltantes, orden u otros casos todavía no cubiertos.
 - **Pendiente:** falta evidencia suficiente o no hay una configuración DataFlow equivalente demostrada. El traductor debe conservar la operación y su evidencia sin inventar componente ni parámetros.
 
-Los estados califican la traducción semántica. Aún no existe un contrato público revisado para generar programáticamente el grafo visual de DataFlow; por eso ninguna fila certifica un artefacto importable o ejecutable.
+Los estados califican la traducción semántica. Se definió un contrato local versionado para intercambiar el grafo lógico con la herramienta validadora ([contrato](contrato-validador.md), [JSON Schema](../../schemas/qlik-dataflow/translation.schema.json)); falta que el responsable del consumidor lo acepte. Esto no es un contrato público de Qlik para generar el grafo visual y ninguna fila certifica un artefacto importable o ejecutable.
 
 ## Matriz
 
@@ -93,4 +93,4 @@ Los parámetros anteriores reflejan constructores de la IR, no un contrato de AP
 2. Verificar en Qlik la comparación de NULL en llaves, columnas homónimas de `join`, tipos correspondientes y deduplicación de `union`.
 3. Validar en Qlik el orden numérico/textual, missing y empates de `Sort` frente a SAS antes de ampliar el mapeo.
 4. Validar en DataFlow la comparación de NULL/missing y precisión para `SELECT DISTINCT` y `Aggregate`; mantener pendientes `COUNT`, agregados compuestos, escalares y las formas `NODUPKEY`, `NODUPREC`, `DUPOUT=` hasta demostrar sus semánticas.
-5. Acordar con la herramienta validadora el modelo de salida y los errores que recibe; ese acuerdo no habilita por sí solo a crear recursos ni a llamar la API del tenant desde este traductor.
+5. Confirmar con el responsable del validador la versión 1.0.0 del contrato local y ajustar consumidores antes de usarlo como interfaz acordada; esto no habilita a crear recursos ni a llamar la API del tenant desde este traductor.
