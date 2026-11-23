@@ -11,4 +11,4 @@
 
 ## Cierre
 - [x] Validar OpenSpec, suite, Ruff y CI; registrar Hito 307 y crear commit local.
-- [ ] Compartir la propuesta con el responsable del validador y registrar su aceptación/cambios antes de tratarla como contrato acordado.
+- [ ] Acordar con el responsable de `dataflow-local` una futura interfaz/adaptador `.dfw`; no tratar el sobre lógico ni los códigos `QDF_*` como contrato de entrada/salida del validador hasta entonces.

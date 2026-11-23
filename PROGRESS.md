@@ -8973,3 +8973,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 1 módulo serializador, 1 archivo de pruebas, 1 JSON Schema, 2 documentos actualizados y 1 change OpenSpec; 0 dependencias añadidas.
 - Decisiones: mensajes son explicativos y no estables; el consumidor debe ramificar por el código de issue. IDs viven solo durante una traducción. El validador debe revisar referencias de endpoints porque JSON Schema no hace esa comprobación cruzada.
 - Bloqueos: falta que el responsable del validador acepte o proponga cambios al contrato; no se hizo transporte ni conexión al tenant.
+
+## Hito 308 (2026-11-23). Contrastar el sobre lógico con `dataflow-local`
+
+- Se revisó en modo solo lectura `AndresGaibor/dataflow-local` (`main`, commit `160c56e1852d96378f4d8007ada0570e3b34f0b2`): `dfemu validate` recibe archivos `.dfw` con `dataflow.graph`; el sobre `sgm.qlik-dataflow.translation` no es entrada compatible y el traductor todavía no genera `.dfw`.
+- La validación local devuelve una lista de mensajes y la CLI imprime `OK`/`FAIL` con código de salida 0/1. La vía remota usa `validity` con `VALID`/`INVALID`/`REJECTED`, posibles `nodesConstraintViolations` con `code`/`title` y el código de rechazo estructural `DATAFLOW_STRUCTURAL_ERROR`.
+- Se aclaró en el contrato, catálogo y OpenSpec que los issues `QDF_*` son diagnósticos de traducción, no códigos de validación Qlik. No se cambiaron nombres o códigos porque pertenecen a capas distintas; se dejó pendiente un adaptador `.dfw` y el acuerdo de su interfaz. No se modificó el repositorio externo ni se conectó al tenant.
+- Verificación: `openspec validate definir-contrato-traductor-validador-dataflow --strict` válido; `uv run python -m pytest -q` y CI integral (`uv run python tools/ci.py`) verdes: Ruff, 7163 aprobadas, 655 omitidas, 145 xfail, cruces del corpus, oráculo (388 casos) y tablero OK.
+- Métricas: 3 documentos y 4 artefactos OpenSpec actualizados; 0 módulos de código, 0 dependencias y 0 cambios en el repositorio externo.
+- Decisiones: mantener `QDF_*` como claves locales del traductor. Un futuro adaptador debe emitir `.dfw` y conservar separados los diagnósticos de traducción y las respuestas `validity`.
+- Bloqueos: todavía no hay interfaz ejecutable entre este traductor y `dataflow-local`; tampoco se ha verificado un `.dfw` generado por el traductor ni la validación en tenant.

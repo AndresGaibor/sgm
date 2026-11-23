@@ -11,7 +11,7 @@ Este catálogo guía el traductor desde la IR SAS hacia componentes de **Qlik Cl
 - **Parcial:** existe un componente candidato y una parte de la semántica coincide, pero hay diferencias de expresiones, esquema, valores faltantes, orden u otros casos todavía no cubiertos.
 - **Pendiente:** falta evidencia suficiente o no hay una configuración DataFlow equivalente demostrada. El traductor debe conservar la operación y su evidencia sin inventar componente ni parámetros.
 
-Los estados califican la traducción semántica. Se definió un contrato local versionado para intercambiar el grafo lógico con la herramienta validadora ([contrato](contrato-validador.md), [JSON Schema](../../schemas/qlik-dataflow/translation.schema.json)); falta que el responsable del consumidor lo acepte. Esto no es un contrato público de Qlik para generar el grafo visual y ninguna fila certifica un artefacto importable o ejecutable.
+Los estados califican la traducción semántica. Existe un sobre lógico local versionado ([contrato](contrato-validador.md), [JSON Schema](../../schemas/qlik-dataflow/translation.schema.json)), pero `dataflow-local` actualmente consume `.dfw` con `dataflow.graph`, no este sobre. Ninguna fila certifica un artefacto importable o ejecutable; la conversión a `.dfw` y su interfaz con el validador siguen pendientes.
 
 ## Matriz
 
