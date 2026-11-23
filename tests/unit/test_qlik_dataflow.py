@@ -447,6 +447,7 @@ def test_branched_map_remains_pending_without_flattening():
     assert mapped.kind == "Pending:map"
     assert mapped.status == "pendiente"
     assert mapped.params["branches"] == [{"expression": "a > 0"}]
+    assert "puertos de salida" in " ".join(mapped.notes).lower()
     assert [(edge.src, edge.dst, edge.dataset) for edge in result.edges] == [
         ("source", "branched", "(interno)")
     ]

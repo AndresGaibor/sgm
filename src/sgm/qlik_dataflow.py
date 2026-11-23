@@ -86,9 +86,21 @@ def _nodes_for(
                 )
             ]
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
-    if not isinstance(steps, list) or not steps:
-        return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
     if "branches" in operator.params:
+        return [
+            DataFlowNode(
+                id=operator.id,
+                kind="Pending:map",
+                params=deepcopy(operator.params),
+                status="pendiente",
+                notes=[
+                    "El map conserva salidas SAS separadas; el contrato lógico no representa "
+                    "puertos de salida por arista para conectar Fork y filtros sin mezclar ramas."
+                ],
+                evidence=list(operator.evidence),
+            )
+        ]
+    if not isinstance(steps, list) or not steps:
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
 
     nodes = []

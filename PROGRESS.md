@@ -9049,3 +9049,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - CI integral: Ruff, suite (7193 aprobadas, 655 omitidas, 145 xfailed), cruces del corpus, oráculo de 388 casos y tablero OK.
 - Decisiones: no inferir equivalencia por el nombre de operación; para avanzar se requiere confirmar conteo de filas de Qlik y el comportamiento de Count sobre NULL, blanco y missing según fuente.
 - Bloqueos: las 73 expresiones `COUNT` del análisis base siguen sin conversión; la guía de Qlik no resuelve por sí sola la semántica de NULL/missing.
+
+## Hito 315 (2026-11-23). Delimitar la traducción de mapas con ramas
+
+- Se revisó la forma de IR y las exportaciones compartidas: el análisis base tenía 120 nodos `Pending:map` con ramas en 117 casos; cada rama puede declarar predicado y dataset de salida separado. Los `.dfw` compartidos no incluyen un componente Fork del que observar handles.
+- Qlik documenta Fork como replicador de una entrada a hasta diez flujos idénticos. El contrato lógico v1 de este traductor modela conexiones por origen/destino/dataset y no identifica el puerto de salida. Union combina filas y no sustituye salidas independientes. Por tanto, la expansión a Fork + filtros no es fielmente representable hoy.
+- El diagnóstico de `Pending:map` ahora explica el bloqueo de puertos para evitar que parezca falta de regla sintáctica. La prueba confirma que la rama no se aplana ni se convierte en Union.
+- CI integral: Ruff, suite (7193 aprobadas, 655 omitidas, 145 xfailed), cruces del corpus, oráculo de 388 casos y tablero OK.
+- Decisiones: mantener los mapas ramificados pendientes hasta acordar una versión de contrato con puertos de salida y observar/validar handles de Fork. No se cambió el contrato v1 ni el serializador `.dfw`.
+- Bloqueos: falta coordinar el contrato ampliado con el validador externo y conseguir un `.dfw` exportado con Fork; la traducción de 120 nodos se conserva pendiente.

@@ -41,6 +41,7 @@ En el adaptador actual, `select`/`rename` de nodos directos y cadenas lineales `
 4. Los estados del catálogo son punto de partida. Una fila pasa a **Soportada** solo después de pruebas de semántica y de que la frontera de salida del traductor esté acordada con la herramienta validadora del tenant.
 5. La documentación de construcción y exportación de DataFlows describe el flujo de trabajo del producto, pero no define el contrato para crear programáticamente un grafo importable. El `.dfw` sintético actual solo habilita validación estructural local; la salida importable sigue **NO-GO** hasta verificar un contrato oficial.
 6. `read_file` y `write_file` solo habilitan extremos estructurales con placeholders locales. La ubicación SAS nunca se convierte automáticamente en un recurso del tenant ni se incluye en el `.dfw` sintético.
+7. Los `map.branches` representan datasets de salida separados por predicados; no son una concatenación. Qlik documenta que `Fork` replica una entrada en hasta diez flujos idénticos, pero el contrato lógico v1 solo tiene aristas `source/target/dataset`, sin puerto de salida. Sin esa información no se pueden conectar las ramas de forma inequívoca; `Union` cambiaría la operación al combinar filas. En las exportaciones `.dfw` aportadas no se encontró un `Fork` con handles observables.
 
 ## Evidencia de Qlik
 
@@ -58,6 +59,7 @@ Solo se citan páginas de Qlik Cloud Analytics DataFlow, no de Qlik Talend Data 
 | Propagación de NULL en script | [NULL value handling](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Scripting/null-value-handling.htm) |
 | Join | [Join processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-join.htm) |
 | Union | [Union processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-union.htm) |
+| Fork | [Fork processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-fork.htm) |
 | Aggregate | [Aggregate processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-aggregate.htm) |
 | Sort | [Sort processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-sort.htm) |
 | Deduplicación de filas proyectadas | [Select fields processor](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-select-columns.htm) |
