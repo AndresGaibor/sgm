@@ -10,7 +10,7 @@ from sgm.qlik_dataflow_aggregates import aggregate_node
 from sgm.qlik_dataflow_basic import _derive_nodes, _node
 from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik_dataflow_processors import distinct_node, join_node, sort_node, union_node
-from sgm.qlik_dataflow_select import node_with_schema, output_fields
+from sgm.qlik_dataflow_select import node_with_schema, output_fields, remove_fields_node
 
 
 def _nodes_for(
@@ -36,6 +36,10 @@ def _nodes_for(
             ]
         if operator.kind in {"select", "rename"}:
             fields = [column.name for column in input_schema] if input_schema else None
+            if operator.kind == "select" and operator.params.get("mode") == "drop" and not fields:
+                return [
+                    remove_fields_node(operator.id, operator.params, operator.evidence, input_order)
+                ]
             mapped = node_with_schema(
                 operator.id, operator.kind, operator.params, operator.evidence, input_order, fields
             )
@@ -110,6 +114,16 @@ def _nodes_for(
             nodes.append(mapped or _node(step_id, kind, step_params, operator.evidence))
             schema_fields = None
         elif kind in {"select", "rename"}:
+            if kind == "select" and step_params.get("mode") == "drop" and schema_fields is None:
+                nodes.append(
+                    remove_fields_node(
+                        step_id,
+                        step_params,
+                        operator.evidence,
+                        input_order if index == 1 else [],
+                    )
+                )
+                continue
             mapped = node_with_schema(
                 step_id,
                 kind,

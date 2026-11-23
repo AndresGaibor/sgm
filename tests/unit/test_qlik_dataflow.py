@@ -248,16 +248,16 @@ def test_map_keeps_empty_derive_when_it_carries_declared_fields():
     assert result.nodes[0].params["declared"] == {"created": ["String", 12]}
 
 
-def test_drop_without_input_schema_stays_pending():
+def test_drop_without_input_schema_maps_to_partial_remove_fields():
     graph = Graph()
     graph.add_operator(Operator("drop", "select", {"mode": "drop", "names": ["secret"]}))
 
     result = map_graph(graph)
 
-    assert result.nodes[0].kind == "Select fields"
-    assert result.nodes[0].status == "pendiente"
-    assert "esquema" in " ".join(result.nodes[0].notes).lower()
+    assert result.nodes[0].kind == "Remove fields"
+    assert result.nodes[0].status == "parcial"
     assert result.nodes[0].params["names"] == ["secret"]
+    assert "esquema" in " ".join(result.nodes[0].notes).lower()
 
 
 def test_drop_with_complete_input_schema_emits_remaining_fields_in_schema_order():

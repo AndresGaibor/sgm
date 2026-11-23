@@ -18,8 +18,31 @@ def _require(condition: bool, node: DataFlowNode, detail: str) -> None:
         raise ValueError(f"Nodo {node.id} ({node.kind}): {detail}")
 
 
+def _literal_value(value: str) -> str:
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+        quote = value[0]
+        return value[1:-1].replace(quote * 2, quote)
+    return value
+
+
 def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
     params = node.params
+    if node.kind == "Remove fields":
+        names = params.get("names")
+        _require(
+            isinstance(names, list)
+            and bool(names)
+            and all(isinstance(name, str) and _FIELD.fullmatch(name) for name in names)
+            and len({name.casefold() for name in names}) == len(names),
+            node,
+            "Remove fields requiere nombres simples y únicos.",
+        )
+        return "field-remover", {
+            "selectors": [
+                {"$path_name": name, "path": name, "selected": True} for name in names
+            ],
+            "$state": "CONFIGURED",
+        }
     if node.kind == "Select fields":
         mode, names = params.get("mode"), params.get("names")
         _require(
@@ -76,9 +99,27 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
         match = _FILTER.fullmatch(expression.strip()) if isinstance(expression, str) else None
         _require(match is not None, node, "Filter acepta solo campo operador literal simple.")
         field, operator, value = match.groups()
+        qlik_operator = {
+            "=": "EQUAL",
+            "<>": "NOT_EQUAL",
+            "<": "LOWER",
+            "<=": "LOWER_OR_EQUAL",
+            ">": "GREATER",
+            ">=": "GREATER_OR_EQUAL",
+        }[operator]
         return "filter", {
-            "filters": [{"field": field, "operator": operator, "value": value}],
+            "filters": [
+                {
+                    "columnName": field,
+                    "function": "EMPTY",
+                    "operator": qlik_operator,
+                    "compareWith": "VALUE",
+                    "value": _literal_value(value),
+                    "columnToCompareWith": "",
+                }
+            ],
             "logicalOpType": "ALL",
+            "$state": "CONFIGURED",
         }
     if node.kind == "Calculate fields":
         fields = params.get("fields")
@@ -99,7 +140,19 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
             node,
             "cada cálculo requiere nombre simple y expresión no vacía.",
         )
-        return "calculate-fields", {"calculateFields": fields}
+        return "calculate-fields", {
+            "calculateFields": [
+                {
+                    "newColumnName": item["name"],
+                    "expressionStatement": item["expression"],
+                    "anchorColumn": "",
+                    "rightOfAnchor": False,
+                    "fieldReferences": [],
+                }
+                for item in fields
+            ],
+            "$state": "CONFIGURED",
+        }
     if node.kind == "Sort":
         fields = params.get("fields")
         _require(
@@ -116,7 +169,13 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
             node,
             "Sort requiere campos y direcciones explícitas.",
         )
-        return "sort", {"sortFields": fields}
+        return "sort", {
+            "sortFields": [
+                {"fieldPath": item["name"], "sortOrder": item["order"].upper()}
+                for item in fields
+            ],
+            "$state": "CONFIGURED",
+        }
     if node.kind == "Join":
         join = {
             "inner": "INNER_JOIN",
@@ -140,12 +199,24 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
             node,
             "Join solo admite llaves simples.",
         )
-        return "join", {"joinFunction": join, "conditions": conditions}
+        return "join", {
+            "joinFunction": join,
+            "conditions": [
+                {
+                    "leftKey": item["left_key"],
+                    "rightKey": item["right_key"],
+                    # Observed in every supplied export; output key semantics remain partial.
+                    "keepBothKeysInOutput": False,
+                }
+                for item in conditions
+            ],
+            "$state": "CONFIGURED",
+        }
     if node.kind == "Union":
         _require(
             isinstance(params.get("union_all"), bool), node, "Union requiere union_all explícito."
         )
-        return "union", {"unionAll": params["union_all"]}
+        return "union", {"unionAll": params["union_all"], "$state": "CONFIGURED"}
     if node.kind == "Aggregate":
         group_by, operations = params.get("group_by"), params.get("aggregations")
         _require(
@@ -174,5 +245,17 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
             node,
             "Aggregate tiene una operación no representable.",
         )
-        return "aggregate", {"groupBy": group_by, "operations": operations}
+        operation_names = {"Sum": "SUM", "Average": "AVG"}
+        return "aggregate", {
+            "groupBy": [{"fieldPath": field} for field in group_by],
+            "operations": [
+                {
+                    "operation": operation_names[item["operation"]],
+                    "fieldPaths": [item["field"]],
+                    "outputFieldPath": item["output"],
+                }
+                for item in operations
+            ],
+            "$state": "CONFIGURED",
+        }
     raise ValueError(f"Nodo {node.id} ({node.kind}): procesador no representable en `.dfw` local.")

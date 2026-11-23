@@ -203,3 +203,21 @@ def test_file_import_filter_export_generates_only_local_placeholders():
     assert "LOCAL_ONLY" in emitted
     assert "LOCAL_INPUT.csv" not in emitted
     assert "LOCAL_OUTPUT.csv" not in emitted
+
+
+def test_schema_less_drop_uses_observed_field_remover_configuration():
+    graph = Graph()
+    graph.add_operator(Operator("source", "read", {"dataset": "WORK.input"}))
+    graph.add_operator(Operator("drop", "select", {"mode": "drop", "names": ["secret"]}))
+    graph.add_operator(Operator("target", "write", {"dataset": "WORK.output"}))
+    graph.add_edge(Edge("source", "drop", "WORK.input"))
+    graph.add_edge(Edge("drop", "target", "WORK.output"))
+
+    document = serialize_local_dfw(map_graph(graph))
+
+    processor = document["dataflow"]["graph"]["nodes"][1]
+    assert processor["component"]["type"] == "field-remover"
+    assert processor["component"]["properties"]["configuration"] == {
+        "selectors": [{"$path_name": "secret", "path": "secret", "selected": True}],
+        "$state": "CONFIGURED",
+    }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from copy import deepcopy
 from typing import Any
 
 from sgm.ir.models import Evidence
@@ -18,6 +19,37 @@ def _pending(node_id: str, params: dict[str, Any], evidence: list[Evidence], rea
         params=params,
         status="pendiente",
         notes=[reason],
+        evidence=list(evidence),
+    )
+
+
+def remove_fields_node(
+    node_id: str, params: dict[str, Any], evidence: list[Evidence], input_order: list[str]
+) -> DataFlowNode:
+    names = params.get("names")
+    if (
+        not isinstance(names, list)
+        or not names
+        or not all(isinstance(name, str) and _FIELD.fullmatch(name) for name in names)
+        or len({name.casefold() for name in names}) != len(names)
+    ):
+        return _pending(
+            node_id, params, evidence, "DROP requiere nombres de campo simples y únicos."
+        )
+    return DataFlowNode(
+        id=node_id,
+        kind="Remove fields",
+        params={
+            "names": list(names),
+            "input_order": list(input_order),
+            "source_params": deepcopy(params),
+        },
+        status="parcial",
+        notes=[
+            "Qlik Remove fields elimina los campos seleccionados; el esquema no está demostrado, "
+            "así que la existencia de cada campo y que el resultado conserve columnas deben "
+            "validarse en la fuente."
+        ],
         evidence=list(evidence),
     )
 
