@@ -9030,3 +9030,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métricas: 3 módulos Qlik actualizados, 3 archivos de pruebas (2 actualizados y 1 nuevo), 1 catálogo, 1 change OpenSpec y 2 documentos de diseño/plan; 0 dependencias nuevas, 0 muestras copiadas y 0 llamadas al tenant.
 - Decisiones: tratar las formas de los archivos proporcionados como evidencia empírica de exportación, no como especificación oficial. Join `keepBothKeysInOutput` se serializa `false` porque aparece así en los 11 joins observados; la salida del join se mantiene parcial.
 - Bloqueos: Source/Target siguen siendo placeholders `LOCAL_ONLY`, y ningún artefacto se importó o ejecutó en un tenant. Los cambios de forma no verifican semántica de filtros, expresiones, joins, orden ni agregados; `Remove fields` tampoco confirma que los nombres estén en la fuente.
+
+## Hito 313 (2026-11-23). Ampliar `derive` con funciones de texto acotadas
+
+- Se añadieron las formas de un argumento `UPCASE(campo)`, `LOWCASE(campo)` y `STRIP(campo)`, traducidas a `Upper([campo])`, `Lower([campo])` y `Trim([campo])`. Solo aceptan un identificador simple; argumentos anidados, opciones y expresiones complejas siguen pendientes.
+- El estado permanece `parcial`: SAS describe conversión de letras y eliminación de blancos; Qlik documenta las funciones correspondientes, pero charset, colación y tratamiento de missing deben validarse en DataFlow.
+- TDD RED confirmado para las tres funciones; se verifica que `COMPRESS`, funciones anidadas y funciones con opciones sigan pendientes. Suite focalizada de derive: 4 aprobadas.
+- Cierre CI: `uv run python tools/ci.py` terminó en verde; Ruff, suite (7192 aprobadas, 655 omitidas, 145 xfailed), cruces corpus, oráculo de 388 casos y tablero OK.
+- Se actualizó el catálogo de equivalencias con referencias SAS (LEFUNCTIONSREF pp. 1219, 1548 y 1618) y Qlik Script.
+- Decisiones: no ampliar `COMPRESS`, `INPUT` ni funciones de fecha con una sustitución sintáctica; requieren validar argumentos, formatos y tipos de salida.
+- Bloqueos: no hay ejecución semántica en tenant ni evidencia del charset de las fuentes; el `.dfw` permanece `LOCAL_ONLY`.

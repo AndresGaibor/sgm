@@ -22,12 +22,21 @@ _MAPPED_KINDS = {
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _INTEGER = re.compile(r"^\d+$")
+_TEXT_FUNCTIONS = {"UPCASE": "Upper", "LOWCASE": "Lower", "STRIP": "Trim"}
 
 
 def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     expression = expression.strip()
     if _SIMPLE_FIELD.fullmatch(expression):
         return f"[{expression}]", {expression.casefold()}
+
+    function = re.fullmatch(
+        r"(?i)(UPCASE|LOWCASE|STRIP)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
+        expression,
+    )
+    if function is not None:
+        field = function.group(2)
+        return f"{_TEXT_FUNCTIONS[function.group(1).upper()]}([{field}])", {field.casefold()}
 
     operand = r"[A-Za-z_][A-Za-z0-9_]*|\d+"
     match = re.fullmatch(
@@ -132,6 +141,8 @@ def _derive_nodes(
                 notes=[
                     "Falta el esquema de entrada para confirmar que el campo destino no existe ya.",
                     "La equivalencia de tipos y valores faltantes debe validarse en DataFlow.",
+                    "Funciones de texto limitadas a un campo y sin opciones; alfabeto y colación "
+                    "deben validarse.",
                 ],
                 evidence=list(evidence),
             )

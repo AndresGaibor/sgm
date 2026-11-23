@@ -174,6 +174,32 @@ def test_derive_simple_numeric_arithmetic_maps_to_qlik_expression():
         assert "faltantes" in " ".join(derived.notes).lower()
 
 
+def test_derive_maps_single_argument_text_functions_with_simple_fields():
+    for sas_function, qlik_function in [
+        ("UPCASE", "Upper"),
+        ("LOWCASE", "Lower"),
+        ("STRIP", "Trim"),
+    ]:
+        source = f"data work.out; set work.in; result={sas_function}(text); run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.params["fields"] == [{"name": "result", "expression": f"{qlik_function}([text])"}]
+        assert derived.status == "parcial"
+
+
+def test_derive_text_function_with_options_or_nested_argument_stays_pending():
+    for expression in ("COMPRESS(text)", "UPCASE(STRIP(text))", "UPCASE(text, 'a')"):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+
+
 def test_derive_unverified_arithmetic_forms_stay_pending():
     for expression in ("value / 2", "value + 1.5", "(value + 1) * 2", "value ** 2"):
         source = f"data work.out; set work.in; result={expression}; run;"
