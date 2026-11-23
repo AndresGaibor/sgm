@@ -139,8 +139,17 @@ def sort_node(
     params: dict[str, Any],
     evidence: list[Evidence],
     input_order: list[str],
+    positional_fields: list[str] | None = None,
 ) -> DataFlowNode | None:
     keys = params.get("by")
+    if (
+        isinstance(keys, list)
+        and keys
+        and all(isinstance(key, str) and key.isdecimal() for key in keys)
+        and positional_fields
+        and all(1 <= int(key) <= len(positional_fields) for key in keys)
+    ):
+        keys = [positional_fields[int(key) - 1] for key in keys]
     descending = params.get("descending")
     inputs = params.get("inputs")
     valid_declared_input = (

@@ -7,10 +7,52 @@ from functools import lru_cache
 
 from sgm.ir.models import Column, Graph, Operator
 from sgm.qlik_dataflow_aggregates import aggregate_node
-from sgm.qlik_dataflow_basic import _derive_nodes, _node
+from sgm.qlik_dataflow_basic import _SIMPLE_FIELD, _derive_nodes, _node
 from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik_dataflow_processors import distinct_node, join_node, sort_node, union_node
 from sgm.qlik_dataflow_select import node_with_schema, output_fields, remove_fields_node
+
+
+def _input_order(graph: Graph, operator_id: str) -> list[str]:
+    """Colapsa operadores `read` internos que el grafo DataFlow no emite."""
+    result = []
+    for predecessor in graph.predecessors(operator_id):
+        current = predecessor
+        while graph.operator(current).kind == "read":
+            parents = graph.predecessors(current)
+            if len(parents) != 1:
+                break
+            current = parents[0]
+        if current not in result:
+            result.append(current)
+    return result
+
+
+def _projected_fields(graph: Graph, input_order: list[str]) -> list[str] | None:
+    if len(input_order) != 1:
+        return None
+    producer = graph.operator(input_order[0])
+    assignments = producer.params.get("assignments") if producer.kind == "derive" else None
+    if not isinstance(assignments, list) or not assignments:
+        return None
+    fields = []
+    for assignment in assignments:
+        if not isinstance(assignment, dict):
+            return None
+        target, expression = assignment.get("target"), assignment.get("expression")
+        if (
+            assignment.get("origin") != "columna"
+            or not isinstance(target, str)
+            or not _SIMPLE_FIELD.fullmatch(target)
+            or not isinstance(expression, str)
+            or not _SIMPLE_FIELD.fullmatch(expression)
+        ):
+            return None
+        fields.append(target)
+    schema = producer.schema
+    if not schema or [column.name for column in schema] != fields:
+        return None
+    return fields
 
 
 def _nodes_for(
@@ -18,6 +60,7 @@ def _nodes_for(
     input_order: list[str],
     distinct_projection: list[str] | None = None,
     input_schema: list[Column] | None = None,
+    positional_fields: list[str] | None = None,
 ) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if operator.kind != "map":
@@ -71,7 +114,13 @@ def _nodes_for(
             mapped = union_node(operator.id, operator.params, operator.evidence, input_order)
             return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
         if operator.kind == "sort":
-            mapped = sort_node(operator.id, operator.params, operator.evidence, input_order)
+            mapped = sort_node(
+                operator.id,
+                operator.params,
+                operator.evidence,
+                input_order,
+                positional_fields,
+            )
             return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
         if operator.kind == "dedup":
             params = deepcopy(operator.params)
@@ -187,10 +236,14 @@ def map_graph(graph: Graph) -> DataFlowGraph:
             distinct_projections[projection.id] = names
     by_operator = {}
     for op_id in graph.topological():
-        input_order = graph.predecessors(op_id)
+        input_order = _input_order(graph, op_id)
         input_schema = graph.operator(input_order[0]).schema if len(input_order) == 1 else None
         by_operator[op_id] = _nodes_for(
-            graph.operator(op_id), input_order, distinct_projections.get(op_id), input_schema
+            graph.operator(op_id),
+            input_order,
+            distinct_projections.get(op_id),
+            input_schema,
+            _projected_fields(graph, input_order),
         )
     nodes = [node for group in by_operator.values() for node in group]
     edges = []

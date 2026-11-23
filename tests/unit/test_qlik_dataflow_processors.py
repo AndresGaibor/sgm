@@ -103,6 +103,61 @@ def test_merge_and_cross_joins_remain_pending():
         assert mapped.status == "pendiente"
 
 
+def test_compiled_sql_join_collapses_read_wrappers_to_two_source_inputs():
+    graph = Graph()
+    for file_id, dataset in (("file_a", "WORK.a"), ("file_b", "WORK.b")):
+        graph.add_operator(Operator(file_id, "read_file", {"outputs": [dataset]}))
+    graph.add_operator(Operator("read_a", "read", {"dataset": "WORK.a"}))
+    graph.add_operator(Operator("read_b", "read", {"dataset": "WORK.b"}))
+    graph.add_operator(
+        Operator(
+            "mapped",
+            "map",
+            {"steps": [{"kind": "join", "params": {
+                "join_type": "inner", "keys": [["a.id", "b.id"]], "sources": ["WORK.b"]
+            }}]},
+        )
+    )
+    graph.add_operator(Operator("target", "write", {"dataset": "WORK.out"}))
+    for file_id, read_id in (("file_a", "read_a"), ("file_b", "read_b")):
+        graph.add_edge(Edge(file_id, read_id, "(interno)"))
+        graph.add_edge(Edge(read_id, "mapped", "(interno)"))
+        graph.add_edge(Edge(file_id, "mapped", "(interno)"))
+    graph.add_edge(Edge("mapped", "target", "WORK.out"))
+
+    result = map_graph(graph)
+
+    join = next(node for node in result.nodes if node.kind == "Join")
+    assert join.params["input_order"] == ["file_a", "file_b"]
+    assert len([edge for edge in result.edges if edge.dst == join.id]) == 2
+
+
+def test_sql_order_by_positions_resolve_from_explicit_projection():
+    source = (
+        "proc sql; create table work.output as select canal, monto from work.input "
+        "order by 2 desc, 1; quit;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    sort = next(node for node in result.nodes if node.kind == "Sort")
+    assert sort.params["fields"] == [
+        {"name": "monto", "order": "descending"},
+        {"name": "canal", "order": "ascending"},
+    ]
+
+
+def test_sql_order_by_positions_stay_pending_without_explicit_projection():
+    compiled, _ = compile_project(
+        {"p.sas": "proc sql; create table work.output as select * from work.input order by 2; quit;"}
+    )
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    assert any(node.kind == "Pending:sort" for node in result.nodes)
+
+
 def test_proc_sql_union_maps_only_matching_explicit_projection_names():
     for operator, union_all in (("union", False), ("union all", True)):
         source = (

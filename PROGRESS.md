@@ -9058,3 +9058,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - CI integral: Ruff, suite (7193 aprobadas, 655 omitidas, 145 xfailed), cruces del corpus, oráculo de 388 casos y tablero OK.
 - Decisiones: mantener los mapas ramificados pendientes hasta acordar una versión de contrato con puertos de salida y observar/validar handles de Fork. No se cambió el contrato v1 ni el serializador `.dfw`.
 - Bloqueos: falta coordinar el contrato ampliado con el validador externo y conseguir un `.dfw` exportado con Fork; la traducción de 120 nodos se conserva pendiente.
+
+## Hito 316 (2026-11-23). Reducir pendientes de join y sort con estructura demostrada
+
+- Las entradas a operaciones ahora colapsan wrappers `read` internos hacia su fuente única y deduplican predecesores repetidos. Esto habilita los joins SQL ya respaldados por el catálogo cuando la IR incluía la misma fuente por dos rutas.
+- `ORDER BY` con posiciones numéricas se resuelve solo si la entrada inmediata es una proyección explícita de columnas simples, en el mismo orden que declara su esquema. `ORDER BY` posicional sin esa evidencia y `BY _ALL_` con esquema incompleto siguen pendientes.
+- TDD RED confirmado para el join con wrappers de lectura, proyección posicional y caso sin proyección. Pruebas focalizadas Qlik: 48 aprobadas.
+- CI integral: Ruff, suite (7196 aprobadas, 655 omitidas, 145 xfailed), cruces del corpus, oráculo de 388 casos y tablero OK.
+- Medición actual corpus (388 casos): `Pending:join` bajó de 30 a 17 casos; `Pending:sort`, de 3 a 2. `union` continúa en 15 casos y `dedup` en 10: son SET/OUTER UNION y deduplicaciones cuya semántica aún no está probada, respectivamente.
+- Aceptación estructural local `.dfw`: 27/388 (6,96%), 361 no serializables y 0 serializados rechazados. Nodos parciales: 344/1445 (23,81%). Estas cifras no demuestran equivalencia SAS ni importación o ejecución Qlik.
+- Decisiones: se deja pendiente `SET` cuando no hay esquemas completos que demuestren compatibilidad de campos; no se infiere que `Union` preserve el orden/semántica de columnas. No se amplía `NODUPKEY`, `NODUPREC` ni `DUPOUT` sin equivalencia de fila retenida.
+- Bloqueos: permanecen sin resolver puertos de ramas, agregados `COUNT`, `SET`/`OUTER UNION`, deduplicación SAS por clave y orden completo por todas las columnas.
