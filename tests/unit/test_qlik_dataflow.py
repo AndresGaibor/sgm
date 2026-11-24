@@ -197,8 +197,10 @@ def test_derive_maps_single_argument_text_functions_with_simple_fields():
 
 def test_derive_text_function_with_options_or_nested_argument_stays_pending():
     for expression in (
-        "COMPRESS(text, 'a')",
+        "COMPRESS(text, 'a', 'i')",
+        "COMPRESS(text, 'a', 't')",
         "COMPRESS(text, '', 'd')",
+        "COMPRESS(text, 'é')",
         "UPCASE(STRIP(text))",
         "UPCASE(text, 'a')",
     ):
@@ -208,6 +210,21 @@ def test_derive_text_function_with_options_or_nested_argument_stays_pending():
         derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
 
         assert derived.kind == "Pending:derive"
+
+
+def test_compress_maps_literal_character_lists_and_only_the_k_modifier():
+    for expression, expected in (
+        ("COMPRESS(text, '12')", "PurgeChar([text], '12')"),
+        ("COMPRESS(text, 'ABCD', 'k')", "KeepChar([text], 'ABCD')"),
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.status == "parcial"
 
 
 def test_derive_unverified_arithmetic_forms_stay_pending():

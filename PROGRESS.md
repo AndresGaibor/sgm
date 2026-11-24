@@ -9096,3 +9096,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - CI integral: Ruff OK; suite (7196 aprobadas, 655 omitidas, 145 xfailed); cruces del corpus, oráculo de 388 casos y tablero OK.
 - Decisiones: nombres lógicos `in`, `out`, `branch_N`; se mantienen fuera UUID y detalles físicos. El mapeo de entradas múltiples como `Join` queda por confirmar con una exportación real; la propuesta no cambia el estado `Pending:map`.
 - Bloqueos/acción manual: el responsable del validador debe ejecutar y devolver el registro `COUNT` con resultados de motor, revisar/aceptar el contrato v2 y facilitar una exportación con `Join`. Sin respuesta de esa herramienta/persona no se puede declarar acordada la interfaz ni decidir equivalencias.
+
+## Hito 320 (2026-11-24). Ampliar `COMPRESS` con lista literal y `K`
+
+- `COMPRESS(campo, 'lista ASCII literal')` se mapea a `PurgeChar`; la forma con modificador único `K` se mapea a `KeepChar`. La lista debe ser imprimible ASCII y no puede contener comillas simples; listas dinámicas, vacías, no ASCII y demás modificadores quedan pendientes.
+- TDD RED confirmado: ambas formas nuevas fallaban como `Pending:derive` antes del cambio. Las pruebas mantienen pendientes los modificadores `I`, `T`, `D`, llamadas anidadas y listas no ASCII.
+- La regla se apoya en SAS LEFUNCTIONSREF pp. 588–589 y en Qlik Help para `PurgeChar` y `KeepChar`. El nodo continúa parcial por charset SBCS, tipos y missing/NULL no validados en DataFlow.
+- Medición del corpus (388 casos): `Pending:derive` bajó de 564 a 560 nodos. La aceptación estructural local `.dfw` subió de 29/388 (7,47%) a 33/388 (8,51%): cuatro casos adicionales pasan estructura con `PurgeChar`/`KeepChar`. Esto no acredita equivalencia semántica, importación ni ejecución Qlik.
+- CI integral: Ruff OK; suite (7197 aprobadas, 655 omitidas, 145 xfailed); cruces del corpus, oráculo de 388 casos y tablero OK.
+- Decisiones: soportar solo equivalencias literales directas con funciones Qlik de eliminación/conservación de caracteres; no expandir grupos de caracteres ni combinar modificadores.
+- Bloqueos: falta validación semántica Qlik para entradas missing/NULL y confirmar la configuración `Calculate fields` de estas expresiones con la herramienta validadora.
