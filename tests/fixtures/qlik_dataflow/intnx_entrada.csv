@@ -1,0 +1,13 @@
+case_id,fecha_sas,incremento
+month_leap,23406,1
+month_common,23041,1
+month_from_leap,23435,1
+quarter_rollover,23406,1
+year_leap,23435,1
+week_zero,23435,0
+week_positive,23435,1
+negative_increment,23436,-1
+day_positive,23434,1
+day_negative,23436,-1
+missing_date,__QDF_NULL__,1
+missing_increment,23435,__QDF_NULL__
