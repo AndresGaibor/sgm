@@ -9106,3 +9106,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - CI integral: Ruff OK; suite (7197 aprobadas, 655 omitidas, 145 xfailed); cruces del corpus, oráculo de 388 casos y tablero OK.
 - Decisiones: soportar solo equivalencias literales directas con funciones Qlik de eliminación/conservación de caracteres; no expandir grupos de caracteres ni combinar modificadores.
 - Bloqueos: falta validación semántica Qlik para entradas missing/NULL y confirmar la configuración `Calculate fields` de estas expresiones con la herramienta validadora.
+
+## Hito 321 (2026-11-24). Mapear `INPUT` numérico estándar sin escala implícita
+
+- Auditoría del corpus antes del cambio: 20 asignaciones `INPUT` pendientes en 11 formas; 14 usaban informat numérico estándar `w.` con `d=0` u omitido. La forma más repetida, `INPUT(LEFT(campo), 20.)`, aparecía en 10 casos. `w.d` con `d>0`, `YYMMDDw.` y `INPUT` anidado en `COMPRESS` no entraron al subconjunto.
+- Se traduce `INPUT(campo,w.)`, `INPUT(LEFT(campo),w.)` y `d=0` explícito, con `1 <= w <= 32`, a `Num#` usando decimal `.` y miles vacío. El ancho se conserva con `Left`; la variante SAS `LEFT` usa además `LTrim`. Formas con escala, fecha, función anidada, destino autoasignado o parámetros extra siguen pendientes.
+- TDD RED confirmado para ambos patrones; las pruebas cubren `w.`, `w.0`, `w.00`, límites de ancho, `w.d` con `d>0` e informat de fecha. Pruebas focalizadas: 61 aprobadas entre traductor Qlik y catálogo SAS; Ruff limpio.
+- CI integral: Ruff OK; suite (7199 aprobadas, 655 omitidas, 145 xfailed); cruces del corpus, oráculo de 388 casos y tablero OK.
+- La regla sigue parcial: SAS documenta exponentes y missing para `w.d`; falta confirmar esos valores, el resultado de texto inválido/NULL y la expresión `Num#` en un DataFlow real.
+- Medición del corpus (388 casos): `Pending:derive` bajó de 560 a 551; siete casos generan `Num#`. La aceptación estructural local `.dfw` subió de 33/388 (8,51%) a 34/388 (8,76%). Un solo caso adicional quedó serializable y aceptado; las demás conversiones no eliminan otros pendientes del flujo. No mide equivalencia semántica ni ejecución Qlik.
+- Decisiones: fijar en la expresión el separador decimal SAS estándar `.` y no heredar configuración regional del tenant. No inferir `d>0`, formatos de fecha, locale ni patrones de los valores desde los nombres de campo.
+- Bloqueos: notación científica y missing/invalidos requieren prueba semántica autorizada; continúan pendientes el ensayo tenant de `COUNT` y la aceptación v2 de puertos por el responsable del validador.

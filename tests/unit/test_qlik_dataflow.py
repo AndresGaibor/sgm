@@ -227,6 +227,47 @@ def test_compress_maps_literal_character_lists_and_only_the_k_modifier():
         assert derived.status == "parcial"
 
 
+def test_numeric_input_w_informat_maps_with_explicit_decimal_settings():
+    for expression, expected in (
+        (
+            "INPUT(LEFT(text), 20.)",
+            "Num#(Trim(Left(LTrim([text]), 20)), '#', '.', '')",
+        ),
+        (
+            "INPUT(text, 8.0)",
+            "Num#(Trim(Left([text], 8)), '#', '.', '')",
+        ),
+        (
+            "INPUT(text, 8.00)",
+            "Num#(Trim(Left([text], 8)), '#', '.', '')",
+        ),
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.status == "parcial"
+        assert "notación científica" in " ".join(derived.notes).lower()
+
+
+def test_numeric_input_keeps_scaled_and_non_numeric_informats_pending():
+    for expression in (
+        "INPUT(text, 8.2)",
+        "INPUT(text, 8.31)",
+        "INPUT(text, YYMMDD10.)",
+        "INPUT(LEFT(text), 33.)",
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+
+
 def test_derive_unverified_arithmetic_forms_stay_pending():
     for expression in ("value / 2", "value + 1.5", "(value + 1) * 2", "value ** 2"):
         source = f"data work.out; set work.in; result={expression}; run;"

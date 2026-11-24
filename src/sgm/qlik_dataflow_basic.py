@@ -30,6 +30,22 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     if _SIMPLE_FIELD.fullmatch(expression):
         return f"[{expression}]", {expression.casefold()}
 
+    numeric_input = re.fullmatch(
+        r"(?i)INPUT\s*\(\s*(?:LEFT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
+        r"|([A-Za-z_][A-Za-z0-9_]*))\s*,\s*(\d{1,2})\.0*\s*\)",
+        expression,
+    )
+    if numeric_input is not None:
+        left_field, plain_field, width_text = numeric_input.groups()
+        field = left_field or plain_field
+        width = int(width_text)
+        if 1 <= width <= 32:
+            value = f"LTrim([{field}])" if left_field else f"[{field}]"
+            return (
+                f"Num#(Trim(Left({value}, {width})), '#', '.', '')",
+                {field.casefold()},
+            )
+
     compress = re.fullmatch(
         r"(?i)COMPRESS\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*'([^']+)'"
         r"\s*(?:,\s*(['\"])(K)\3\s*)?\)",
@@ -146,6 +162,18 @@ def _derive_nodes(
             nodes.append(_pending_derive(assignment_id, {"assignments": [assignment]}, evidence))
             continue
 
+        notes = [
+            "Falta el esquema de entrada para confirmar que el campo destino no existe ya.",
+            "La equivalencia de tipos y valores faltantes debe validarse en DataFlow.",
+            "Funciones de texto limitadas a un campo y sin opciones; charset, colación "
+            "y missing deben validarse.",
+        ]
+        if isinstance(expression, str) and re.match(r"(?i)INPUT\s*\(", expression.strip()):
+            notes[2] = (
+                "La conversión INPUT se limita a informat numérico w. con d=0; la notación "
+                "científica y los valores missing/invalidos deben validarse en Qlik."
+            )
+
         nodes.append(
             DataFlowNode(
                 id=assignment_id,
@@ -155,12 +183,7 @@ def _derive_nodes(
                     "source_assignment": deepcopy(assignment),
                 },
                 status="parcial",
-                notes=[
-                    "Falta el esquema de entrada para confirmar que el campo destino no existe ya.",
-                    "La equivalencia de tipos y valores faltantes debe validarse en DataFlow.",
-                    "Funciones de texto limitadas a un campo y sin opciones; charset, colación "
-                    "y missing deben validarse.",
-                ],
+                notes=notes,
                 evidence=list(evidence),
             )
         )
