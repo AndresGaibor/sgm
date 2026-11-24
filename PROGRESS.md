@@ -9151,3 +9151,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Decisiones: envolver `Round(Fabs(x))` con `Sign(x)` porque SAS y Qlik expresan el desempate con direcciones distintas para valores negativos. No mapear unidades arbitrarias por el fuzzing SAS y la precisión binaria Qlik.
 - Bloqueos: la validación tenant de `INTNX` preparada en Hito 323 no se ha ejecutado; su resultado todavía depende del responsable del validador. La precisión de esta ampliación `ROUND` también requiere prueba tenant.
 - CI integral sobre el árbol preparado: Ruff OK; suite (7.203 aprobadas, 655 omitidas, 145 xfailed); cruces del corpus, oráculo de 388 casos y tablero OK.
+
+## Hito 325 (2026-11-24). Mapear `SUBSTR` con posición y longitud explícitas
+
+- Se revisaron las seis asignaciones `SUBSTR` observadas: cinco tienen posición y longitud explícitas positivas; una omite la longitud. El mapeo se limita a identificador simple y enteros positivos y emite `Mid([campo], posición, longitud)` en `Calculate fields`.
+- Las formas con longitud omitida, valores cero/negativos, parámetros dinámicos y argumento compuesto permanecen `Pending:derive`. La forma sigue parcial: faltan validar tipo de entrada, SBCS/multibyte, espacios finales y missing/NULL con DataFlow real.
+- Evidencia: SAS LEFUNCTIONSREF, `SUBSTR (right of =)` p. 1574 (posición y longitud; restricción SBCS), y Qlik Help `Mid`/`Calculate fields` (posición inicial 1 y conteo de caracteres admitido en expresiones de campos calculados).
+- TDD: la prueba para `Mid` falló antes de implementar el reconocedor; tras el cambio, las 2 pruebas focales pasan. Las formas fuera del subconjunto se mantienen pendientes. Los cuatro casos L4 afectados pasan el validador estructural local.
+- Medición actual del corpus (388 casos): el validador estructural local acepta 56/388 `.dfw` (14,43%), frente a 52/388 al cerrar Hito 324; 0 inválidos y 332 no serializables. El conteo de la compilación actual registra 524 asignaciones `Pending:derive`. Estas cifras no miden equivalencia semántica ni ejecución/importación en Qlik.
+- El porcentaje de operaciones totalmente verificadas sigue en 0/11; el porcentaje de programas SAS semánticamente traducibles sigue sin medirse. `INTNX` aún requiere ejecución por el responsable con acceso al tenant.
+- Bloqueo de validación tenant: en este entorno no hay CLI `dfemu`/`qlik`, archivo `dfemu.local.json` ni variables de configuración `DFEMU_*`/`QLIK_*`. El validador `dataflow-local` solo está disponible como emulador estructural; no ejecuta las expresiones de fecha para comparar salidas. La batería `INTNX` de Hito 323 y su CSV esperado siguen listos para que el responsable ejecute y devuelva los resultados.
+- Decisión: priorizar para este mapeo la correspondencia documentada de posiciones desde 1, sin inferir comportamiento para valores de entrada cuyo tipo o charset no está demostrado.
+- CI integral sobre el árbol preparado: Ruff OK; suite (7.205 aprobadas, 655 omitidas, 145 xfailed); cruces, oráculo de 388 casos y tablero OK. Se repetirá sobre el árbol final tras registrar esta salida.

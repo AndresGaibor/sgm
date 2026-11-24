@@ -94,6 +94,15 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
                 args += f", {unit}"
             return f"Sign([{field}]) * Round({args})", {field.casefold()}
 
+    substr = re.fullmatch(
+        r"(?i)SUBSTR\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+        r"(?P<position>[1-9]\d*)\s*,\s*(?P<length>[1-9]\d*)\s*\)",
+        expression,
+    )
+    if substr is not None:
+        field, position, length = substr.group("field", "position", "length")
+        return f"Mid([{field}], {position}, {length})", {field.casefold()}
+
     numeric_input = re.fullmatch(
         r"(?i)INPUT\s*\(\s*(?:LEFT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
         r"|([A-Za-z_][A-Za-z0-9_]*))\s*,\s*(\d{1,2})\.0*\s*\)",
@@ -249,6 +258,12 @@ def _derive_nodes(
                 "La precisión decimal y el tipo numérico deben validarse en DataFlow; Qlik y SAS "
                 "documentan diferencias posibles por representación binaria y redondeo cercano "
                 "a mitades.",
+            ]
+        elif isinstance(expression, str) and re.match(r"(?i)SUBSTR\s*\(", expression.strip()):
+            notes = [
+                "SUBSTR se limita a campos, posición y longitud enteros positivos; charset, "
+                "tipo de entrada, trailing blanks y valores missing/NULL requieren validación "
+                "con el conector y Calculate fields reales.",
             ]
 
         nodes.append(

@@ -386,6 +386,41 @@ def test_round_unverified_units_and_expressions_stay_pending():
         assert derived.kind == "Pending:derive"
 
 
+def test_substr_with_explicit_positive_position_and_length_maps_to_mid():
+    for expression, expected in (
+        ("SUBSTR(CODIGO, 2, 3)", "Mid([CODIGO], 2, 3)"),
+        ("substr(VALOR, 4, 2)", "Mid([VALOR], 4, 2)"),
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.status == "parcial"
+        assert "NULL" in " ".join(derived.notes)
+
+
+def test_substr_without_proven_character_semantics_stays_pending():
+    for expression in (
+        "SUBSTR(CODIGO, 4)",
+        "SUBSTR(CODIGO, 0, 2)",
+        "SUBSTR(CODIGO, -1, 2)",
+        "SUBSTR(CODIGO, 2, 0)",
+        "SUBSTR(CODIGO, 2, -1)",
+        "SUBSTR(CODIGO, POSICION, 2)",
+        "SUBSTR(CODIGO, 2, LONGITUD)",
+        "SUBSTR(CODIGO || SUFIJO, 2, 3)",
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+
+
 def test_derive_unverified_arithmetic_forms_stay_pending():
     for expression in ("value / 2", "value + 1.5", "(value + 1) * 2", "value ** 2"):
         source = f"data work.out; set work.in; result={expression}; run;"
