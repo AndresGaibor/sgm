@@ -199,7 +199,8 @@ def test_derive_text_function_with_options_or_nested_argument_stays_pending():
     for expression in (
         "COMPRESS(text, 'a', 'i')",
         "COMPRESS(text, 'a', 't')",
-        "COMPRESS(text, '', 'd')",
+        "COMPRESS(text, 'x', 'd')",
+        "COMPRESS(text, '', 'ds')",
         "COMPRESS(text, 'é')",
         "UPCASE(STRIP(text))",
         "UPCASE(text, 'a')",
@@ -212,10 +213,12 @@ def test_derive_text_function_with_options_or_nested_argument_stays_pending():
         assert derived.kind == "Pending:derive"
 
 
-def test_compress_maps_literal_character_lists_and_only_the_k_modifier():
+def test_compress_maps_literal_lists_keep_modifier_and_digit_class():
     for expression, expected in (
         ("COMPRESS(text, '12')", "PurgeChar([text], '12')"),
         ("COMPRESS(text, 'ABCD', 'k')", "KeepChar([text], 'ABCD')"),
+        ("COMPRESS(text, '', 'd')", "PurgeChar([text], '0123456789')"),
+        ("COMPRESS(text, '', 'D')", "PurgeChar([text], '0123456789')"),
     ):
         source = f"data work.out; set work.in; result={expression}; run;"
         compiled, _ = compile_project({"p.sas": source})

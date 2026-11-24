@@ -9163,3 +9163,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Bloqueo de validación tenant: en este entorno no hay CLI `dfemu`/`qlik`, archivo `dfemu.local.json` ni variables de configuración `DFEMU_*`/`QLIK_*`. El validador `dataflow-local` solo está disponible como emulador estructural; no ejecuta las expresiones de fecha para comparar salidas. La batería `INTNX` de Hito 323 y su CSV esperado siguen listos para que el responsable ejecute y devuelva los resultados.
 - Decisión: priorizar para este mapeo la correspondencia documentada de posiciones desde 1, sin inferir comportamiento para valores de entrada cuyo tipo o charset no está demostrado.
 - CI integral sobre el árbol preparado: Ruff OK; suite (7.205 aprobadas, 655 omitidas, 145 xfailed); cruces, oráculo de 388 casos y tablero OK. Se repetirá sobre el árbol final tras registrar esta salida.
+
+## Hito 326 (2026-11-24). Ampliar `COMPRESS` para quitar dígitos
+
+- Auditoría del corpus (388 casos): familias pendientes más grandes `INPUT` (10), `COMPRESS` (8), `SCAN` (7) y `PUT` (6). Se eligió `COMPRESS` porque dos formas acotadas tienen correspondencia directa documentada; `INPUT` mezcla informats decimales/de fecha y declaraciones de longitud que requieren más semántica.
+- Se mapea solo `COMPRESS(campo, '', 'd')`/`'D'` a `PurgeChar([campo], '0123456789')`. Si hay caracteres adicionales, combinaciones de modificadores u otra forma, permanece `Pending:derive`.
+- TDD: la prueba específica falló antes del cambio; tras implementarlo cubre `d` y `D`, además de comprobar que otros modificadores/combinaciones siguen pendientes. Se reutiliza `PurgeChar`, ya empleado por las listas literales del adaptador.
+- Evidencia: SAS LEFUNCTIONSREF pp. 588–589 define el modificador D como adición de dígitos a la lista de caracteres quitados y limita `COMPRESS` a SBCS; Qlik documenta `PurgeChar(text, remove_chars)` y su disponibilidad en campos calculados. Charset, missing/NULL y ejecución DataFlow permanecen sin validar.
+- Medición actual del corpus: asignaciones `Pending:derive` bajan de 524 a 522; `.dfw` estructuralmente aceptados suben de 56/388 (14,43%) a 58/388 (**14,95%**), con 0 inválidos y 330 no serializables. Dos casos adicionales son aceptados localmente. No es medida de equivalencia semántica SAS ni de importación/ejecución Qlik.
+- Operaciones completamente verificadas en Qlik: 0/11. Porcentaje de programas SAS semánticamente traducibles: no medido. La batería tenant de `INTNX` sigue pendiente por no tener sesión ni contexto autenticado.
+- Decisión: representar explícitamente el conjunto `0123456789`; no inferir el efecto de otros modificadores SAS ni combinar listas cuya semántica todavía no se cubrió.
+- CI integral sobre el árbol preparado: Ruff OK; suite (7.205 aprobadas, 655 omitidas, 145 xfailed); cruces, oráculo de 388 casos y tablero OK. Se repetirá sobre el árbol final tras registrar esta salida.
