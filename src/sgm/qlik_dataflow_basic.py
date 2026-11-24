@@ -133,6 +133,21 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
             if not modifier or modifier.upper() == "K":
                 return f"{function}([{field}], '{characters}')", {field.casefold()}
 
+    tranwrd = re.fullmatch(
+        r"(?i)TRANWRD\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+        r"(?P<target_quote>['\"])(?P<target>[^'\"]+)(?P=target_quote)\s*,\s*"
+        r"(?P<replacement_quote>['\"])(?P<replacement>[^'\"]+)"
+        r"(?P=replacement_quote)\s*\)",
+        expression,
+    )
+    if tranwrd is not None:
+        field, target, replacement = tranwrd.group("field", "target", "replacement")
+        if all(value.isascii() and value.isprintable() for value in (target, replacement)):
+            return (
+                f"Replace([{field}], '{target}', '{replacement}')",
+                {field.casefold()},
+            )
+
     function = re.fullmatch(
         r"(?i)(UPCASE|LOWCASE|STRIP|COMPRESS)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
         expression,
@@ -267,6 +282,11 @@ def _derive_nodes(
                 "SUBSTR se limita a campos, posición y longitud enteros positivos; charset, "
                 "tipo de entrada, trailing blanks y valores missing/NULL requieren validación "
                 "con el conector y Calculate fields reales.",
+            ]
+        elif isinstance(expression, str) and re.match(r"(?i)TRANWRD\s*\(", expression.strip()):
+            notes = [
+                "TRANWRD se limita a un campo y literales ASCII no vacíos; el reemplazo vacío, "
+                "los trailing blanks y los valores missing/NULL requieren validación en DataFlow.",
             ]
 
         nodes.append(

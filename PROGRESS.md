@@ -9174,3 +9174,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Operaciones completamente verificadas en Qlik: 0/11. Porcentaje de programas SAS semánticamente traducibles: no medido. La batería tenant de `INTNX` sigue pendiente por no tener sesión ni contexto autenticado.
 - Decisión: representar explícitamente el conjunto `0123456789`; no inferir el efecto de otros modificadores SAS ni combinar listas cuya semántica todavía no se cubrió.
 - CI integral sobre el árbol preparado: Ruff OK; suite (7.205 aprobadas, 655 omitidas, 145 xfailed); cruces, oráculo de 388 casos y tablero OK. Se repetirá sobre el árbol final tras registrar esta salida.
+
+## Hito 327 (2026-11-24). Mapear `TRANWRD` con literales no vacíos
+
+- Auditoría: quedan 2 asignaciones pendientes `TRANWRD`, ambas con campo fuente simple y literales ASCII no vacíos (`'abc'`→`'x'`, `'z'`→`'y'`).
+- Se emite `Replace([campo], 'objetivo', 'reemplazo')` solo para esos argumentos literales no vacíos. Fuente dinámica/compuesta, target/replacement de campo, literales no ASCII y cadenas vacías quedan pendientes.
+- Justificación del límite: SAS exige que el target tenga longitud mayor que cero y reemplaza el replacement vacío por un espacio; Qlik `Replace` admite reemplazo con cadena vacía. Las formas candidatas no vacías coinciden en sustituir todas las apariciones no solapadas sin reprocesar el texto insertado.
+- TDD RED confirmado para las formas admitidas y rechazadas; las 2 pruebas focales pasan. Ambos casos L4 pasan el validador `.dfw` estructural local.
+- Evidencia: SAS LEFUNCTIONSREF, `TRANWRD` p. 1599; Qlik Help `Replace` y lista de funciones disponibles en campos calculados. Tipo, espacios finales y missing/NULL siguen por validar en Qlik real.
+- Medición del corpus (388 casos): `Pending:derive` baja de 522 a 520 asignaciones; `.dfw` localmente aceptados suben de 58/388 (14,95%) a 60/388 (**15,46%**), con 0 inválidos y 328 no serializables. Dos casos adicionales quedan aceptados estructuralmente. No mide equivalencia semántica SAS ni importación/ejecución Qlik.
+- Operaciones totalmente verificadas en Qlik: 0/11; porcentaje de programas SAS semánticamente traducibles: no medido. La prueba tenant de `INTNX` y las nuevas expresiones sigue en espera del responsable con acceso al entorno.
+- CI integral sobre el árbol preparado: Ruff OK; suite (7.207 aprobadas, 655 omitidas, 145 xfailed); cruces, oráculo de 388 casos y tablero OK. Se repetirá sobre el árbol final tras registrar esta salida.

@@ -230,6 +230,38 @@ def test_compress_maps_literal_lists_keep_modifier_and_digit_class():
         assert derived.status == "parcial"
 
 
+def test_tranwrd_maps_nonempty_ascii_literals_to_replace():
+    for expression, expected in (
+        ("TRANWRD(text, 'abc', 'x')", "Replace([text], 'abc', 'x')"),
+        ('tranwrd(text, "z", "y")', "Replace([text], 'z', 'y')"),
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.status == "parcial"
+
+
+def test_tranwrd_zero_length_or_nonliteral_arguments_stay_pending():
+    for expression in (
+        "TRANWRD(text, '', 'x')",
+        "TRANWRD(text, 'x', '')",
+        "TRANWRD(text, needle, 'x')",
+        "TRANWRD(text, 'x', replacement)",
+        "TRANWRD(text, 'é', 'x')",
+        "TRANWRD(STRIP(text), 'x', 'y')",
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+
+
 def test_numeric_input_w_informat_maps_with_explicit_decimal_settings():
     for expression, expected in (
         (
