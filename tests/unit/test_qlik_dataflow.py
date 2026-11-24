@@ -262,6 +262,22 @@ def test_tranwrd_zero_length_or_nonliteral_arguments_stay_pending():
         assert derived.kind == "Pending:derive"
 
 
+def test_scan_simple_field_and_positive_occurrences_stay_pending_without_safe_dataflow_function():
+    for expression in (
+        "SCAN(text, 1, ',')",
+        "SCAN(text, 2, ',')",
+        "SCAN(text, 3, ',')",
+        "SCAN(text, 2)",
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.params["assignments"] == [{"target": "result", "expression": expression}]
+
+
 def test_numeric_input_w_informat_maps_with_explicit_decimal_settings():
     for expression, expected in (
         (

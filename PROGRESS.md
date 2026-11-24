@@ -9185,3 +9185,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Medición del corpus (388 casos): `Pending:derive` baja de 522 a 520 asignaciones; `.dfw` localmente aceptados suben de 58/388 (14,95%) a 60/388 (**15,46%**), con 0 inválidos y 328 no serializables. Dos casos adicionales quedan aceptados estructuralmente. No mide equivalencia semántica SAS ni importación/ejecución Qlik.
 - Operaciones totalmente verificadas en Qlik: 0/11; porcentaje de programas SAS semánticamente traducibles: no medido. La prueba tenant de `INTNX` y las nuevas expresiones sigue en espera del responsable con acceso al entorno.
 - CI integral sobre el árbol preparado: Ruff OK; suite (7.207 aprobadas, 655 omitidas, 145 xfailed); cruces, oráculo de 388 casos y tablero OK. Se repetirá sobre el árbol final tras registrar esta salida.
+
+## Hito 328 (2026-11-24). Auditar `SCAN` y conservarlo pendiente
+
+- Se auditaron las 7 asignaciones pendientes: 4 usan el conjunto de delimitadores por omisión y 3 usan coma explícita, todas con campo simple y ocurrencia positiva.
+- SAS `SCAN` sin modificador `M` ignora delimitadores iniciales/finales y múltiples consecutivos; el conjunto de delimitadores por omisión varía entre ASCII y EBCDIC. Qlik `SubField` documenta segmentos vacíos, por lo que su uso directo no conserva la regla SAS. `SubFieldRegEx` podría colapsar ciertas rachas con un patrón, pero ninguno de esos dos procesadores de texto aparece en la lista oficial de funciones permitidas para expresiones de `Calculate fields`.
+- Se mantiene `SCAN` como `Pending:derive`; no se emitió una aproximación con riesgo de cambiar qué palabra se selecciona. Prueba de regresión confirma que las formas simples, explícitas y positivas preservan la expresión SAS pendiente.
+- Evidencia: SAS LEFUNCTIONSREF pp. 1505–1507; Qlik Help `SubField`, `SubFieldRegEx` y lista de funciones admitidas en campos calculados. La inferencia de diferencia se limita a que Qlik permite segmentos vacíos, mientras SAS sin `M` los ignora.
+- Métricas sin cambio (388 casos): `.dfw` estructuralmente aceptados 60/388 (15,46%), 0 inválidos, 328 no serializables; 520 asignaciones `Pending:derive`. La auditoría no aumenta el mapeo. Operaciones totalmente verificadas en Qlik siguen 0/11; porcentaje de programas SAS semánticamente traducibles no medido.
+- Decisión: requiere evidencia de una función permitida en DataFlow que omita vacíos y soporte el conjunto de delimitadores SAS antes de implementar el candidato.
+- Primera CI integral: Ruff OK; suite 7.208 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo y tablero OK. Se repetirá tras registrar este resultado.
