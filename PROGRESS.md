@@ -9140,3 +9140,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métrica actual del corpus (388 casos): aceptación estructural `.dfw` local permanece en 47/388 (12,11%); este hito no cambia el mapeo. La equivalencia completamente verificada en Qlik sigue 0/11 operaciones; porcentaje de programas SAS semánticamente equivalentes no medido.
 - Bloqueo/acción manual: el responsable del entorno con Qlik debe configurar un DataFlow de prueba con estos CSV y expresiones, ejecutar, devolver CSV de salida, validez, configuración del conector/NULL y confirmación de limpieza. Un `VALID` estructural sin valores ejecutados no cierra el ensayo.
 - CI integral sobre el árbol preparado: Ruff OK; suite (7.201 aprobadas, 655 omitidas, 145 xfailed); cruces del corpus, oráculo de 388 casos y tablero OK. Dos cierres integrales consecutivos pasaron; el último fue sobre el árbol final preparado.
+
+## Hito 324 (2026-11-24). Ampliar `ROUND` con unidades frecuentes
+
+- Auditoría del corpus: 9 asignaciones `ROUND` pendientes, con unidades 100, 1, 0.1, 0.01, 0.11111, unidad omitida y expresiones compuestas.
+- Se mapea `ROUND(campo)` y `ROUND(campo, unidad)` solo para unidad omitida, entero literal positivo o potencia de diez decimal. El candidato emite `Sign([campo]) * Round(Fabs([campo])[, unidad])`; `Sign/Fabs` conserva el redondeo SAS de empate hacia mayor valor absoluto para negativos. Unidad cero/negativa/dinámica/no decimal y expresión de entrada compuesta siguen pendientes.
+- TDD RED confirmado para unidades admitidas y rechazadas. Prueba focal `tests/unit/test_qlik_dataflow.py`: 28 aprobadas.
+- Evidencia: SAS LEFUNCTIONSREF, `ROUND` p. 1486 (entero por defecto, unidad positiva, semántica de empate y precisión decimal); Qlik Help `Round`, `Fabs`, `Sign` y lista de funciones permitidas en campos calculados. La diferencia por redondeo binario/fuzzing y la semántica de missing dejan el candidato parcial hasta ejecución real.
+- Medición del corpus (388 casos): 6 asignaciones generan `Calculate fields`; `Pending:derive` bajó de 531 a 525. Aceptación `.dfw` local subió de 47/388 (12,11%) a 52/388 (13,40%): 5 casos adicionales aceptados, 0 inválidos y 336 no serializables. No mide equivalencia SAS, importación ni ejecución Qlik.
+- Decisiones: envolver `Round(Fabs(x))` con `Sign(x)` porque SAS y Qlik expresan el desempate con direcciones distintas para valores negativos. No mapear unidades arbitrarias por el fuzzing SAS y la precisión binaria Qlik.
+- Bloqueos: la validación tenant de `INTNX` preparada en Hito 323 no se ha ejecutado; su resultado todavía depende del responsable del validador. La precisión de esta ampliación `ROUND` también requiere prueba tenant.
+- CI integral sobre el árbol preparado: Ruff OK; suite (7.203 aprobadas, 655 omitidas, 145 xfailed); cruces del corpus, oráculo de 388 casos y tablero OK.

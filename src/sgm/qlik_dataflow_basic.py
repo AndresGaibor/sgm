@@ -76,6 +76,24 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
                 rendered = f"Floor({value}){offset}" if suffix == "End" else f"{value}{offset}"
         return rendered, fields
 
+    rounded = re.fullmatch(
+        r"(?i)ROUND\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*"
+        r"(?:,\s*(?P<unit>\d+(?:\.\d+)?))?\s*\)",
+        expression,
+    )
+    if rounded is not None:
+        field, unit = rounded.group("field", "unit")
+        valid_unit = (
+            unit is None
+            or (_INTEGER.fullmatch(unit) is not None and int(unit) > 0)
+            or re.fullmatch(r"0\.0*1(?:0*)?", unit) is not None
+        )
+        if valid_unit:
+            args = f"Fabs([{field}])"
+            if unit is not None:
+                args += f", {unit}"
+            return f"Sign([{field}]) * Round({args})", {field.casefold()}
+
     numeric_input = re.fullmatch(
         r"(?i)INPUT\s*\(\s*(?:LEFT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
         r"|([A-Za-z_][A-Za-z0-9_]*))\s*,\s*(\d{1,2})\.0*\s*\)",
@@ -225,6 +243,12 @@ def _derive_nodes(
                 "SAS/Qlik se debe validar con el conector y Calculate fields reales.",
                 "Las alineaciones de calendario mapeadas no cubren intervalos desplazados, "
                 "múltiplos ni alineación MIDDLE.",
+            ]
+        elif isinstance(expression, str) and re.match(r"(?i)ROUND\s*\(", expression.strip()):
+            notes = [
+                "La precisión decimal y el tipo numérico deben validarse en DataFlow; Qlik y SAS "
+                "documentan diferencias posibles por representación binaria y redondeo cercano "
+                "a mitades.",
             ]
 
         nodes.append(

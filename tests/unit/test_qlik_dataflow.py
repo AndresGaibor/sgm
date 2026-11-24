@@ -351,6 +351,41 @@ def test_intnx_unsupported_alignments_intervals_and_arguments_stay_pending():
         assert derived.kind == "Pending:derive"
 
 
+def test_round_common_units_map_with_sas_half_away_from_zero():
+    for expression, expected in (
+        ("ROUND(VALOR)", "Sign([VALOR]) * Round(Fabs([VALOR]))"),
+        ("ROUND(VALOR, 1)", "Sign([VALOR]) * Round(Fabs([VALOR]), 1)"),
+        ("ROUND(VALOR, 100)", "Sign([VALOR]) * Round(Fabs([VALOR]), 100)"),
+        ("ROUND(VALOR, 0.1)", "Sign([VALOR]) * Round(Fabs([VALOR]), 0.1)"),
+        ("ROUND(VALOR, 0.01)", "Sign([VALOR]) * Round(Fabs([VALOR]), 0.01)"),
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.status == "parcial"
+        assert "precisión" in " ".join(derived.notes).lower()
+
+
+def test_round_unverified_units_and_expressions_stay_pending():
+    for expression in (
+        "ROUND(VALOR, 0)",
+        "ROUND(VALOR, -1)",
+        "ROUND(VALOR, UNIT)",
+        "ROUND(VALOR, 0.11111)",
+        "ROUND(VALOR / 100, 0.01)",
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+
+
 def test_derive_unverified_arithmetic_forms_stay_pending():
     for expression in ("value / 2", "value + 1.5", "(value + 1) * 2", "value ** 2"):
         source = f"data work.out; set work.in; result={expression}; run;"
