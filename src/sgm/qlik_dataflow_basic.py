@@ -23,12 +23,58 @@ _MAPPED_KINDS = {
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _INTEGER = re.compile(r"^\d+$")
 _TEXT_FUNCTIONS = {"UPCASE": "Upper", "LOWCASE": "Lower", "STRIP": "Trim"}
+_SAS_DATE_SERIAL_OFFSET = 21916
 
 
 def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     expression = expression.strip()
     if _SIMPLE_FIELD.fullmatch(expression):
         return f"[{expression}]", {expression.casefold()}
+
+    intnx = re.fullmatch(
+        r"(?i)INTNX\s*\(\s*'(?P<interval>day|week|month|qtr|year)'\s*,\s*"
+        r"(?P<date>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+        r"(?P<increment>[A-Za-z_][A-Za-z0-9_]*|[+-]?\d+)\s*"
+        r"(?:,\s*'(?P<alignment>b|beginning|s|same|e|end)'\s*)?\)",
+        expression,
+    )
+    if intnx is not None:
+        interval, date, increment, alignment = intnx.group(
+            "interval", "date", "increment", "alignment"
+        )
+        interval, alignment = interval.lower(), (alignment or "beginning").lower()
+        date_ref = f"[{date}]"
+        increment_ref = increment if re.fullmatch(r"[+-]?\d+", increment) else f"[{increment}]"
+        fields = {date.casefold()}
+        if increment_ref.startswith("["):
+            fields.add(increment.casefold())
+        if interval == "day":
+            rendered = f"{date_ref} + {increment_ref}"
+        elif interval == "week" and alignment in {"s", "same"}:
+            rendered = f"{date_ref} + 7 * {increment_ref}"
+        else:
+            qlik_date = f"{date_ref} + {_SAS_DATE_SERIAL_OFFSET}"
+            offset = f" - {_SAS_DATE_SERIAL_OFFSET}"
+            if interval == "week":
+                function = "WeekEnd" if alignment in {"e", "end"} else "WeekStart"
+                value = f"{function}({qlik_date}, {increment_ref}, 6)"
+                rendered = (
+                    f"Floor({value}){offset}" if function == "WeekEnd" else f"{value}{offset}"
+                )
+            elif alignment in {"s", "same"}:
+                months = {"month": "1", "qtr": "3", "year": "12"}[interval]
+                count = increment_ref if months == "1" else f"{months} * {increment_ref}"
+                rendered = f"AddMonths({qlik_date}, {count}){offset}"
+            else:
+                suffix = "End" if alignment in {"e", "end"} else "Start"
+                period = {"month": "Month", "qtr": "Quarter", "year": "Year"}[interval]
+                function = f"{period}{suffix}"
+                args = f"{qlik_date}, {increment_ref}"
+                if interval in {"qtr", "year"}:
+                    args += ", 1"
+                value = f"{function}({args})"
+                rendered = f"Floor({value}){offset}" if suffix == "End" else f"{value}{offset}"
+        return rendered, fields
 
     numeric_input = re.fullmatch(
         r"(?i)INPUT\s*\(\s*(?:LEFT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
@@ -173,6 +219,13 @@ def _derive_nodes(
                 "La conversión INPUT se limita a informat numérico w. con d=0; la notación "
                 "científica y los valores missing/invalidos deben validarse en Qlik."
             )
+        elif isinstance(expression, str) and re.match(r"(?i)INTNX\s*\(", expression.strip()):
+            notes = [
+                "INTNX requiere fecha SAS numérica e incremento entero; el ajuste de serial "
+                "SAS/Qlik se debe validar con el conector y Calculate fields reales.",
+                "Las alineaciones de calendario mapeadas no cubren intervalos desplazados, "
+                "múltiplos ni alineación MIDDLE.",
+            ]
 
         nodes.append(
             DataFlowNode(

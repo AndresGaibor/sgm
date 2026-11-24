@@ -268,6 +268,89 @@ def test_numeric_input_keeps_scaled_and_non_numeric_informats_pending():
         assert derived.kind == "Pending:derive"
 
 
+def test_intnx_calendar_intervals_map_with_explicit_serial_and_week_settings():
+    for expression, expected in (
+        (
+            "INTNX('day', FECHA_SAS, INCREMENTO)",
+            "[FECHA_SAS] + [INCREMENTO]",
+        ),
+        (
+            "INTNX('week', FECHA_SAS, INCREMENTO)",
+            "WeekStart([FECHA_SAS] + 21916, [INCREMENTO], 6) - 21916",
+        ),
+        (
+            "INTNX('week', FECHA_SAS, INCREMENTO, 'same')",
+            "[FECHA_SAS] + 7 * [INCREMENTO]",
+        ),
+        (
+            "INTNX('week', FECHA_SAS, INCREMENTO, 'end')",
+            "Floor(WeekEnd([FECHA_SAS] + 21916, [INCREMENTO], 6)) - 21916",
+        ),
+        (
+            "INTNX('month', FECHA_SAS, INCREMENTO)",
+            "MonthStart([FECHA_SAS] + 21916, [INCREMENTO]) - 21916",
+        ),
+        (
+            "INTNX('month', FECHA_SAS, INCREMENTO, 'same')",
+            "AddMonths([FECHA_SAS] + 21916, [INCREMENTO]) - 21916",
+        ),
+        (
+            "INTNX('month', FECHA_SAS, INCREMENTO, 'end')",
+            "Floor(MonthEnd([FECHA_SAS] + 21916, [INCREMENTO])) - 21916",
+        ),
+        (
+            "INTNX('qtr', FECHA_SAS, INCREMENTO)",
+            "QuarterStart([FECHA_SAS] + 21916, [INCREMENTO], 1) - 21916",
+        ),
+        (
+            "INTNX('qtr', FECHA_SAS, INCREMENTO, 'same')",
+            "AddMonths([FECHA_SAS] + 21916, 3 * [INCREMENTO]) - 21916",
+        ),
+        (
+            "INTNX('qtr', FECHA_SAS, INCREMENTO, 'end')",
+            "Floor(QuarterEnd([FECHA_SAS] + 21916, [INCREMENTO], 1)) - 21916",
+        ),
+        (
+            "INTNX('year', FECHA_SAS, INCREMENTO)",
+            "YearStart([FECHA_SAS] + 21916, [INCREMENTO], 1) - 21916",
+        ),
+        (
+            "INTNX('year', FECHA_SAS, INCREMENTO, 'same')",
+            "AddMonths([FECHA_SAS] + 21916, 12 * [INCREMENTO]) - 21916",
+        ),
+        (
+            "INTNX('year', FECHA_SAS, INCREMENTO, 'end')",
+            "Floor(YearEnd([FECHA_SAS] + 21916, [INCREMENTO], 1)) - 21916",
+        ),
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.status == "parcial"
+        assert "serial" in " ".join(derived.notes).lower()
+
+
+def test_intnx_unsupported_alignments_intervals_and_arguments_stay_pending():
+    for expression in (
+        "INTNX('month', date, steps, 'middle')",
+        "INTNX('week2', date, steps)",
+        "INTNX(interval, date, steps)",
+        "INTNX('month', date + 1, steps)",
+        "INTNX('month', date, steps + 1)",
+        "INTNX('dtmonth', timestamp, steps)",
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+
+
 def test_derive_unverified_arithmetic_forms_stay_pending():
     for expression in ("value / 2", "value + 1.5", "(value + 1) * 2", "value ** 2"):
         source = f"data work.out; set work.in; result={expression}; run;"
