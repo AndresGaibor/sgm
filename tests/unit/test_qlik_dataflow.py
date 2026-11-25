@@ -304,6 +304,36 @@ def test_numeric_input_w_informat_maps_with_explicit_decimal_settings():
         assert "notación científica" in " ".join(derived.notes).lower()
 
 
+def test_numeric_input_w_informat_maps_when_target_is_declared_double():
+    source = """data work.out;
+    format result 20.;
+    set work.in;
+    result=input(left(text), 20.);
+    run;"""
+    compiled, _ = compile_project({"p.sas": source})
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.params["fields"] == [
+        {"name": "result", "expression": "Num#(Trim(Left(LTrim([text]), 20)), '#', '.', '')"}
+    ]
+    assert derived.status == "parcial"
+
+
+def test_numeric_input_w_informat_stays_pending_when_target_is_declared_string():
+    source = """data work.out;
+    length result $20.;
+    set work.in;
+    result=input(left(text), 20.);
+    run;"""
+    compiled, _ = compile_project({"p.sas": source})
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Pending:derive"
+
+
 def test_numeric_input_keeps_scaled_and_non_numeric_informats_pending():
     for expression in (
         "INPUT(text, 8.2)",

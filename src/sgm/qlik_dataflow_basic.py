@@ -239,13 +239,17 @@ def _derive_nodes(
         expression = assignment.get("expression")
         translated = _qlik_expression(expression) if isinstance(expression, str) else None
         extra_assignment_params = set(assignment) - {"target", "expression", "origin"}
+        declared = params.get("declared") or {}
+        declared_matches_target = isinstance(target, str) and (
+            not declared or declared == {target.casefold(): ["Double", None]}
+        )
         supported = (
             isinstance(target, str)
             and _SIMPLE_FIELD.fullmatch(target) is not None
             and translated is not None
             and target.casefold() not in translated[1]
             and not extra_assignment_params
-            and not params.get("declared")
+            and declared_matches_target
             and not params.get("estado")
             and params.get("modo") in {None, "agrega"}
         )
