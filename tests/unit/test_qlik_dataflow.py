@@ -336,7 +336,10 @@ def test_numeric_input_w_informat_stays_pending_when_target_is_declared_string()
 
 def test_numeric_input_keeps_scaled_and_non_numeric_informats_pending():
     for expression in (
-        "INPUT(text, 8.2)",
+        "INPUT(IMPORTE, 8.2)",
+        "INPUT(CODIGO, 6.2)",
+        "INPUT(TEXTO, 6.2)",
+        "INPUT(TEXTO, 8.2)",
         "INPUT(text, 8.31)",
         "INPUT(text, YYMMDD10.)",
         "INPUT(LEFT(text), 33.)",
@@ -347,6 +350,7 @@ def test_numeric_input_keeps_scaled_and_non_numeric_informats_pending():
         derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
 
         assert derived.kind == "Pending:derive"
+        assert derived.params["assignments"] == [{"target": "result", "expression": expression}]
 
 
 def test_intnx_calendar_intervals_map_with_explicit_serial_and_week_settings():

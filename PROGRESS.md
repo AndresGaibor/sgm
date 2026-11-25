@@ -9205,3 +9205,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métrica actual (388 casos): serializador local `.dfw` termina en 60/388 (15,46%), 0 inválidos y 328 no serializables, igual que antes; los 5 mapeos no bastan para eliminar otros bloqueos de esos flujos. Es una medida estructural, no de programas SAS semánticamente traducibles. Operaciones totalmente verificadas en Qlik siguen 0/11; cobertura semántica de programas sin medir.
 - Decisión: no ampliar `w.d` con `d>0`, informats de fecha ni anidamientos sin una conversión Qlik y pruebas de borde con evidencia específica.
 - Primera CI integral: Ruff OK; suite 7.210 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo y tablero OK. Se repetirá tras registrar esta salida.
+
+## Hito 330 (2026-11-25). Auditar `INPUT w.2` y mantenerlo pendiente
+
+- Se revisaron los cuatro usos pendientes del corpus: `INPUT(IMPORTE,8.2)`, `INPUT(CODIGO,6.2)` y los vectores `INPUT(TEXTO,6.2/8.2)`. Los esperados confirman que `d=2` divide entre 100 solo si no hay punto decimal; con punto, `d` se ignora. Hay signos, blancos, `.` y texto inválido en la batería, además del vector `1E3 -> 1000`.
+- SAS LEFORINFORREF p. 744 documenta rango de ancho, escala, punto decimal, missing y notación científica. Qlik documenta `Num#` y formatos científicos, así como `If`/`Index`; sin embargo, no se encontró un ejemplo de interpretación de `1E3` con la máscara científica. Un condicional que solo compruebe `.` puede aplicar escala indebida a exponentes.
+- No se mapea `w.2`: se actualizó la regresión para conservar las cuatro formas como `Pending:derive` y preservar la expresión original. La limitación sigue siendo semántica, no sintáctica; no se deduce que los datos de producción se parezcan a las muestras.
+- Medición actual del adaptador (388 casos): 60 `.dfw` serializables (15,46%), 328 no serializables; sin cambio respecto a Hito 329. Los casos parciales no se cuentan como flujos completamente serializados. Operaciones verificadas en Qlik: 0/11; porcentaje de programas semánticamente traducibles sin medir.
+- Decisión: antes de ampliar `d>0`, hace falta un ejemplo o validación del validador que demuestre `Num#('1E3', ...)` y los casos con/ sin punto dentro del procesador `Calculate fields`.
+- Primera CI integral: Ruff OK; suite 7.210 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo y tablero OK. Se repetirá tras registrar esta salida.
