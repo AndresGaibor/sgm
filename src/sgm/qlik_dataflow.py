@@ -61,6 +61,7 @@ def _nodes_for(
     distinct_projection: list[str] | None = None,
     input_schema: list[Column] | None = None,
     positional_fields: list[str] | None = None,
+    input_kind: str | None = None,
 ) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if operator.kind != "map":
@@ -106,6 +107,53 @@ def _nodes_for(
                         evidence=list(operator.evidence),
                     )
                 ]
+            assignments = operator.params.get("assignments")
+            if (
+                operator.origin == "proc_sql_work"
+                and input_kind == "read"
+                and len(input_order) == 1
+                and isinstance(assignments, list)
+                and assignments
+                and all(
+                    isinstance(item, dict)
+                    and item.get("origin") == "columna"
+                    and isinstance(item.get("target"), str)
+                    and _SIMPLE_FIELD.fullmatch(item["target"])
+                    and isinstance(item.get("expression"), str)
+                    and _SIMPLE_FIELD.fullmatch(item["expression"])
+                    for item in assignments
+                )
+            ):
+                names = [item["expression"] for item in assignments]
+                outputs = [item["target"] for item in assignments]
+                if (
+                    len({name.casefold() for name in names}) == len(names)
+                    and len({name.casefold() for name in outputs}) == len(outputs)
+                ):
+                    pairs = [
+                        [source, target]
+                        for source, target in zip(names, outputs, strict=True)
+                        if source != target
+                    ]
+                    return [
+                        DataFlowNode(
+                            id=operator.id,
+                            kind="Select fields",
+                            params={
+                                "mode": "keep",
+                                "names": names,
+                                "pairs": pairs,
+                                "input_order": list(input_order),
+                                "source_params": deepcopy(operator.params),
+                            },
+                            status="parcial",
+                            notes=[
+                                "La proyección SQL enumera campos simples; falta validar su "
+                                "existencia y configuración en Qlik DataFlow."
+                            ],
+                            evidence=list(operator.evidence),
+                        )
+                    ]
             return _derive_nodes(operator.id, operator.params, operator.evidence)
         if operator.kind == "join":
             mapped = join_node(operator.id, operator.params, operator.evidence, input_order)
@@ -237,6 +285,7 @@ def map_graph(graph: Graph) -> DataFlowGraph:
     by_operator = {}
     for op_id in graph.topological():
         input_order = _input_order(graph, op_id)
+        predecessors = graph.predecessors(op_id)
         input_schema = graph.operator(input_order[0]).schema if len(input_order) == 1 else None
         by_operator[op_id] = _nodes_for(
             graph.operator(op_id),
@@ -244,6 +293,7 @@ def map_graph(graph: Graph) -> DataFlowGraph:
             distinct_projections.get(op_id),
             input_schema,
             _projected_fields(graph, input_order),
+            graph.operator(predecessors[0]).kind if len(predecessors) == 1 else None,
         )
     nodes = [node for group in by_operator.values() for node in group]
     edges = []

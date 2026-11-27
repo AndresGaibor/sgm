@@ -51,6 +51,83 @@ def test_query_maps_to_ordered_dataflow_nodes_with_conservative_statuses():
     assert "validada" in " ".join(result.nodes[1].notes).lower()
 
 
+def test_sql_simple_projection_maps_ordered_fields_and_aliases():
+    source = "proc sql; create table work.out as select b, a as renamed from work.in; quit;"
+    compiled, _ = compile_project({"p.sas": source})
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    projection = next(node for node in result.nodes if node.id.startswith("op00002"))
+    assert projection.kind == "Select fields"
+    assert projection.status == "parcial"
+    assert projection.params["mode"] == "keep"
+    assert projection.params["names"] == ["b", "a"]
+    assert projection.params["pairs"] == [["a", "renamed"]]
+    assert projection.evidence
+
+
+def test_sql_projection_keeps_existing_calculation_and_data_step_mappings():
+    sql, _ = compile_project(
+        {"p.sas": "proc sql; create table work.out as select amount + 1 as total from work.in; quit;"}
+    )
+    data_step, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; amount=amount; run;"}
+    )
+
+    sql_nodes = map_graph(sql["p.sas"].plan.graph).nodes
+    data_step_nodes = map_graph(data_step["p.sas"].plan.graph).nodes
+
+    assert next(node for node in sql_nodes if node.id == "op00002").kind == "Calculate fields"
+    assert next(node for node in data_step_nodes if node.id == "op00002").kind == "Pending:derive"
+
+
+def test_sql_projection_with_multiple_inputs_is_not_reclassified_as_field_selection():
+    graph = Graph()
+    graph.add_operator(Operator("left", "read", {"dataset": "WORK.left"}))
+    graph.add_operator(Operator("right", "read", {"dataset": "WORK.right"}))
+    graph.add_operator(
+        Operator(
+            "projection",
+            "derive",
+            {
+                "assignments": [
+                    {"target": "id", "expression": "id", "origin": "columna"}
+                ]
+            },
+            origin="proc_sql_work",
+        )
+    )
+    graph.add_edge(Edge("left", "projection", "WORK.left"))
+    graph.add_edge(Edge("right", "projection", "WORK.right"))
+
+    result = map_graph(graph)
+
+    assert next(node for node in result.nodes if node.id == "projection").kind != "Select fields"
+
+
+def test_sql_projection_with_repeated_names_keeps_existing_mapping_path():
+    graph = Graph()
+    graph.add_operator(Operator("source", "read", {"dataset": "WORK.input"}))
+    graph.add_operator(
+        Operator(
+            "projection",
+            "derive",
+            {
+                "assignments": [
+                    {"target": "value", "expression": "left", "origin": "columna"},
+                    {"target": "value", "expression": "right", "origin": "columna"},
+                ]
+            },
+            origin="proc_sql_work",
+        )
+    )
+    graph.add_edge(Edge("source", "projection", "WORK.input"))
+
+    result = map_graph(graph)
+
+    assert all(node.kind != "Select fields" for node in result.nodes)
+
+
 def test_unmapped_operator_keeps_two_inputs_and_empty_evidence():
     graph = Graph()
     graph.add_operator(Operator("left", "read", {"dataset": "WORK.left"}))

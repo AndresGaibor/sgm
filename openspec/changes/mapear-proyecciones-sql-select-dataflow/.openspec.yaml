@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-11-27
+goal: Reducir Pending:derive en proyecciones SQL de columnas simples preservando
+  nombres y orden

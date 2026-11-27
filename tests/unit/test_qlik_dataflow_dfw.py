@@ -36,6 +36,22 @@ def test_local_dfw_serialization_is_deterministic_and_keeps_graph_handles():
     )
 
 
+def test_local_dfw_serializes_sql_projection_and_alias_as_field_selector():
+    graph = _translated(
+        "proc sql; create table work.out as select b, a as renamed from work.in; quit;"
+    )
+
+    document = serialize_local_dfw(graph)
+
+    processor = document["dataflow"]["graph"]["nodes"][1]
+    assert processor["component"]["type"] == "field-selector"
+    selectors = processor["component"]["properties"]["configuration"]["selectors"]
+    assert [(item["field"], item["output"]) for item in selectors] == [
+        ("b", ""),
+        ("a", "renamed"),
+    ]
+
+
 def test_local_dfw_rejects_pending_nodes_instead_of_dropping_them():
     graph = _translated("data work.out; set work.in; retain total; run;")
 

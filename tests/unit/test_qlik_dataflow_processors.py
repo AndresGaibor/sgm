@@ -176,8 +176,8 @@ def test_proc_sql_union_maps_only_matching_explicit_projection_names():
         assert union.params["input_order"] == ["op00002", "op00004"]
         assert union.params["source_params"]["all"] is union_all
         assert [(edge.src, edge.dst) for edge in result.edges if edge.dst == union.id] == [
-            ("op00002:field:2", union.id),
-            ("op00004:field:2", union.id),
+            ("op00002", union.id),
+            ("op00004", union.id),
         ]
 
 
