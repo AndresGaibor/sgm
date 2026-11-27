@@ -9297,3 +9297,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Medición diferencial: se tradujeron 4 asignaciones en 2 programas (`06_periodo_fecha` y `08_cadena_completa_macros`), pero ninguno serializa todavía por otros nodos pendientes. En el corpus de 388 casos, `.dfw` serializables se mantienen en 82/388 (21,13%); nuevos=0, regresiones=0.
 - Métrica acumulada desde Hito 332: 82/388 (21,13%), +22 casos y +5,67 puntos sobre 60/388 (15,46%). Cobertura semántica de programas no medida; equivalencias completamente verificadas en Qlik 0/11.
 - Verificación integral del staging final: Ruff y CI pasan; suite 7.226 aprobadas, 655 omitidas, 145 xfailed; cruces, oráculo de 388 casos y tablero OK.
+
+## Hito 339 (2026-11-27). Mapear REPEAT acotado
+
+- Se amplió `derive` solo para `REPEAT(campo_simple, entero_literal_no_negativo)`, emitiendo `Repeat([campo], n+1)`. Los argumentos compuestos y contadores negativos, fraccionarios o dinámicos permanecen `Pending:derive`.
+- Evidencia: SAS LEFUNCTIONSREF p. 1458 define que el argumento se repite `n+1` veces y requiere `n>=0`. Qlik documenta `Repeat(text, repeat_count)` como el total de copias y permite esta función en expresiones de `Calculate fields`.
+- TDD: RED confirmó el estado pendiente de `REPEAT(campo,0/2)` antes del cambio; las pruebas verifican salida `Repeat([campo],1/3)`, evidencia, estado parcial y rechazo de formas fuera del subconjunto.
+- Límites: la equivalencia permanece parcial. No se validaron tipos, longitud/truncamiento, blancos finales, missing/NULL ni ejecución en Qlik real; no se usó tenant.
+- Medición diferencial reproducida con el serializador local en los mismos 388 casos: 82→84 `.dfw` serializables (21,13%→21,65%), +2 casos y +0,52 puntos, sin regresiones. Los nuevos casos son `l4_134_vec_repeat_2` y `l4_135_vec_repeat_0`. Esta métrica mide solo aceptación estructural local.
+- Acumulado desde Hito 332: 84/388 (21,65%), +24 casos y +6,19 puntos respecto de 60/388 (15,46%). El porcentaje semántico de programas sigue sin medirse; equivalencias completamente verificadas en Qlik 0/11.
+- Decisión: mantener fuera del mapeo otras formas de `REPEAT` y no inferir que la serialización local confirma importación o ejecución de `.dfw`.
+- Verificación integral: `uv run python tools/ci.py` = Ruff OK; suite con 7.228 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. Se repetirá después de cerrar el change y antes del commit.

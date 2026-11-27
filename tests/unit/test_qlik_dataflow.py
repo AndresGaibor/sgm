@@ -272,6 +272,42 @@ def test_derive_maps_single_argument_text_functions_with_simple_fields():
         assert derived.status == "parcial"
 
 
+def test_derive_maps_repeat_with_simple_field_and_nonnegative_integer_literal():
+    for count, copies in ((0, 1), (2, 3)):
+        expression = f"repeat(text, {count})"
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [
+            {"name": "result", "expression": f"Repeat([text], {copies})"}
+        ]
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.evidence
+        assert "missing" in " ".join(derived.notes).lower()
+
+
+def test_derive_keeps_repeat_outside_simple_literal_subset_pending():
+    for expression in (
+        "repeat(text, -1)",
+        "repeat(text, 2.5)",
+        "repeat(text, count)",
+        "repeat(text || suffix, 2)",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.evidence
+
+
 def test_derive_maps_unary_numeric_functions_with_simple_fields():
     for sas_function, qlik_function in [
         ("ABS", "Fabs"),
