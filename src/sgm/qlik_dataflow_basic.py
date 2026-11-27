@@ -23,6 +23,18 @@ _MAPPED_KINDS = {
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _INTEGER = re.compile(r"^\d+$")
 _TEXT_FUNCTIONS = {"UPCASE": "Upper", "LOWCASE": "Lower", "STRIP": "Trim"}
+_NUMERIC_FUNCTIONS = {
+    "ABS": "Fabs",
+    "CEIL": "Ceil",
+    "FLOOR": "Floor",
+    "SQRT": "Sqrt",
+    "LOG": "Log",
+    "EXP": "Exp",
+    "SIGN": "Sign",
+}
+_NUMERIC_FUNCTION = re.compile(
+    r"(?i)(ABS|CEIL|FLOOR|SQRT|LOG|EXP|SIGN)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
+)
 _SAS_DATE_SERIAL_OFFSET = 21916
 
 
@@ -30,6 +42,11 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     expression = expression.strip()
     if _SIMPLE_FIELD.fullmatch(expression):
         return f"[{expression}]", {expression.casefold()}
+
+    numeric_function = _NUMERIC_FUNCTION.fullmatch(expression)
+    if numeric_function is not None:
+        name, field = numeric_function.groups()
+        return f"{_NUMERIC_FUNCTIONS[name.upper()]}([{field}])", {field.casefold()}
 
     intnx = re.fullmatch(
         r"(?i)INTNX\s*\(\s*'(?P<interval>day|week|month|qtr|year)'\s*,\s*"
@@ -291,6 +308,12 @@ def _derive_nodes(
             notes = [
                 "TRANWRD se limita a un campo y literales ASCII no vacíos; el reemplazo vacío, "
                 "los trailing blanks y los valores missing/NULL requieren validación en DataFlow.",
+            ]
+        elif isinstance(expression, str) and _NUMERIC_FUNCTION.fullmatch(expression.strip()):
+            notes = [
+                "Se limita a una función unaria sobre un campo simple; tipo numérico, valores "
+                "missing/NULL, dominio de entrada, precisión y ejecución requieren validación "
+                "en Qlik DataFlow."
             ]
 
         nodes.append(

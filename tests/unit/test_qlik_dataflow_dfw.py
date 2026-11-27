@@ -52,6 +52,17 @@ def test_local_dfw_serializes_sql_projection_and_alias_as_field_selector():
     ]
 
 
+def test_local_dfw_serializes_unary_numeric_function_as_calculate_fields():
+    graph = _translated("data work.out; set work.in; result=sqrt(value); run;")
+
+    document = serialize_local_dfw(graph)
+
+    processor = document["dataflow"]["graph"]["nodes"][1]
+    assert processor["component"]["type"] == "calculate-fields"
+    calculated = processor["component"]["properties"]["configuration"]["calculateFields"]
+    assert calculated[0]["expressionStatement"] == "Sqrt([value])"
+
+
 def test_local_dfw_rejects_pending_nodes_instead_of_dropping_them():
     graph = _translated("data work.out; set work.in; retain total; run;")
 

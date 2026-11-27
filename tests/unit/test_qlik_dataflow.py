@@ -272,6 +272,44 @@ def test_derive_maps_single_argument_text_functions_with_simple_fields():
         assert derived.status == "parcial"
 
 
+def test_derive_maps_unary_numeric_functions_with_simple_fields():
+    for sas_function, qlik_function in [
+        ("ABS", "Fabs"),
+        ("CEIL", "Ceil"),
+        ("FLOOR", "Floor"),
+        ("SQRT", "Sqrt"),
+        ("LOG", "Log"),
+        ("EXP", "Exp"),
+        ("SIGN", "Sign"),
+    ]:
+        expression = f"{sas_function.lower()}(value)"
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [
+            {"name": "result", "expression": f"{qlik_function}([value])"}
+        ]
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.evidence
+        assert "missing/NULL" in " ".join(derived.notes)
+
+
+def test_derive_keeps_non_unary_numeric_forms_outside_the_subset():
+    for expression in ("sqrt(value + 1)", "abs(sqrt(value))", "int(value)"):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+
+
 def test_derive_text_function_with_options_or_nested_argument_stays_pending():
     for expression in (
         "COMPRESS(text, 'a', 'i')",

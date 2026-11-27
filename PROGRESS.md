@@ -9244,3 +9244,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Operaciones completamente verificadas en Qlik: 0/11; porcentaje semántico de programas SAS traducibles no medido. No se usó el tenant.
 - Decisión: no inferir nombres ni esquemas para expresiones no simples; el mapeo candidato no certifica la existencia de campos.
 - Verificación integral final: `uv run python tools/ci.py` = Ruff OK; suite 7.215 aprobadas, 655 omitidas, 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. La primera ejecución encontró una expectativa de aristas desactualizada en `UNION`; se ajustó a la nueva proyección de un nodo y la ejecución integral final pasó.
+
+## Hito 334 (2026-11-27). Mapear funciones unarias numéricas explícitas
+
+- Se mapearon solo llamadas de un argumento campo simple: `ABS→Fabs`, `CEIL→Ceil`, `FLOOR→Floor`, `SQRT→Sqrt`, `LOG→Log`, `EXP→Exp` y `SIGN→Sign`. Argumentos compuestos, llamadas anidadas, `INT` y otras funciones quedan fuera del nuevo patrón.
+- Evidencia: SAS LEFUNCTIONSREF pp. 230, 545, 712, 841, 1206, 1528 y 1555; Qlik documenta las funciones en expresiones de campos calculados y el procesador DataFlow `Calculate fields` ejecuta expresiones Qlik Script.
+- TDD: las siete traducciones fallaron inicialmente como `Pending:derive`, luego pasaron a `Calculate fields`. Las pruebas verifican expresión, asignación fuente, evidencia, estado parcial, serialización y rechazo de formas fuera del subconjunto.
+- Semántica aún parcial: no se valida el tipo de entrada, missing/NULL, dominio de `LOG`/`SQRT`, overflow de `EXP`, precisión numérica ni ejecución en Qlik. Las notas del nodo conservan explícitamente esos límites.
+- Medición real del corpus: `.dfw` serializables suben de 63/388 (16,24%) a 70/388 (18,04%): +7 casos y +1,80 puntos porcentuales. Los nuevos casos son `l4_151_vec_ceil_sin_literales`, `l4_152_vec_floor_sin_literales`, `l4_154_vec_abs_sin_literales`, `l4_155_vec_sqrt_sin_literales`, `l4_156_vec_log_sin_literales`, `l4_157_vec_exp_sin_literales` y `l4_158_vec_sign_sin_literales`. No hay regresiones; dos casos previos siguen rechazados por filtros fuera del subconjunto, igual que en la línea base.
+- Métrica acumulada desde la base de Hito 332: 70/388 (18,04%) frente a 60/388 (15,46%), diez casos nuevos y +2,58 puntos porcentuales. Es serialización estructural local, no cobertura semántica.
+- Operaciones completamente verificadas en Qlik: 0/11; porcentaje de programas semánticamente traducibles no medido. No se usó tenant.
+- Decisión: emitir estas funciones como candidatas parciales y no mapear `INT`, cuyo comportamiento para negativos difiere de `Floor`.
+- Verificación integral: `uv run python tools/ci.py` = Ruff OK; suite 7.218 aprobadas, 655 omitidas, 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. Se repetirá sobre el staging final para registrar el cierre.
