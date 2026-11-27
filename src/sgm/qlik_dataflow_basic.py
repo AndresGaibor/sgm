@@ -39,6 +39,10 @@ _MDY_FUNCTION = re.compile(
     r"(?i)MDY\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
     r"([A-Za-z_][A-Za-z0-9_]*)\s*,\s*([1-9]\d{3})\s*\)"
 )
+_DATE_COMPONENT_FUNCTIONS = {"YEAR": "Year", "MONTH": "Month", "DAY": "Day"}
+_DATE_COMPONENT_FUNCTION = re.compile(
+    r"(?i)(YEAR|MONTH|DAY|QTR)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
+)
 _SAS_DATE_SERIAL_OFFSET = 21916
 
 
@@ -59,6 +63,16 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
             f"MakeDate({year}, [{month}], [{day}]) - {_SAS_DATE_SERIAL_OFFSET}",
             {month.casefold(), day.casefold()},
         )
+
+    date_component = _DATE_COMPONENT_FUNCTION.fullmatch(expression)
+    if date_component is not None:
+        name, field = date_component.groups()
+        qlik_date = f"[{field}] + {_SAS_DATE_SERIAL_OFFSET}"
+        if name.upper() == "QTR":
+            rendered = f"Ceil(Month({qlik_date}) / 3)"
+        else:
+            rendered = f"{_DATE_COMPONENT_FUNCTIONS[name.upper()]}({qlik_date})"
+        return rendered, {field.casefold()}
 
     intnx = re.fullmatch(
         r"(?i)INTNX\s*\(\s*'(?P<interval>day|week|month|qtr|year)'\s*,\s*"
@@ -311,6 +325,17 @@ def _derive_nodes(
                 "Missing/NULL, fechas inválidas y ejecución de MakeDate en Qlik DataFlow "
                 "requieren validación real.",
             ]
+        elif isinstance(expression, str) and _DATE_COMPONENT_FUNCTION.fullmatch(expression.strip()):
+            function = _DATE_COMPONENT_FUNCTION.fullmatch(expression.strip()).group(1).upper()
+            notes = [
+                f"{function} requiere que el campo sea una fecha SAS serial; el tipo, "
+                "missing/NULL y ejecución en Qlik DataFlow deben validarse.",
+            ]
+            if function == "MONTH":
+                notes.append(
+                    "Qlik Month devuelve un valor dual; no se valida que su representación "
+                    "textual coincida con el resultado numérico SAS."
+                )
         elif isinstance(expression, str) and re.match(r"(?i)ROUND\s*\(", expression.strip()):
             notes = [
                 "La precisión decimal y el tipo numérico deben validarse en DataFlow; Qlik y SAS "

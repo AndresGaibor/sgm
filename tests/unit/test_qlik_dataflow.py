@@ -575,6 +575,48 @@ def test_mdy_outside_four_digit_simple_subset_stays_pending():
         assert derived.kind == "Pending:derive"
 
 
+def test_derive_maps_date_components_from_simple_sas_serial_field():
+    for function, expected in (
+        ("YEAR", "Year([FECHA_SAS] + 21916)"),
+        ("MONTH", "Month([FECHA_SAS] + 21916)"),
+        ("DAY", "Day([FECHA_SAS] + 21916)"),
+        ("QTR", "Ceil(Month([FECHA_SAS] + 21916) / 3)"),
+    ):
+        expression = f"{function.lower()}(FECHA_SAS)"
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.evidence
+        notes = " ".join(derived.notes).lower()
+        assert "missing/null" in notes
+        assert "fecha sas" in notes
+        if function == "MONTH":
+            assert "dual" in notes
+
+
+def test_unverified_date_component_forms_stay_pending():
+    for expression in (
+        "WEEKDAY(FECHA_SAS)",
+        "YEAR(FECHA_SAS + 1)",
+        "MONTH(YEAR(FECHA_SAS))",
+        "QTR(FECHA_SAS * 86400)",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+
+
 def test_intnx_unsupported_alignments_intervals_and_arguments_stay_pending():
     for expression in (
         "INTNX('month', date, steps, 'middle')",

@@ -9267,3 +9267,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Métrica acumulada desde Hito 332: 75/388 (19,33%) frente a 60/388 (15,46%), +15 casos y +3,87 puntos porcentuales. Es cobertura estructural del serializador local, no porcentaje de SAS semánticamente traducible. Equivalencias completamente verificadas en Qlik: 0/11; cobertura semántica de programas: no medida.
 - Decisión: el cambio solo habilita expresiones candidatas locales y no cambia la conclusión de que importación/ejecución real de `.dfw` sigue sin demostrarse.
 - Verificación integral `uv run ruff check .`: OK. `uv run python tools/ci.py`: Ruff OK; 7.220 aprobadas, 655 omitidas, 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. La segunda ejecución sobre el staging final confirmó los mismos resultados.
+
+## Hito 336 (2026-11-27). Mapear componentes de fecha escalares
+
+- Se mapearon `YEAR`, `MONTH`, `DAY` y `QTR` con un único campo simple. El serial SAS se convierte al eje Qlik sumando 21916 antes de extraer el componente. `QTR` se expresa como `Ceil(Month([campo] + 21916) / 3)`, preservando su valor numérico 1–4 para fechas válidas.
+- Evidencia: SAS LEFUNCTIONSREF pp. 642, 1251, 1428 y 1729; Qlik permite `Year`, `Month`, `Day` y `Ceil` en expresiones de campos calculados. `Month` devuelve un valor dual Qlik, por lo que no se considera probada su presentación textual como entero.
+- TDD: prueba RED confirmó que las cuatro funciones se clasificaban como pendientes; la prueba focal verifica traducción, evidencia, asignación fuente, offset y estado parcial. Las formas compuestas/anidadas y `WEEKDAY` permanecen pendientes.
+- Límites: no se demuestra que el campo sea fecha y no datetime, equivalencia de missing/NULL ni ejecución Qlik. `WEEKDAY` se excluye porque SAS numera de 1 a 7 mientras Qlik devuelve 0 a 6 según convención.
+- Medición diferencial en 388 casos: 75→79 `.dfw` serializables (19,33%→20,36%), +4 casos y +1,03 puntos porcentuales, sin regresiones. Se habilitan los vectores `l4_176` a `l4_178` y `l4_180`.
+- Acumulado desde Hito 332: 79/388 (20,36%), +19 casos y +4,90 puntos sobre 60/388 (15,46%). Esta es cobertura estructural local, no traducción semántica; operaciones completamente verificadas en Qlik siguen en 0/11 y el porcentaje semántico de programas no está medido. No se usó tenant.
+- Verificación integral del staging final: `uv run ruff check .` OK; `uv run python tools/ci.py` OK, suite 7.222 aprobadas, 655 omitidas, 145 xfailed, cruces del corpus, oráculo de 388 casos y tablero OK.

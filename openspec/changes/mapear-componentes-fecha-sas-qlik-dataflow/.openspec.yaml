@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-11-27
+goal: Ampliar candidatos de componentes de fecha en Calculate fields sin afirmar
+  equivalencia para tipos o missing.
