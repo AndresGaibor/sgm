@@ -138,7 +138,7 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
             return f"Sign([{field}]) * Round({args})", {field.casefold()}
 
     substr = re.fullmatch(
-        r"(?i)SUBSTR\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+        r"(?i)SUBSTRN?\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
         r"(?P<position>[1-9]\d*)\s*,\s*(?P<length>[1-9]\d*)\s*\)",
         expression,
     )
@@ -347,6 +347,14 @@ def _derive_nodes(
                 "SUBSTR se limita a campos, posición y longitud enteros positivos; charset, "
                 "tipo de entrada, trailing blanks y valores missing/NULL requieren validación "
                 "con el conector y Calculate fields reales.",
+            ]
+        elif isinstance(expression, str) and re.match(r"(?i)SUBSTRN\s*\(", expression.strip()):
+            notes = [
+                "SUBSTRN se limita a campo simple, posición y longitud enteras positivas. "
+                "SAS convierte argumentos numéricos usando BEST32.; se debe comprobar que "
+                "Mid en Qlik produzca el mismo texto.",
+                "SUBSTRN tiene limitación SBCS; charset multibyte y missing/NULL requieren "
+                "validación con el conector y Calculate fields reales.",
             ]
         elif isinstance(expression, str) and re.match(r"(?i)TRANWRD\s*\(", expression.strip()):
             notes = [

@@ -9277,3 +9277,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Medición diferencial en 388 casos: 75→79 `.dfw` serializables (19,33%→20,36%), +4 casos y +1,03 puntos porcentuales, sin regresiones. Se habilitan los vectores `l4_176` a `l4_178` y `l4_180`.
 - Acumulado desde Hito 332: 79/388 (20,36%), +19 casos y +4,90 puntos sobre 60/388 (15,46%). Esta es cobertura estructural local, no traducción semántica; operaciones completamente verificadas en Qlik siguen en 0/11 y el porcentaje semántico de programas no está medido. No se usó tenant.
 - Verificación integral del staging final: `uv run ruff check .` OK; `uv run python tools/ci.py` OK, suite 7.222 aprobadas, 655 omitidas, 145 xfailed, cruces del corpus, oráculo de 388 casos y tablero OK.
+
+## Hito 337 (2026-11-27). Mapear SUBSTRN acotado
+
+- Se amplió el reconocedor de extracción de subcadenas para aceptar `SUBSTRN(campo, posición, longitud)` con un campo simple y enteros literales positivos; se emite el mismo `Mid` que para `SUBSTR`. Los argumentos omitidos, dinámicos/compuestos y no positivos siguen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF pp. 1556–1557 documenta SUBSTRN, su truncamiento, la salida vacía y la limitación SBCS; Qlik permite `Mid` en `Calculate fields`.
+- TDD: prueba RED confirmó que SUBSTRN estaba pendiente; pruebas focales verifican expresión, asignación original, evidencia/estado parcial, notas de BEST32 y charset, y rechazos del resto de formas.
+- Límites: SAS convierte un campo numérico a texto con `BEST32.`; Qlik puede renderizarlo distinto. No se validaron charset multibyte, missing/NULL ni ejecución real. No se usó tenant.
+- Medición diferencial reproducida en los mismos 388 casos: 79→82 `.dfw` serializables (20,36%→21,13%), +3 casos y +0,77 puntos, sin regresiones. Se habilitan `l4_118_vec_substrn_2_6`, `l4_119_vec_substrn_4_2` y `l4_13_substrn_numerico`.
+- Métrica acumulada desde Hito 332: 82/388 (21,13%), +22 casos y +5,67 puntos respecto de 60/388 (15,46%). Es solo cobertura estructural del serializador local, no porcentaje semántico traducible. Operaciones completamente verificadas en Qlik: 0/11; porcentaje semántico de programas: no medido.
+- Verificación integral del staging final: `uv run ruff check .` OK; `uv run python tools/ci.py` OK, suite 7.224 aprobadas, 655 omitidas, 145 xfailed, cruces del corpus, oráculo de 388 casos y tablero OK.

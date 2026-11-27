@@ -704,6 +704,45 @@ def test_substr_without_proven_character_semantics_stays_pending():
         assert derived.kind == "Pending:derive"
 
 
+def test_substrn_with_positive_simple_arguments_maps_to_mid():
+    for expression, expected in (
+        ("SUBSTRN(VALOR, 2, 6)", "Mid([VALOR], 2, 6)"),
+        ("substrn(CODIGO, 4, 2)", "Mid([CODIGO], 4, 2)"),
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.status == "parcial"
+        assert "BEST32" in " ".join(derived.notes)
+        assert "multibyte" in " ".join(derived.notes).lower()
+
+
+def test_substrn_with_missing_or_nonpositive_arguments_stays_pending():
+    for expression in (
+        "SUBSTRN(CODIGO, 2)",
+        "SUBSTRN(CODIGO, 0, 2)",
+        "SUBSTRN(CODIGO, -1, 2)",
+        "SUBSTRN(CODIGO, 2, 0)",
+        "SUBSTRN(CODIGO, 2, -1)",
+        "SUBSTRN(CODIGO, POSICION, 2)",
+        "SUBSTRN(CODIGO, 2, LONGITUD)",
+        "SUBSTRN(CODIGO || SUFIJO, 2, 3)",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+
+
 def test_derive_unverified_arithmetic_forms_stay_pending():
     for expression in ("value / 2", "value + 1.5", "(value + 1) * 2", "value ** 2"):
         source = f"data work.out; set work.in; result={expression}; run;"
