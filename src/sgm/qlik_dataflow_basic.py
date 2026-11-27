@@ -43,6 +43,7 @@ _DATE_COMPONENT_FUNCTIONS = {"YEAR": "Year", "MONTH": "Month", "DAY": "Day"}
 _DATE_COMPONENT_FUNCTION = re.compile(
     r"(?i)(YEAR|MONTH|DAY|QTR)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
 )
+_PUT_Z2 = re.compile(r"(?i)PUT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*Z2\.\s*\)")
 _SAS_DATE_SERIAL_OFFSET = 21916
 
 
@@ -73,6 +74,11 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
         else:
             rendered = f"{_DATE_COMPONENT_FUNCTIONS[name.upper()]}({qlik_date})"
         return rendered, {field.casefold()}
+
+    put_z2 = _PUT_Z2.fullmatch(expression)
+    if put_z2 is not None:
+        field = put_z2.group(1)
+        return f"Num([{field}], '00')", {field.casefold()}
 
     intnx = re.fullmatch(
         r"(?i)INTNX\s*\(\s*'(?P<interval>day|week|month|qtr|year)'\s*,\s*"
@@ -311,6 +317,12 @@ def _derive_nodes(
                 "La conversión INPUT se limita a informat numérico w. con d=0; la notación "
                 "científica y los valores missing/invalidos deben validarse en Qlik."
             )
+        elif isinstance(expression, str) and _PUT_Z2.fullmatch(expression.strip()):
+            notes = [
+                "PUT con Z2. solo se traduce para un campo simple; Num devuelve un valor dual.",
+                "Signo, redondeo/overflow, missing/NULL y texto final deben validarse frente "
+                "al formato SAS Z2. en Qlik DataFlow.",
+            ]
         elif isinstance(expression, str) and re.match(r"(?i)INTNX\s*\(", expression.strip()):
             notes = [
                 "INTNX requiere fecha SAS numérica e incremento entero; el ajuste de serial "

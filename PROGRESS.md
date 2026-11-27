@@ -9287,3 +9287,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Medición diferencial reproducida en los mismos 388 casos: 79→82 `.dfw` serializables (20,36%→21,13%), +3 casos y +0,77 puntos, sin regresiones. Se habilitan `l4_118_vec_substrn_2_6`, `l4_119_vec_substrn_4_2` y `l4_13_substrn_numerico`.
 - Métrica acumulada desde Hito 332: 82/388 (21,13%), +22 casos y +5,67 puntos respecto de 60/388 (15,46%). Es solo cobertura estructural del serializador local, no porcentaje semántico traducible. Operaciones completamente verificadas en Qlik: 0/11; porcentaje semántico de programas: no medido.
 - Verificación integral del staging final: `uv run ruff check .` OK; `uv run python tools/ci.py` OK, suite 7.224 aprobadas, 655 omitidas, 145 xfailed, cruces del corpus, oráculo de 388 casos y tablero OK.
+
+## Hito 338 (2026-11-27). Mapear PUT con Z2 acotado
+
+- Se mapea solo `PUT(campo_simple, Z2.)` a `Num([campo], '00')`. Los otros formatos, anchos y argumentos compuestos siguen pendientes.
+- Evidencia: SAS LEFORINFORREF p. 534 documenta relleno con ceros en `Zw.d`; Qlik documenta el formato de ceros en `Num` y permite esa función en expresiones de campos calculados.
+- TDD: RED confirmó que el patrón era `Pending:derive`; pruebas verifican los dos campos candidatos, asignación fuente, estado parcial y rechazos de otros anchos, decimales y formatos.
+- Límites: `Num` produce valor dual; no se validaron texto exacto, negativos, redondeo/overflow, missing/NULL ni ejecución Qlik real. No se usó tenant.
+- Medición diferencial: se tradujeron 4 asignaciones en 2 programas (`06_periodo_fecha` y `08_cadena_completa_macros`), pero ninguno serializa todavía por otros nodos pendientes. En el corpus de 388 casos, `.dfw` serializables se mantienen en 82/388 (21,13%); nuevos=0, regresiones=0.
+- Métrica acumulada desde Hito 332: 82/388 (21,13%), +22 casos y +5,67 puntos sobre 60/388 (15,46%). Cobertura semántica de programas no medida; equivalencias completamente verificadas en Qlik 0/11.
+- Verificación integral del staging final: Ruff y CI pasan; suite 7.226 aprobadas, 655 omitidas, 145 xfailed; cruces, oráculo de 388 casos y tablero OK.

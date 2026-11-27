@@ -743,6 +743,43 @@ def test_substrn_with_missing_or_nonpositive_arguments_stays_pending():
         assert derived.kind == "Pending:derive"
 
 
+def test_put_z2_on_simple_numeric_field_maps_to_num_with_fixed_zeroes():
+    for expression, field in (("PUT(MES, Z2.)", "MES"), ("put(DIA,z2.)", "DIA")):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.params["fields"] == [
+            {"name": "result", "expression": f"Num([{field}], '00')"}
+        ]
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.status == "parcial"
+        notes = " ".join(derived.notes).lower()
+        assert "dual" in notes
+        assert "overflow" in notes
+
+
+def test_put_other_formats_and_compound_values_stay_pending():
+    for expression in (
+        "PUT(MES, Z3.)",
+        "PUT(MES, Z2.0)",
+        "PUT(MES, Z2.1)",
+        "PUT(MES + 1, Z2.)",
+        "PUT(ESTADO, $Z2.)",
+        "PUT(FECHA, DATE9.)",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+
+
 def test_derive_unverified_arithmetic_forms_stay_pending():
     for expression in ("value / 2", "value + 1.5", "(value + 1) * 2", "value ** 2"):
         source = f"data work.out; set work.in; result={expression}; run;"

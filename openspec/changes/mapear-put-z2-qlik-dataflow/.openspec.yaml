@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-11-27
+goal: Ampliar el subconjunto de formato numérico sin asumir signo, overflow,
+  missing o equivalencia del valor dual.
