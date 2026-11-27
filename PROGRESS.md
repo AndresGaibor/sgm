@@ -9308,3 +9308,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Acumulado desde Hito 332: 84/388 (21,65%), +24 casos y +6,19 puntos respecto de 60/388 (15,46%). El porcentaje semántico de programas sigue sin medirse; equivalencias completamente verificadas en Qlik 0/11.
 - Decisión: mantener fuera del mapeo otras formas de `REPEAT` y no inferir que la serialización local confirma importación o ejecución de `.dfw`.
 - Verificación integral: `uv run python tools/ci.py` = Ruff OK; suite con 7.228 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. Se repetirá después de cerrar el change y antes del commit.
+
+## Hito 340 (2026-11-27). Mapear TRIM escalar acotado
+
+- Se mapea solo `TRIM(campo_simple)` a `RTrim([campo])` como `Calculate fields` parcial; la implementación conserva `STRIP→Trim`. Argumentos compuestos y usos anidados/con concatenación siguen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF p. 1604 indica que TRIM quita blancos finales y devuelve un blanco para missing. Qlik documenta que RTrim quita blancos finales y conserva los iniciales, y permite `RTrim` en campos calculados.
+- TDD: RED confirmó `TRIM(text)` pendiente y se verificó la forma nueva, su estado/evidencia, rechazo de compuestos y regresión de `REPEAT`.
+- Límites: no se validaron representación missing/NULL, longitud fija/relleno SAS, charset ni ejecución en Qlik real. No se usó tenant.
+- Medición diferencial reproducida contra el mapeador de Hito 339 en los mismos 388 casos: 84→85 `.dfw` serializables (21,65%→21,91%), +1 caso y +0,26 puntos, sin regresiones. Nuevo caso: `l4_112_vec_trim_sin_literales`. La tasa es solo aceptación estructural local.
+- Acumulado desde Hito 332: 85/388 (21,91%), +25 casos y +6,45 puntos respecto de 60/388 (15,46%). Equivalencias totalmente verificadas en Qlik 0/11; programas semánticamente traducibles no medidos.
+- Decisión: no extender el mapeo a concatenaciones hasta comprobar cómo DataFlow representa missing SAS y blancos de longitud fija.
+- Verificación integral y commit local pendientes.

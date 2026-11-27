@@ -272,6 +272,32 @@ def test_derive_maps_single_argument_text_functions_with_simple_fields():
         assert derived.status == "parcial"
 
 
+def test_derive_maps_trim_without_removing_leading_spaces():
+    expression = "TRIM(text)"
+    compiled, _ = compile_project(
+        {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [{"name": "result", "expression": "RTrim([text])"}]
+    assert derived.params["source_assignment"]["expression"] == expression
+    assert derived.evidence
+    assert "missing" in " ".join(derived.notes).lower()
+
+
+def test_derive_keeps_trim_of_compound_argument_pending():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=trim(text || suffix); run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Pending:derive"
+
+
 def test_derive_maps_repeat_with_simple_field_and_nonnegative_integer_literal():
     for count, copies in ((0, 1), (2, 3)):
         expression = f"repeat(text, {count})"

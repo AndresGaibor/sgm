@@ -22,7 +22,12 @@ _MAPPED_KINDS = {
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _INTEGER = re.compile(r"^\d+$")
-_TEXT_FUNCTIONS = {"UPCASE": "Upper", "LOWCASE": "Lower", "STRIP": "Trim"}
+_TEXT_FUNCTIONS = {
+    "UPCASE": "Upper",
+    "LOWCASE": "Lower",
+    "STRIP": "Trim",
+    "TRIM": "RTrim",
+}
 _NUMERIC_FUNCTIONS = {
     "ABS": "Fabs",
     "CEIL": "Ceil",
@@ -206,7 +211,7 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
             )
 
     function = re.fullmatch(
-        r"(?i)(UPCASE|LOWCASE|STRIP|COMPRESS)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
+        r"(?i)(UPCASE|LOWCASE|STRIP|TRIM|COMPRESS)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
         expression,
     )
     if function is not None:
