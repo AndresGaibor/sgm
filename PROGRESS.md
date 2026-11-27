@@ -9223,3 +9223,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Sin cambios de producción ni de equivalencias emitidas. Métrica estructural vigente (388 casos): 60 `.dfw` serializables (15,46%), 328 no serializables; no mide porcentaje de programas semánticamente traducibles. Operaciones completamente verificadas en Qlik: 0/11.
 - Bloqueo externo: este entorno no tiene el CLI/contexto de tenant ni un canal autorizado para contactar al responsable. El usuario debe compartirle la batería y devolver el CSV/salida para decidir el mapeo.
 - Verificación final del árbol: `uv run python tools/ci.py` = Ruff OK; suite 7.210 aprobadas, 655 omitidas, 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/validacion.py estado` confirma cierre completo en verde para este árbol.
+
+## Hito 332 (2026-11-27). Preparar validación de `INPUT YYMMDD10.`
+
+- Se revisó el único caso de corpus con conversión `INPUT(..., YYMMDD10.)` en el traductor y las reglas SAS del informat: acepta año de dos o cuatro dígitos, varios delimitadores y blancos que quepan dentro del ancho; el año de dos dígitos depende de `YEARCUTOFF`.
+- Qlik documenta `Date#` en expresiones de `Calculate fields`, máscaras de fecha y retorno dual con serial numérico; el serial usa otra época y requiere el desplazamiento de 21.916 días ya definido en el traductor. No se asume que una única máscara Qlik cubra todas las formas SAS.
+- Se preparó `docs/qlik-dataflow/validacion-input-yymmdd.md` con nueve casos: guion, barra, punto, espacios, sin separador, año de dos dígitos, fechas inválidas y carácter alfabético. La salida necesaria incluye valor numérico, año interpretado, `YEARCUTOFF`, NULL/missing, errores y expresión exacta.
+- Sin cambios de producción: `YYMMDD10.` se mantiene `Pending:derive` hasta confirmar formas de entrada y semántica en DataFlow. La validación de `w.2` también continúa esperando resultado externo.
+- Porcentaje estructural vigente (388 casos): 60 `.dfw` serializables (15,46%); 328 no serializables. Es cobertura de serialización local, no de equivalencia SAS. Operaciones completamente verificadas contra Qlik: 0/11; porcentaje de programas SAS con equivalencia semántica no medido. Cambio en este hito: +0 puntos de cobertura traducida.
+- Bloqueo: el CLI local de `dataflow-local` no evalúa `Date#`; el tenant y el responsable no están disponibles desde esta sesión. El usuario puede entregar ambas baterías (`validacion-input-w2.md` y `validacion-input-yymmdd.md`) en una sola revisión externa.
+- Cierre CI pendiente.
