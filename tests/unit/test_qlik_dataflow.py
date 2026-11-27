@@ -298,6 +298,42 @@ def test_derive_keeps_trim_of_compound_argument_pending():
     assert derived.kind == "Pending:derive"
 
 
+def test_derive_maps_index_with_simple_field_and_nonempty_ascii_literal():
+    for expression, expected in (
+        ("INDEX(text, 'c')", "Index([text], 'c')"),
+        ('index(text, "b")', "Index([text], 'b')"),
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.evidence
+
+
+def test_derive_keeps_index_outside_simple_ascii_literal_subset_pending():
+    for expression in (
+        "index(text, '')",
+        "index(text, 'é')",
+        "index(text, excerpt)",
+        "index(text || suffix, 'x')",
+        "index(text, 'x', 2)",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.evidence
+
+
 def test_derive_maps_repeat_with_simple_field_and_nonnegative_integer_literal():
     for count, copies in ((0, 1), (2, 3)):
         expression = f"repeat(text, {count})"

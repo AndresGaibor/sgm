@@ -9318,4 +9318,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Medición diferencial reproducida contra el mapeador de Hito 339 en los mismos 388 casos: 84→85 `.dfw` serializables (21,65%→21,91%), +1 caso y +0,26 puntos, sin regresiones. Nuevo caso: `l4_112_vec_trim_sin_literales`. La tasa es solo aceptación estructural local.
 - Acumulado desde Hito 332: 85/388 (21,91%), +25 casos y +6,45 puntos respecto de 60/388 (15,46%). Equivalencias totalmente verificadas en Qlik 0/11; programas semánticamente traducibles no medidos.
 - Decisión: no extender el mapeo a concatenaciones hasta comprobar cómo DataFlow representa missing SAS y blancos de longitud fija.
-- Verificación integral y commit local pendientes.
+- Verificación integral: Ruff y CI OK; 7.230 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. Commit local `ffe6bcd`.
+
+## Hito 341 (2026-11-27). Mapear INDEX con literal ASCII
+
+- Se mapea `INDEX(campo_simple, literal_ASCII_no_vacío)` a `Index([campo], 'literal')`; llamadas de tres argumentos, fuente compuesta, literal vacío/dinámico/no ASCII permanecen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF p. 1051 documenta la primera coincidencia desde la izquierda, posición 1-based, cero si no encuentra y restricción SBCS. Qlik Help documenta `Index`, el cero cuando no hay coincidencia y que es sensible a mayúsculas en la lista de funciones admitidas en campos calculados.
+- TDD: RED confirmó que las formas `INDEX` simples estaban pendientes; pruebas verifican mapeo parcial, evidencia, ambas comillas y rechazos. El caso `ABC`/`'b'` conserva el resultado SAS de no coincidencia por sensibilidad a mayúsculas.
+- Límites: no se validaron charset del campo, missing/NULL ni ejecución Qlik real. No se usó tenant.
+- Medición diferencial reproducida contra Hito 340 en los mismos 388 casos: 85→87 `.dfw` serializables (21,91%→22,42%), +2 casos y +0,52 puntos, sin regresiones. Casos nuevos: `l4_142_vec_index_sc` y `l4_143_vec_index_sb`. Mide solo aceptación estructural local.
+- Acumulado desde Hito 332: 87/388 (22,42%), +27 casos y +6,96 puntos sobre 60/388 (15,46%). Equivalencias totalmente verificadas en Qlik 0/11; programas semánticamente traducibles no medidos.
+- Decisión: el mapeo se limita a SBCS/literales ASCII y no presume validación por el emulador ni por tenant.
+- Verificación integral: Ruff y CI OK; 7.232 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. Commit local de la rama aislada.

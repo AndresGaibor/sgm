@@ -52,6 +52,9 @@ _PUT_Z2 = re.compile(r"(?i)PUT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*Z2\.\s*\)")
 _REPEAT_FUNCTION = re.compile(
     r"(?i)REPEAT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(\d+)\s*\)"
 )
+_INDEX_FUNCTION = re.compile(
+    r"(?i)INDEX\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(['\"])([^'\"]+)\2\s*\)"
+)
 _SAS_DATE_SERIAL_OFFSET = 21916
 
 
@@ -92,6 +95,12 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     if repeat is not None:
         field, count = repeat.groups()
         return f"Repeat([{field}], {int(count) + 1})", {field.casefold()}
+
+    index = _INDEX_FUNCTION.fullmatch(expression)
+    if index is not None:
+        field, _, excerpt = index.groups()
+        if excerpt.isascii() and excerpt.isprintable():
+            return f"Index([{field}], '{excerpt}')", {field.casefold()}
 
     intnx = re.fullmatch(
         r"(?i)INTNX\s*\(\s*'(?P<interval>day|week|month|qtr|year)'\s*,\s*"
