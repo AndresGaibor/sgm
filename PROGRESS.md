@@ -9214,3 +9214,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Medición actual del adaptador (388 casos): 60 `.dfw` serializables (15,46%), 328 no serializables; sin cambio respecto a Hito 329. Los casos parciales no se cuentan como flujos completamente serializados. Operaciones verificadas en Qlik: 0/11; porcentaje de programas semánticamente traducibles sin medir.
 - Decisión: antes de ampliar `d>0`, hace falta un ejemplo o validación del validador que demuestre `Num#('1E3', ...)` y los casos con/ sin punto dentro del procesador `Calculate fields`.
 - Primera CI integral: Ruff OK; suite 7.210 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo y tablero OK. Se repetirá tras registrar esta salida.
+
+## Hito 331 (2026-11-27). Preparar la validación externa de `INPUT w.2`
+
+- Se comprobó el evaluador local actual de `dataflow-local` (`emulator/runner.py`, commit `b14adaa2554db684503fd78b3271f6b0b4143da2`): `qexpr` rechaza funciones Qlik fuera de su lista y no incluye `Num#`. Su ejecución local no puede validar esta expresión ni sustituye al motor Qlik.
+- Qlik Help vigente explica que `Num#` interpreta texto con una máscara y enumera `0.00E+0`, pero no publica el resultado de `Num#('1E3', ...)`; por ello la equivalencia sigue sin demostrarse.
+- Se añadió `docs/qlik-dataflow/validacion-input-w2.md` con la expresión exacta, 11 filas y el oráculo SAS para notación científica, valores con/sin punto, signos, espacios, missing e inválidos. Se conserva `INPUT w.2` como pendiente hasta recibir la salida del responsable del validador con tenant.
+- Sin cambios de producción ni de equivalencias emitidas. Métrica estructural vigente (388 casos): 60 `.dfw` serializables (15,46%), 328 no serializables; no mide porcentaje de programas semánticamente traducibles. Operaciones completamente verificadas en Qlik: 0/11.
+- Bloqueo externo: este entorno no tiene el CLI/contexto de tenant ni un canal autorizado para contactar al responsable. El usuario debe compartirle la batería y devolver el CSV/salida para decidir el mapeo.
+- Verificación final del árbol: `uv run python tools/ci.py` = Ruff OK; suite 7.210 aprobadas, 655 omitidas, 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/validacion.py estado` confirma cierre completo en verde para este árbol.
