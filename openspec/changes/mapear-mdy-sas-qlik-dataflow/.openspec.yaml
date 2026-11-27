@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-11-27
+goal: Aumentar la serialización local del traductor SAS a Qlik DataFlow sin
+  afirmar equivalencia semántica total.

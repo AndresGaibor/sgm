@@ -534,6 +534,47 @@ def test_intnx_calendar_intervals_map_with_explicit_serial_and_week_settings():
         assert "serial" in " ".join(derived.notes).lower()
 
 
+def test_derive_maps_mdy_with_simple_fields_and_four_digit_year():
+    for year in (1959, 1960, 2000, 2023, 2024):
+        expression = f"MDY(MES, DIA, {year})"
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [
+            {"name": "result", "expression": f"MakeDate({year}, [MES], [DIA]) - 21916"}
+        ]
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.evidence
+        notes = " ".join(derived.notes).lower()
+        assert "missing/null" in notes
+        assert "inválid" in notes
+
+
+def test_mdy_outside_four_digit_simple_subset_stays_pending():
+    for expression in (
+        "MDY(month, day, year)",
+        "MDY(month, day, 24)",
+        "MDY(month, day, 999)",
+        "MDY(month, day, 10000)",
+        "MDY(month + 1, day, 2024)",
+        "MDY(month, day - 1, 2024)",
+        "MDY(month, day, 2024 + 1)",
+        "MDY(month, day, SQRT(year))",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+
+
 def test_intnx_unsupported_alignments_intervals_and_arguments_stay_pending():
     for expression in (
         "INTNX('month', date, steps, 'middle')",

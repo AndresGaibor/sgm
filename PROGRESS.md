@@ -9256,3 +9256,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Operaciones completamente verificadas en Qlik: 0/11; porcentaje de programas semánticamente traducibles no medido. No se usó tenant.
 - Decisión: emitir estas funciones como candidatas parciales y no mapear `INT`, cuyo comportamiento para negativos difiere de `Floor`.
 - Verificación integral: `uv run python tools/ci.py` = Ruff OK; suite 7.218 aprobadas, 655 omitidas, 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. Se repetirá sobre el staging final para registrar el cierre.
+
+## Hito 335 (2026-11-27). Mapear MDY con año literal de cuatro cifras
+
+- Se mapea `MDY(campo_mes, campo_día, año_literal)` únicamente para dos campos simples y año literal de 1000 a 9999. El candidato `MakeDate(año, [mes], [día]) - 21916` conserva la asignación SAS, la evidencia y el estado parcial. Años de dos/tres cifras o dinámicos y argumentos compuestos/anidados siguen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF pp. 1232–1233 especifica orden y rangos de `MDY` y dependencia de `YEARCUTOFF` para años de dos cifras. Qlik documenta `MakeDate(YYYY, MM, DD)`, su resultado dual y su inclusión en expresiones calculadas de DataFlow.
+- TDD: prueba RED confirmó que los cinco años del subconjunto quedaban como `Pending:derive`; tras el cambio se verifica el orden de argumentos, offset, evidencia y estado parcial. Ocho formas fuera del subconjunto se mantienen pendientes.
+- Límites: no se infieren tipos o rango entero/calendario de mes/día; missing/NULL, fechas inválidas y ejecución Qlik real permanecen sin validar. No se usó tenant.
+- Medición diferencial reproducida en los mismos 388 casos: 70→75 `.dfw` serializables (18,04%→19,33%), +5 casos y +1,29 puntos porcentuales; los cinco desbloqueados son los vectores MDY 1959, 1960, 2000, 2023 y 2024. Ningún caso de la línea base dejó de serializarse.
+- Métrica acumulada desde Hito 332: 75/388 (19,33%) frente a 60/388 (15,46%), +15 casos y +3,87 puntos porcentuales. Es cobertura estructural del serializador local, no porcentaje de SAS semánticamente traducible. Equivalencias completamente verificadas en Qlik: 0/11; cobertura semántica de programas: no medida.
+- Decisión: el cambio solo habilita expresiones candidatas locales y no cambia la conclusión de que importación/ejecución real de `.dfw` sigue sin demostrarse.
+- Verificación integral `uv run ruff check .`: OK. `uv run python tools/ci.py`: Ruff OK; 7.220 aprobadas, 655 omitidas, 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. La segunda ejecución sobre el staging final confirmó los mismos resultados.

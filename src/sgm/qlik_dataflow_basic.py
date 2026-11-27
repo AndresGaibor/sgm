@@ -35,6 +35,10 @@ _NUMERIC_FUNCTIONS = {
 _NUMERIC_FUNCTION = re.compile(
     r"(?i)(ABS|CEIL|FLOOR|SQRT|LOG|EXP|SIGN)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
 )
+_MDY_FUNCTION = re.compile(
+    r"(?i)MDY\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+    r"([A-Za-z_][A-Za-z0-9_]*)\s*,\s*([1-9]\d{3})\s*\)"
+)
 _SAS_DATE_SERIAL_OFFSET = 21916
 
 
@@ -47,6 +51,14 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     if numeric_function is not None:
         name, field = numeric_function.groups()
         return f"{_NUMERIC_FUNCTIONS[name.upper()]}([{field}])", {field.casefold()}
+
+    mdy = _MDY_FUNCTION.fullmatch(expression)
+    if mdy is not None:
+        month, day, year = mdy.groups()
+        return (
+            f"MakeDate({year}, [{month}], [{day}]) - {_SAS_DATE_SERIAL_OFFSET}",
+            {month.casefold(), day.casefold()},
+        )
 
     intnx = re.fullmatch(
         r"(?i)INTNX\s*\(\s*'(?P<interval>day|week|month|qtr|year)'\s*,\s*"
@@ -291,6 +303,13 @@ def _derive_nodes(
                 "SAS/Qlik se debe validar con el conector y Calculate fields reales.",
                 "Las alineaciones de calendario mapeadas no cubren intervalos desplazados, "
                 "múltiplos ni alineación MIDDLE.",
+            ]
+        elif isinstance(expression, str) and _MDY_FUNCTION.fullmatch(expression.strip()):
+            notes = [
+                "MDY se limita a campos simples de mes/día y año literal de cuatro cifras; "
+                "los tipos enteros y rangos calendario deben validarse.",
+                "Missing/NULL, fechas inválidas y ejecución de MakeDate en Qlik DataFlow "
+                "requieren validación real.",
             ]
         elif isinstance(expression, str) and re.match(r"(?i)ROUND\s*\(", expression.strip()):
             notes = [
