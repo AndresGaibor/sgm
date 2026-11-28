@@ -1,0 +1,45 @@
+# Configuración de CodeRabbit — https://docs.coderabbit.ai/reference/configuration
+language: es
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - ".*"
+  path_filters:
+    - "!**/node_modules/**"
+    - "!**/dist/**"
+    - "!**/build/**"
+    - "!**/.next/**"
+    - "!**/coverage/**"
+    - "!**/.venv/**"
+    - "!**/venv/**"
+    - "!**/__pycache__/**"
+    - "!**/*.lock"
+    - "!**/package-lock.json"
+    - "!**/bun.lock"
+    - "!**/uv.lock"
+    - "!**/*.min.js"
+    - "!**/*.min.css"
+    - "!**/generated/**"
+    - "!corpus/**"
+    - "!metrics/**"
+    - "!.claude/**"
+  path_instructions:
+    - path: "**/*.py"
+      instructions: |
+        - No admitas `except Exception: pass` ni `# type: ignore` sin justificar.
+        - Señala funciones públicas sin anotaciones de tipo y mutable por defecto en argumentos.
+    - path: "**/test_*.py"
+      instructions: |
+        - Exige que la prueba cubra el camino de error, no solo el feliz.
+
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - "**/AGENTS.md"
+      - "**/CLAUDE.md"
+      - "**/CONTRIBUTING.md"

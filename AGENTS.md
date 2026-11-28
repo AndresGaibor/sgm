@@ -172,3 +172,5 @@ y las palabras SHALL/MUST quedan en inglés porque el validador los exige.
    `PROGRESS.md` y el commit `hito N: <resumen>`. Un change no sustituye al hito.
 
 No se commitean `openspec/changes/` ni `.claude/`/`.agents/` sin que el usuario lo pida.
+
+- CodeRabbit revisa los pull requests de este repositorio. Tras abrir o actualizar un PR, comenta `@coderabbitai review` y espera el check `CodeRabbit`; aplica cada hallazgo o responde por qué no aplica.
