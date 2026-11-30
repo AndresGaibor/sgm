@@ -102,6 +102,22 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
         if excerpt.isascii() and excerpt.isprintable():
             return f"Index([{field}], '{excerpt}')", {field.casefold()}
 
+    count = re.fullmatch(
+        r"(?i)COUNT\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+        r"(?P<quote>['\"])(?P<substring>[^'\"]+)(?P=quote)"
+        r"(?:\s*,\s*(?P<modifier_quote>['\"])(?P<modifier>I)(?P=modifier_quote))?\s*\)",
+        expression,
+    )
+    if count is not None:
+        field, substring, modifier = count.group("field", "substring", "modifier")
+        if substring.isascii() and substring.isprintable():
+            if modifier:
+                return (
+                    f"SubStringCount(Upper([{field}]), '{substring.upper()}')",
+                    {field.casefold()},
+                )
+            return f"SubStringCount([{field}], '{substring}')", {field.casefold()}
+
     intnx = re.fullmatch(
         r"(?i)INTNX\s*\(\s*'(?P<interval>day|week|month|qtr|year)'\s*,\s*"
         r"(?P<date>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
@@ -360,6 +376,16 @@ def _derive_nodes(
                 "La conversión INPUT se limita a informat numérico w. con d=0; la notación "
                 "científica y los valores missing/invalidos deben validarse en Qlik."
             )
+        elif isinstance(expression, str) and re.match(r"(?i)COUNT\s*\(", expression.strip()):
+            notes = [
+                "COUNT se limita a literales ASCII y campo simple; SBCS, locale y charset deben "
+                "confirmarse en los datos reales.",
+                "SAS deja indefinido el resultado de subcadenas solapadas; Qlik puede resolver "
+                "esos casos de otra forma.",
+                "Missing/NULL y ejecución en Calculate fields requieren validación en Qlik real.",
+            ]
+            if re.search(r"(?i),\s*['\"]I['\"]\s*\)$", expression.strip()):
+                notes[0] += " El modificador I se emite usando Upper para ambos argumentos."
         elif isinstance(expression, str) and _PUT_Z2.fullmatch(expression.strip()):
             notes = [
                 "PUT con Z2. solo se traduce para un campo simple; Num devuelve un valor dual.",

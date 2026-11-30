@@ -511,6 +511,43 @@ def test_compress_maps_literal_lists_keep_modifier_and_digit_class():
         assert derived.status == "parcial"
 
 
+def test_count_maps_ascii_substring_with_optional_case_insensitive_modifier():
+    for expression, expected in (
+        ("COUNT(text, 'an')", "SubStringCount([text], 'an')"),
+        ('count(text, "a", "I")', "SubStringCount(Upper([text]), 'A')"),
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.evidence
+        notes = " ".join(derived.notes).lower()
+        assert "missing/null" in notes
+        assert "solap" in notes
+
+    for expression in (
+        "COUNT(text, '')",
+        "COUNT(text, 'é')",
+        "COUNT(text, 'a', 't')",
+        "COUNT(text, 'a', 'it')",
+        "COUNT(text || suffix, 'a')",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.evidence
+
+
 def test_tranwrd_maps_nonempty_ascii_literals_to_replace():
     for expression, expected in (
         ("TRANWRD(text, 'abc', 'x')", "Replace([text], 'abc', 'x')"),

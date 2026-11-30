@@ -9350,3 +9350,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Acumulado desde Hito 332: 91/388 (23,45%), +31 casos y +7,99 puntos sobre 60/388 (15,46%). Equivalencias totalmente verificadas en Qlik 0/11; programas semánticamente traducibles no medidos.
 - Límites: el charset y locale reales, missing/NULL y ejecución Qlik no se validaron; letras no ASCII y combinaciones siguen pendientes. No se usó tenant.
 - Verificación integral: Ruff OK; suite 7.234 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/ci.py` completado.
+
+## Hito 344 (2026-11-30). Mapear COUNT de subcadena acotado
+
+- `COUNT(campo_simple, literal_ASCII_no_vacío)` se emite como `SubStringCount`; con el modificador aislado `I`, se transforma a `SubStringCount(Upper([campo]), 'LITERAL')`. Ambas formas quedan parciales.
+- Evidencia: SAS LEFUNCTIONSREF pp. 608–609 define conteo, sensibilidad al caso, modificador `I`, restricción SBCS y resultado indefinido para coincidencias solapadas. Qlik Help documenta `SubStringCount`, su sensibilidad al caso y el uso de `Upper` para ignorarlo; la función está permitida en campos calculados.
+- TDD: RED observado. Pruebas verdes para ambos formatos, estado/evidencia y rechazos de vacío, no ASCII, modificadores distintos/combinados y argumentos compuestos.
+- Medición diferencial en 388 casos: 91→93 `.dfw` estructuralmente serializables (23,45%→23,97%), +2 casos y +0,52 puntos, sin regresiones. Nuevos casos: `l4_146_vec_count_san` y `l4_147_vec_count_sa_si`.
+- Acumulado desde Hito 332: 93/388 (23,97%), +33 casos y +8,51 puntos sobre 60/388 (15,46%). Equivalencias totalmente verificadas en Qlik 0/11; programas semánticamente traducibles no medidos.
+- Límites: solapamientos, charset/localización, missing/NULL y ejecución en Qlik real no validados. No se usó tenant.
+- Verificación integral: Ruff OK; suite 7.235 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/ci.py` completado.
