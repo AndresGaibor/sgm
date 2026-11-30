@@ -459,6 +459,41 @@ def test_compress_maps_case_insensitive_ascii_literal_and_rejects_other_forms():
         assert derived.evidence
 
 
+def test_compress_maps_ascii_alphabet_classes_and_rejects_other_forms():
+    for expression, expected in (
+        (
+            "COMPRESS(text, '', 'a')",
+            "PurgeChar([text], 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')",
+        ),
+        ("COMPRESS(text, '', 'l')", "PurgeChar([text], 'abcdefghijklmnopqrstuvwxyz')"),
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.evidence
+
+    for expression in (
+        "COMPRESS(text, 'x', 'a')",
+        "COMPRESS(text, '', 'al')",
+        "COMPRESS(text || suffix, '', 'l')",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.evidence
+
+
 def test_compress_maps_literal_lists_keep_modifier_and_digit_class():
     for expression, expected in (
         ("COMPRESS(text, '12')", "PurgeChar([text], '12')"),

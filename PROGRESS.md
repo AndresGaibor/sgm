@@ -9340,3 +9340,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Acumulado desde Hito 332: 89/388 (22,94%), +29 casos y +7,47 puntos sobre 60/388 (15,46%). Equivalencias totalmente verificadas en Qlik 0/11; programas semánticamente traducibles no medidos.
 - Límites: charset real, missing/NULL y ejecución real en DataFlow no validados; `S`, `A`, `L`, combinaciones y entradas no ASCII/compuestas siguen pendientes. No se usó tenant.
 - Verificación integral: Ruff OK; suite 7.233 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/ci.py` completado.
+
+## Hito 343 (2026-11-30). Mapear clases ASCII A y L de COMPRESS
+
+- `COMPRESS(campo, '', 'a')` se emite como `PurgeChar` con `A-Z` y `a-z`; `COMPRESS(campo, '', 'l')` con `a-z`. Solo campo simple, lista vacía y modificador aislado; el nodo queda parcial.
+- Evidencia: SAS LEFUNCTIONSREF pp. 587–589 define `A` como clase alfabética, `L` como minúsculas y limita `COMPRESS` a SBCS. Qlik `PurgeChar` elimina los caracteres de una lista literal y está disponible para campos calculados.
+- TDD: RED observado en ambos vectores. Pruebas verifican expresiones exactas, estado/evidencia y que listas no vacías, modificadores combinados y fuentes compuestas sigan pendientes.
+- Medición diferencial reproducida sobre 388 casos: 89→91 `.dfw` estructuralmente serializables (22,94%→23,45%), +2 casos y +0,52 puntos, sin regresiones. Nuevos casos: `l4_108_vec_compress_s_sa` y `l4_110_vec_compress_s_sl`.
+- Acumulado desde Hito 332: 91/388 (23,45%), +31 casos y +7,99 puntos sobre 60/388 (15,46%). Equivalencias totalmente verificadas en Qlik 0/11; programas semánticamente traducibles no medidos.
+- Límites: el charset y locale reales, missing/NULL y ejecución Qlik no se validaron; letras no ASCII y combinaciones siguen pendientes. No se usó tenant.
+- Verificación integral: Ruff OK; suite 7.234 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/ci.py` completado.
