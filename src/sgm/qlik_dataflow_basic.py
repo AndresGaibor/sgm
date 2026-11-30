@@ -192,7 +192,7 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
 
     compress = re.fullmatch(
         r"(?i)COMPRESS\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*'([^']*)'"
-        r"\s*(?:,\s*(['\"])(K|D)\3\s*)?\)",
+        r"\s*(?:,\s*(['\"])(K|D|I)\3\s*)?\)",
         expression,
     )
     if compress is not None:
@@ -200,6 +200,18 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
         if characters.isascii() and characters.isprintable():
             if modifier and modifier.upper() == "D" and not characters:
                 return f"PurgeChar([{field}], '0123456789')", {field.casefold()}
+            if modifier and modifier.upper() == "I" and characters:
+                case_insensitive_characters = "".join(
+                    dict.fromkeys(
+                        variant
+                        for character in characters
+                        for variant in (character, character.swapcase())
+                    )
+                )
+                return (
+                    f"PurgeChar([{field}], '{case_insensitive_characters}')",
+                    {field.casefold()},
+                )
             function = "KeepChar" if modifier else "PurgeChar"
             if not modifier or modifier.upper() == "K":
                 return f"{function}([{field}], '{characters}')", {field.casefold()}

@@ -410,7 +410,6 @@ def test_derive_keeps_non_unary_numeric_forms_outside_the_subset():
 
 def test_derive_text_function_with_options_or_nested_argument_stays_pending():
     for expression in (
-        "COMPRESS(text, 'a', 'i')",
         "COMPRESS(text, 'a', 't')",
         "COMPRESS(text, 'x', 'd')",
         "COMPRESS(text, '', 'ds')",
@@ -424,6 +423,40 @@ def test_derive_text_function_with_options_or_nested_argument_stays_pending():
         derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
 
         assert derived.kind == "Pending:derive"
+
+
+def test_compress_maps_case_insensitive_ascii_literal_and_rejects_other_forms():
+    for expression, expected in (
+        ("COMPRESS(text, 'a', 'i')", "PurgeChar([text], 'aA')"),
+        ("compress(text, 'aB!', 'I')", "PurgeChar([text], 'aABb!')"),
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.evidence
+
+    for expression in (
+        "COMPRESS(text, '', 'i')",
+        "COMPRESS(text, 'é', 'i')",
+        "COMPRESS(text, 'a', 'ki')",
+        "COMPRESS(text || suffix, 'a', 'i')",
+        "COMPRESS(text, 'a' || suffix, 'i')",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.evidence
 
 
 def test_compress_maps_literal_lists_keep_modifier_and_digit_class():

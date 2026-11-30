@@ -9330,3 +9330,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Acumulado desde Hito 332: 87/388 (22,42%), +27 casos y +6,96 puntos sobre 60/388 (15,46%). Equivalencias totalmente verificadas en Qlik 0/11; programas semánticamente traducibles no medidos.
 - Decisión: el mapeo se limita a SBCS/literales ASCII y no presume validación por el emulador ni por tenant.
 - Verificación integral: Ruff y CI OK; 7.232 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. Commit local de la rama aislada.
+
+## Hito 342 (2026-11-30). Mapear COMPRESS con modificador I y lista ASCII
+
+- `COMPRESS(campo, lista_ASCII_imprimible_no_vacía, 'i')` se emite como `PurgeChar` con cada letra en sus formas original e intercambiada de caso. Conserva el caso del texto restante; otras variantes permanecen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF pp. 587–589 define `I` como búsqueda que ignora mayúsculas/minúsculas y restringe `COMPRESS` a SBCS. Qlik documenta [`PurgeChar`](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Scripting/StringFunctions/PurgeChar.htm), cuya lista literal distingue `A` de `a`, y permite la función en [campos calculados](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/LoadData/add-calculated-field.htm).
+- TDD: RED observado para el mapeo; pruebas focales pasan para listas de una y varias letras, y rechazan lista vacía/no ASCII, modificadores distintos/compuestos y argumentos complejos.
+- Medición diferencial en los 388 casos: 87→89 `.dfw` serializables (22,42%→22,94%), +2 casos y +0,52 puntos, sin regresiones. Casos nuevos: `l4_08_compress_ignora_mayusculas` y `l4_109_vec_compress_sa_si`.
+- Acumulado desde Hito 332: 89/388 (22,94%), +29 casos y +7,47 puntos sobre 60/388 (15,46%). Equivalencias totalmente verificadas en Qlik 0/11; programas semánticamente traducibles no medidos.
+- Límites: charset real, missing/NULL y ejecución real en DataFlow no validados; `S`, `A`, `L`, combinaciones y entradas no ASCII/compuestas siguen pendientes. No se usó tenant.
+- Verificación integral: Ruff OK; suite 7.233 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/ci.py` completado.
