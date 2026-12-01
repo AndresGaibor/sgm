@@ -1178,8 +1178,31 @@ def test_put_other_formats_and_compound_values_stay_pending():
         assert derived.kind == "Pending:derive"
 
 
-def test_derive_unverified_arithmetic_forms_stay_pending():
-    for expression in ("value / 2", "value + 1.5", "(value + 1) * 2", "value ** 2"):
+def test_derive_division_by_positive_integer_literal_maps_to_qlik():
+    for expression, expected in (
+        ("value / 2", "[value] / 2"),
+        ("8 / 2", "8 / 2"),
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.params["source_assignment"]["expression"] == expression
+
+
+def test_derive_division_by_zero_or_variable_and_other_unverified_arithmetic_stay_pending():
+    for expression in (
+        "value / 0",
+        "value / divisor",
+        "value / 2.5",
+        "value + 1.5",
+        "(value + 1) * 2",
+        "value ** 2",
+    ):
         source = f"data work.out; set work.in; result={expression}; run;"
         compiled, _ = compile_project({"p.sas": source})
 

@@ -189,10 +189,14 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
 
     operand = r"[A-Za-z_][A-Za-z0-9_]*|\d+"
     match = re.fullmatch(
-        rf"(?P<left>{operand})\s*(?P<operator>[+*\-])\s*(?P<right>{operand})",
+        rf"(?P<left>{operand})\s*(?P<operator>[+*/\-])\s*(?P<right>{operand})",
         expression,
     )
     if match is None:
+        return None
+    if match["operator"] == "/" and (
+        _INTEGER.fullmatch(match["right"]) is None or int(match["right"]) == 0
+    ):
         return None
 
     rendered = []

@@ -9412,3 +9412,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Acumulado desde Hito 332: 105/388 (27,06%), +45 casos y +11,60 puntos sobre 60/388 (15,46%). Esto mide aceptación estructural del corpus, no porcentaje de programas SAS semánticamente traducibles. Equivalencias completas verificadas en Qlik: 0/11; cobertura semántica de programas sin medir.
 - Límites: no se ejecutó en tenant; tipo/rango de fecha, seriales enteros, precisión, missing/NULL y evaluación real de la expresión Qlik quedan por validar. No se modificó Talend ni se hizo push.
 - Verificación: `uv run pytest -q` — 7.245 aprobadas, 655 omitidas y 145 xfailed; Ruff OK. `uv run python tools/ci.py` se ejecuta en este cierre.
+
+## Hito 350 (2026-12-01). Mapear división literal a DataFlow
+
+- Se amplía el conversor aritmético de `derive`: una división binaria de campo o entero entre un entero literal positivo genera una expresión `/` en `Calculate fields`. Divisor cero, variable o decimal, operandos decimales y expresiones compuestas siguen pendientes. El nodo permanece parcial y conserva la asignación fuente.
+- Evidencia: SAS LRCON, `Arithmetic Operators`, pp. 143–144 (`/` divide; división por cero es operación matemática inválida y un operando missing produce missing); Qlik Cloud `Numeric operators` define `/` como división aritmética y `Calculate fields` acepta expresiones Qlik Script.
+- TDD: RED observado (`Pending:derive` antes del cambio); GREEN en pruebas de división con campo/literal y entero/literal, estado parcial, trazabilidad y límites cero/variable/decimal.
+- Medición estructural local: 105/388 (27,06%), sin variación porque el corpus de 388 casos no contiene una división con divisor entero literal positivo. Desde Hito 332: +45 casos y +11,60 puntos sobre 60/388. Este indicador mide serialización estructural, no porcentaje de programas SAS traducibles semánticamente.
+- Equivalencias completamente verificadas en Qlik: 0/11; cobertura semántica total de programas: no medida. No se accedió al tenant, no se modificó Talend y no se hizo push.
+- Pendiente: validar la interpretación de missing/tipos y ejecución del componente en Qlik DataFlow real; auditar `YRDIF(...,'AGE')` sigue bloqueado por la regla de año bisiesto del cumpleaños que SAS no especifica con precisión suficiente en la fuente local.
+- Verificación: `uv run pytest -q` — 7.246 aprobadas, 655 omitidas y 145 xfailed; Ruff, cruces del corpus, oráculo y tablero pasan con `uv run python tools/ci.py`; validación OpenSpec estricta OK.
