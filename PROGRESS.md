@@ -9422,3 +9422,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Equivalencias completamente verificadas en Qlik: 0/11; cobertura semántica total de programas: no medida. No se accedió al tenant, no se modificó Talend y no se hizo push.
 - Pendiente: validar la interpretación de missing/tipos y ejecución del componente en Qlik DataFlow real; auditar `YRDIF(...,'AGE')` sigue bloqueado por la regla de año bisiesto del cumpleaños que SAS no especifica con precisión suficiente en la fuente local.
 - Verificación: `uv run pytest -q` — 7.246 aprobadas, 655 omitidas y 145 xfailed; Ruff, cruces del corpus, oráculo y tablero pasan con `uv run python tools/ci.py`; validación OpenSpec estricta OK.
+
+## Hito 351 (2026-12-01). Mapear COALESCEC de campos simples
+
+- Se mapea `COALESCEC` con dos o tres identificadores simples a una expresión `If` Qlik anidada. Cada argumento se considera missing si es NULL, vacío o solo espacios; devuelve el primer valor original sin recortarlo, y `''` si todos son missing. Literales, expresiones compuestas, uno o más de tres argumentos permanecen `Pending:derive`.
+- Evidencia: SAS LEFUNCTIONSREF, `COALESCEC Function`, índice p. 561 y texto pp. 561–562: primer valor no missing; longitud cero o todos espacios son missing; con todos missing devuelve cadena de longitud cero; el destino no declarado recibe longitud de 200 bytes. Qlik permite `If`, `IsNull`, `Len` y `Trim` en Calculate fields.
+- TDD: RED observado para expresiones de 2/3 campos. GREEN verifica el orden, expresión exacta, estado parcial, trazabilidad y rechazo de formas fuera de alcance.
+- Medición diferencial local en los mismos 388 casos: 105→107 `.dfw` estructuralmente serializables (27,06%→27,58%), +2 casos y +0,52 puntos. En L4: 80→82 de 132. Casos nuevos: `l4_125_vec_coalescec_sin_literales_a2_TT` y `l4_126_vec_coalescec_sin_literales_a3_TTT`; el caso con literal vacío sigue pendiente.
+- Acumulado desde Hito 332: 107/388 (27,58%), +47 casos y +12,11 puntos sobre 60/388 (15,46%). Mide aceptación estructural, no porcentaje de programas SAS semánticamente traducibles. Equivalencias completas verificadas en Qlik: 0/11; porcentaje semántico de programas: no medido.
+- Límites: el tipo de campos genéricos, la longitud de salida de 200 bytes y el tratamiento del empty string frente a NULL se deben validar en Qlik DataFlow real. No se accedió al tenant, no se modificó Talend y no se hizo push.
+- Verificación: `uv run pytest -q` — 7.248 aprobadas, 655 omitidas y 145 xfailed; `uv run ruff check .` y validación OpenSpec estricta OK. CI integral se ejecuta antes del commit local.

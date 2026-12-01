@@ -143,6 +143,14 @@ def _derive_nodes(
             ]
             if re.search(r"(?i),\s*['\"]I['\"]\s*\)$", expression.strip()):
                 notes[0] += " El modificador I se emite usando Upper para ambos argumentos."
+        elif isinstance(expression, str) and re.match(r"(?i)COALESCEC\s*\(", expression.strip()):
+            notes = [
+                "COALESCEC se limita a dos o tres campos simples; IsNull y Len(Trim(...)) "
+                "identifican NULL, vacío y contenido formado solo por espacios.",
+                "El tipo de texto y la longitud del campo resultante requieren validación; "
+                "SAS asigna longitud 200 bytes al destino DATA step no declarado.",
+                "Missing/NULL y ejecución de Calculate fields deben comprobarse en Qlik real.",
+            ]
         elif isinstance(expression, str) and _PUT_Z2.fullmatch(expression.strip()):
             notes = [
                 "PUT con Z2. solo se traduce para un campo simple; Num devuelve un valor dual.",

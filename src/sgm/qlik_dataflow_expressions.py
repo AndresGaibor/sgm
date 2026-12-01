@@ -48,6 +48,22 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     if date_expression is not None:
         return date_expression
 
+    coalescec = re.fullmatch(
+        r"(?i)COALESCEC\s*\(\s*([A-Za-z_][A-Za-z0-9_]*"
+        r"(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*){1,2})\s*\)",
+        expression,
+    )
+    if coalescec is not None:
+        fields = [field.strip() for field in coalescec.group(1).split(",")]
+        rendered = "''"
+        for field in reversed(fields):
+            reference = f"[{field}]"
+            rendered = (
+                f"If(IsNull({reference}) or Len(Trim({reference})) = 0, "
+                f"{rendered}, {reference})"
+            )
+        return rendered, {field.casefold() for field in fields}
+
     put_z2 = _PUT_Z2.fullmatch(expression)
     if put_z2 is not None:
         field = put_z2.group(1)

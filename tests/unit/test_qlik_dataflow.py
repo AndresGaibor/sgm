@@ -1214,6 +1214,48 @@ def test_derive_division_by_zero_or_variable_and_other_unverified_arithmetic_sta
         assert "conversor" in " ".join(derived.notes).lower()
 
 
+def test_derive_coalescec_of_two_or_three_simple_fields_maps_in_order():
+    for expression, expected in (
+        (
+            "COALESCEC(text_1, text_2)",
+            "If(IsNull([text_1]) or Len(Trim([text_1])) = 0, "
+            "If(IsNull([text_2]) or Len(Trim([text_2])) = 0, '', [text_2]), [text_1])",
+        ),
+        (
+            "coalescec(text_1, text_2, text_3)",
+            "If(IsNull([text_1]) or Len(Trim([text_1])) = 0, "
+            "If(IsNull([text_2]) or Len(Trim([text_2])) = 0, "
+            "If(IsNull([text_3]) or Len(Trim([text_3])) = 0, '', [text_3]), [text_2]), "
+            "[text_1])",
+        ),
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.params["source_assignment"]["expression"] == expression
+
+
+def test_derive_coalescec_outside_two_or_three_simple_fields_stays_pending():
+    for expression in (
+        "COALESCEC(text_1)",
+        "COALESCEC(text_1, text_2, text_3, text_4)",
+        "COALESCEC(text_1, STRIP(text_2))",
+        "COALESCEC(text_1, 'literal')",
+    ):
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.params["assignments"] == [{"target": "result", "expression": expression}]
+
+
 def test_derive_inside_fused_map_keeps_following_steps_in_order():
     source = "data work.out; set work.in; copied=value; rename copied=alias; keep alias; run;"
     compiled, _ = compile_project({"p.sas": source})
