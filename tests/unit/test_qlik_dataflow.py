@@ -671,6 +671,40 @@ def test_numeric_input_keeps_scaled_and_non_numeric_informats_pending():
         assert derived.params["assignments"] == [{"target": "result", "expression": expression}]
 
 
+def test_datdif_actual_day_bases_map_to_date_serial_difference():
+    for basis in ("ACT/ACT", "ACT/360", "ACT/365"):
+        expression = f"DATDIF(FECHA_INICIO, FECHA_FIN, '{basis}')"
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [
+            {"name": "result", "expression": "[FECHA_FIN] - [FECHA_INICIO]"}
+        ]
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.evidence
+        assert any("missing/null" in note.lower() for note in derived.notes)
+
+    for expression in (
+        "DATDIF(FECHA_INICIO, FECHA_FIN, '30/360')",
+        "DATDIF(FECHA_INICIO, FECHA_FIN, BASIS)",
+        "DATDIF(FECHA_INICIO + 1, FECHA_FIN, 'ACT/ACT')",
+        "DATDIF(FECHA_INICIO, FECHA_FIN, 'ACT/ACT\")",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.evidence
+
+
 def test_intnx_calendar_intervals_map_with_explicit_serial_and_week_settings():
     for expression, expected in (
         (

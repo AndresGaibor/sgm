@@ -55,6 +55,11 @@ _REPEAT_FUNCTION = re.compile(
 _INDEX_FUNCTION = re.compile(
     r"(?i)INDEX\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(['\"])([^'\"]+)\2\s*\)"
 )
+_DATDIF_FUNCTION = re.compile(
+    r"(?i)DATDIF\s*\(\s*(?P<start>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+    r"(?P<end>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*(?P<quote>['\"])"
+    r"(?P<basis>ACT/ACT|ACT/360|ACT/365)(?P=quote)\s*\)"
+)
 _SAS_DATE_SERIAL_OFFSET = 21916
 
 
@@ -101,6 +106,11 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
         field, _, excerpt = index.groups()
         if excerpt.isascii() and excerpt.isprintable():
             return f"Index([{field}], '{excerpt}')", {field.casefold()}
+
+    datdif = _DATDIF_FUNCTION.fullmatch(expression)
+    if datdif is not None:
+        start, end = datdif.group("start", "end")
+        return f"[{end}] - [{start}]", {start.casefold(), end.casefold()}
 
     count = re.fullmatch(
         r"(?i)COUNT\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
@@ -376,6 +386,13 @@ def _derive_nodes(
                 "La conversión INPUT se limita a informat numérico w. con d=0; la notación "
                 "científica y los valores missing/invalidos deben validarse en Qlik."
             )
+        elif isinstance(expression, str) and _DATDIF_FUNCTION.fullmatch(expression.strip()):
+            notes = [
+                "DATDIF se limita a bases ACT/ACT, ACT/360 y ACT/365, que cuentan días "
+                "calendario; la resta requiere valores de fecha/serial Qlik en unidades de días.",
+                "Missing/NULL, tipos de origen y ejecución en Qlik DataFlow real requieren "
+                "validación.",
+            ]
         elif isinstance(expression, str) and re.match(r"(?i)COUNT\s*\(", expression.strip()):
             notes = [
                 "COUNT se limita a literales ASCII y campo simple; SBCS, locale y charset deben "

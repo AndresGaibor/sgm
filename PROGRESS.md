@@ -9360,3 +9360,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Acumulado desde Hito 332: 93/388 (23,97%), +33 casos y +8,51 puntos sobre 60/388 (15,46%). Equivalencias totalmente verificadas en Qlik 0/11; programas semánticamente traducibles no medidos.
 - Límites: solapamientos, charset/localización, missing/NULL y ejecución en Qlik real no validados. No se usó tenant.
 - Verificación integral: Ruff OK; suite 7.235 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/ci.py` completado.
+
+## Hito 345 (2026-12-01). Mapear DATDIF de días calendario con bases ACT
+
+- Se confirmó que `INPUT` ya estaba auditado en Hitos 329–332: las formas pendientes necesitan evidencia externa de `w.d`/notación científica, `YYMMDD10.`/`YEARCUTOFF` o conversiones anidadas. No se repitió ni se amplió sin esa validación.
+- `DATDIF(inicio, fin, 'ACT/ACT'|'ACT/360'|'ACT/365')` con campos simples ahora se emite como `[fin] - [inicio]` en `Calculate fields`. `30/360`, base dinámica, argumentos compuestos y literales mal formados siguen `Pending:derive`.
+- Evidencia: SAS LEFUNCTIONSREF p. 635 define ACT/ACT como días reales y ACT/360/365 como conteo de días calendario reales (bases anuales distintas, no fracción de año); sus vectores del corpus esperan 366 días con cada una. Qlik documenta seriales de fecha medidos en días y aritmética de resta. La diferencia de época SAS/Qlik se cancela al restar dos fechas.
+- TDD: RED observado para el mapeo y para comillas desbalanceadas. Las pruebas focales verifican expresiones, estado parcial, evidencia, notas de tipos/missing, rechazo de `30/360`/base dinámica/argumento compuesto/comillas mal formadas y serialización local en `.dfw`.
+- Medición diferencial sobre los mismos 388 casos, contra Hito 344: 93→96 `.dfw` estructuralmente serializables (23,97%→24,74%), +3 casos y +0,77 puntos, sin regresiones. Casos ganados: `l4_199_vec_datdif_s4143542f414354`, `l4_201_vec_datdif_s4143542f333630` y `l4_202_vec_datdif_s4143542f333635`; `30/360` (`l4_200`) sigue fuera.
+- Acumulado desde Hito 332: 96/388 (24,74%), +36 casos y +9,28 puntos sobre 60/388 (15,46%). Es aceptación estructural local, no porcentaje de programas SAS semánticamente traducibles. Equivalencias completamente verificadas en Qlik siguen 0/11; porcentaje semántico de programas sin medir.
+- Límites: el candidato requiere campos representados como fecha/serial numérico Qlik en unidades de días. No se han validado cadenas de fecha, timestamps/fracciones, tipo de origen, missing/NULL ni ejecución/importación en Qlik real. No se usó tenant.
+- Verificación integral: Ruff OK; suite 7.237 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/ci.py` completado.
