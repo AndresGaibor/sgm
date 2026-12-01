@@ -1240,12 +1240,32 @@ def test_derive_coalescec_of_two_or_three_simple_fields_maps_in_order():
         assert derived.params["source_assignment"]["expression"] == expression
 
 
+def test_derive_coalescec_simple_field_with_nonempty_ascii_fallback_maps():
+    expression = "COALESCEC(CIUDAD, 'SIN CIUDAD')"
+    source = f"data work.out; set work.in; ciudad_ok={expression}; run;"
+    compiled, _ = compile_project({"p.sas": source})
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [
+        {
+            "name": "ciudad_ok",
+            "expression": "If(IsNull([CIUDAD]) or Len(Trim([CIUDAD])) = 0, "
+            "'SIN CIUDAD', [CIUDAD])",
+        }
+    ]
+    assert derived.params["source_assignment"]["expression"] == expression
+
+
 def test_derive_coalescec_outside_two_or_three_simple_fields_stays_pending():
     for expression in (
         "COALESCEC(text_1)",
         "COALESCEC(text_1, text_2, text_3, text_4)",
         "COALESCEC(text_1, STRIP(text_2))",
-        "COALESCEC(text_1, 'literal')",
+        "COALESCEC(text_1, '')",
+        "COALESCEC(text_1, 'literal''with quote')",
     ):
         source = f"data work.out; set work.in; result={expression}; run;"
         compiled, _ = compile_project({"p.sas": source})

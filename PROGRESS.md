@@ -9432,3 +9432,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Acumulado desde Hito 332: 107/388 (27,58%), +47 casos y +12,11 puntos sobre 60/388 (15,46%). Mide aceptación estructural, no porcentaje de programas SAS semánticamente traducibles. Equivalencias completas verificadas en Qlik: 0/11; porcentaje semántico de programas: no medido.
 - Límites: el tipo de campos genéricos, la longitud de salida de 200 bytes y el tratamiento del empty string frente a NULL se deben validar en Qlik DataFlow real. No se accedió al tenant, no se modificó Talend y no se hizo push.
 - Verificación: `uv run pytest -q` — 7.248 aprobadas, 655 omitidas y 145 xfailed; `uv run ruff check .` y validación OpenSpec estricta OK. CI integral se ejecuta antes del commit local.
+
+## Hito 352 (2026-12-01). Mapear COALESCEC con literal de respaldo
+
+- Se amplía `derive` para `COALESCEC(campo, literal)` cuando el primer argumento es un identificador simple y el fallback es un literal ASCII imprimible no vacío. La expresión Qlik comprueba NULL, vacío y solo espacios; cuando el campo tiene texto devuelve el valor sin recortarlo. Vacíos, comillas embebidas, no ASCII, argumentos adicionales y formas compuestas siguen `Pending:derive`.
+- Evidencia: SAS LEFUNCTIONSREF, `COALESCEC Function`, índice p. 561 y texto pp. 561–562; Qlik admite `If`, `IsNull`, `Len` y `Trim` en `Calculate fields`. Se reutiliza el matcher del conversor de expresiones; no se altera el adaptador `.dfw` ni Talend.
+- TDD: RED confirmado antes de implementar; pruebas focales después del cambio: 3 aprobadas, incluidos límites vacíos y comillas embebidas. OpenSpec estricto válido.
+- Medición estructural local: 107→108 `.dfw` serializables de los mismos 388 casos (27,58%→27,84%), +1 caso y +0,26 puntos; el caso adicional es `l4_17_coalescec_texto_vacio`. En L4, cobertura estructural sube de 82/132 a 83/132 (62,12%→62,88%).
+- Acumulado desde Hito 332: 108/388 (27,84%), +48 casos y +12,37 puntos sobre 60/388 (15,46%). Es aceptación estructural local, no porcentaje de programas SAS traducibles semánticamente. Equivalencias completamente verificadas en Qlik: 0/11; cobertura semántica de programas: no medida.
+- Límites: destino declarado de hasta 200 bytes en SAS, tipo genérico y la distinción empty string/NULL siguen requiriendo ejecución Qlik real; no se usó tenant. No se modificó la rama `main` ni Talend y no se hizo push.
+- Verificación: `uv run python tools/ci.py` — Ruff OK; 7.249 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus (388 casos), oráculo y tablero OK. `openspec validate mapear-coalescec-literal-dataflow --strict` válido. El commit se registra al cerrar el árbol preparado.
