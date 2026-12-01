@@ -9382,3 +9382,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Acumulado desde Hito 332: 100/388 (25,77%), +40 casos y +10,31 puntos sobre 60/388 (15,46%). Es aceptación estructural, no porcentaje de programas SAS semánticamente traducibles. Equivalencias completamente verificadas en Qlik: 0/11; cobertura semántica de programas sin medir.
 - Límites: se asumen campos con fechas/seriales numéricos en días; timestamps/fracciones, tipos, missing/NULL y ejecución real siguen sin comprobarse. No se usó tenant.
 - Verificación integral: Ruff OK; suite 7.239 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/ci.py` completado.
+
+## Hito 347 (2026-12-01). Mapear YRDIF con denominador ACT fijo
+
+- Se mapean `YRDIF(inicio, fin, 'ACT/360')` y `YRDIF(inicio, fin, 'ACT/365')` únicamente con dos campos simples y base explícita; se emite diferencia de seriales SAS/Qlik dividida entre 360 o 365. `ACT/ACT`, `30/360`, `AGE`, base omitida/dinámica y argumentos compuestos siguen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF, sección YRDIF (índice p. 1731; definiciones pp. 1732–1733), establece ACT/360 como días reales/360 y ACT/365 como días reales/365. Los esperados del corpus para un salto bisiesto (366 días) son 1.01666666667 y 1.00273972603, respectivamente. Qlik documenta fechas como seriales en días y expresiones de campos calculados.
+- TDD: RED observado; pruebas focales verifican denominadores, asignación fuente, evidencia, estado parcial, límites y rechazo de las bases restantes. La prueba del adaptador confirma serialización `.dfw`.
+- Medición diferencial contra Hito 346 en los mismos 388 casos: 100→102 `.dfw` estructuralmente serializables (25,77%→26,29%), +2 casos y +0,52 puntos, sin regresiones. Nuevos casos: `l4_206_vec_yrdif_s4143542f333630` y `l4_207_vec_yrdif_s4143542f333635`.
+- Acumulado desde Hito 332: 102/388 (26,29%), +42 casos y +10,82 puntos sobre 60/388 (15,46%). Es aceptación estructural, no porcentaje de programas SAS semánticamente traducibles. Equivalencias completamente verificadas en Qlik: 0/11; cobertura semántica de programas sin medir.
+- Límites: seriales/fechas en unidades de días, tipos, missing/NULL y ejecución real siguen sin comprobarse. No se usó tenant.
+- Verificación integral: Ruff OK; suite 7.241 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/ci.py` completado.

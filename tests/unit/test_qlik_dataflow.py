@@ -705,6 +705,44 @@ def test_datdif_actual_day_bases_map_to_date_serial_difference():
         assert derived.evidence
 
 
+def test_yrdif_actual_fixed_year_bases_map_to_day_difference_fraction():
+    for basis, denominator in (("ACT/360", 360), ("ACT/365", 365)):
+        expression = f"YRDIF(start_date, end_date, '{basis}')"
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [
+            {
+                "name": "result",
+                "expression": f"([end_date] - [start_date]) / {denominator}",
+            }
+        ]
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.evidence
+        assert any("missing/null" in note.lower() for note in derived.notes)
+
+    for expression in (
+        "YRDIF(start_date, end_date, 'ACT/ACT')",
+        "YRDIF(start_date, end_date, '30/360')",
+        "YRDIF(start_date, end_date, 'AGE')",
+        "YRDIF(start_date, end_date)",
+        "YRDIF(start_date, end_date, basis)",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.evidence
+
+
 def test_intck_discrete_calendar_boundaries_map_to_qlik_date_expressions():
     offset = 21916
     cases = (

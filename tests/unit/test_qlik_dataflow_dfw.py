@@ -92,6 +92,19 @@ def test_local_dfw_serializes_intck_week_boundary_expression():
     )
 
 
+def test_local_dfw_serializes_yrdif_fixed_year_basis():
+    graph = _translated(
+        "data work.out; set work.in; result=yrdif(start_date, end_date, 'ACT/365'); run;"
+    )
+
+    document = serialize_local_dfw(graph)
+
+    processor = document["dataflow"]["graph"]["nodes"][1]
+    assert processor["component"]["type"] == "calculate-fields"
+    calculated = processor["component"]["properties"]["configuration"]["calculateFields"]
+    assert calculated[0]["expressionStatement"] == "([end_date] - [start_date]) / 365"
+
+
 def test_local_dfw_rejects_pending_nodes_instead_of_dropping_them():
     graph = _translated("data work.out; set work.in; retain total; run;")
 

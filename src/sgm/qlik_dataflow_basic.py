@@ -65,6 +65,11 @@ _INTCK_FUNCTION = re.compile(
     r"(?P=quote)\s*,\s*(?P<start>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
     r"(?P<end>[A-Za-z_][A-Za-z0-9_]*)\s*\)"
 )
+_YRDIF_FUNCTION = re.compile(
+    r"(?i)YRDIF\s*\(\s*(?P<start>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+    r"(?P<end>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*(?P<quote>['\"])(?P<basis>ACT/360|ACT/365)"
+    r"(?P=quote)\s*\)"
+)
 _SAS_DATE_SERIAL_OFFSET = 21916
 
 
@@ -136,6 +141,15 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
         else:
             rendered = f"Year({end_date}) - Year({start_date})"
         return rendered, {start.casefold(), end.casefold()}
+
+    yrdif = _YRDIF_FUNCTION.fullmatch(expression)
+    if yrdif is not None:
+        start, end, basis = yrdif.group("start", "end", "basis")
+        denominator = 360 if basis.upper() == "ACT/360" else 365
+        return (
+            f"([{end}] - [{start}]) / {denominator}",
+            {start.casefold(), end.casefold()},
+        )
 
     count = re.fullmatch(
         r"(?i)COUNT\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
@@ -423,6 +437,13 @@ def _derive_nodes(
                 "DATDIF se limita a bases ACT/ACT, ACT/360 y ACT/365, que cuentan días "
                 "calendario; la resta requiere valores de fecha/serial Qlik en unidades de días.",
                 "Missing/NULL, tipos de origen y ejecución en Qlik DataFlow real requieren "
+                "validación.",
+            ]
+        elif isinstance(expression, str) and _YRDIF_FUNCTION.fullmatch(expression.strip()):
+            notes = [
+                "YRDIF se limita a ACT/360 y ACT/365, que dividen los días calendario reales "
+                "por el denominador fijo indicado; requiere seriales de fecha en días.",
+                "Tipos de origen, missing/NULL y ejecución en Qlik DataFlow real requieren "
                 "validación.",
             ]
         elif isinstance(expression, str) and re.match(r"(?i)COUNT\s*\(", expression.strip()):
