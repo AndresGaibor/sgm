@@ -726,7 +726,6 @@ def test_yrdif_actual_fixed_year_bases_map_to_day_difference_fraction():
         assert any("missing/null" in note.lower() for note in derived.notes)
 
     for expression in (
-        "YRDIF(start_date, end_date, 'ACT/ACT')",
         "YRDIF(start_date, end_date, 'AGE')",
         "YRDIF(start_date, end_date)",
         "YRDIF(start_date, end_date, basis)",
@@ -737,6 +736,40 @@ def test_yrdif_actual_fixed_year_bases_map_to_day_difference_fraction():
 
         derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
 
+        assert derived.kind == "Pending:derive"
+        assert derived.evidence
+
+
+def test_yrdif_act_act_maps_common_and_leap_year_day_portions():
+    expression = "YRDIF(start_date, end_date, 'ACT/ACT')"
+    compiled, _ = compile_project(
+        {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    qlik_expression = derived.params["fields"][0]["expression"]
+    assert qlik_expression.startswith("If([end_date] < [start_date], -")
+    assert "MakeDate(" in qlik_expression
+    assert "Floor(" in qlik_expression
+    assert "366" in qlik_expression
+    assert "/ 365" in qlik_expression
+    assert "365 * 366" in qlik_expression
+    assert derived.params["source_assignment"]["expression"] == expression
+    assert derived.evidence
+    assert any("missing/null" in note.lower() for note in derived.notes)
+
+    for expression in (
+        "YRDIF(start_date, end_date)",
+        "YRDIF(start_date, end_date, basis)",
+        "YRDIF(start_date + 1, end_date, 'ACT/ACT')",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
         assert derived.kind == "Pending:derive"
         assert derived.evidence
 
@@ -770,7 +803,6 @@ def test_30_360_date_differences_keep_sas_month_end_adjustments():
         "DATDIF(start_date, end_date, BASIS)",
         "DATDIF(start_date + 1, end_date, '30/360')",
         "YRDIF(start_date, end_date)",
-        "YRDIF(start_date, end_date, 'ACT/ACT')",
     ):
         compiled, _ = compile_project(
             {"p.sas": f"data work.out; set work.in; result={expression}; run;"}

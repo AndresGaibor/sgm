@@ -9402,3 +9402,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Acumulado desde Hito 332: 104/388 (26,80%), +44 casos y +11,34 puntos sobre 60/388 (15,46%). Es aceptación estructural local, no el porcentaje de programas SAS traducibles semánticamente. Equivalencias completamente verificadas en Qlik: 0/11; cobertura de programas semánticamente traducibles sin medir.
 - Límites: se requieren entradas como seriales/fechas en días; tipo, missing/NULL e interpretación de `MonthEnd`/expresiones aún requieren ejecución real de Qlik DataFlow. No se usó tenant.
 - Verificación: `uv run pytest -q` — 7.243 aprobadas, 655 omitidas y 145 xfailed; Ruff OK. `uv run python tools/ci.py` completado: Ruff, suite (7.243 aprobadas, 655 omitidas y 145 xfailed), cruces, oraculo y tablero OK.
+
+## Hito 349 (2026-12-01). Mapear YRDIF ACT/ACT por año calendario
+
+- `YRDIF(inicio, fin, 'ACT/ACT')` con dos campos simples se traduce a una expresión Qlik que separa años de 365/366 días, incluye días bisiestos completos y tramos de inicio/fin, y conserva signo para fechas invertidas. `AGE`, base omitida/dinámica, alias `Actual` y argumentos compuestos permanecen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF, sección YRDIF (índice p. 1731, definición/regla pp. 1732–1733): `n365/365 + n366/366`. Qlik lista `Year`, `MakeDate`, `Floor` e `If` como funciones disponibles en campos calculados. La expresión usa offset SAS→Qlik 21916 solo para inspeccionar calendario.
+- TDD: RED observado para el mapeo y serialización `.dfw`; 84 pruebas focales pasan para ACT/ACT, restricciones, estado parcial y serialización local.
+- Medición diferencial contra Hito 348 en los mismos 388 casos: 104→105 `.dfw` estructuralmente serializables (26,80%→27,06%), +1 y +0,26 puntos, sin regresiones. Nuevo caso: `l4_203_vec_yrdif_s4143542f414354`.
+- Acumulado desde Hito 332: 105/388 (27,06%), +45 casos y +11,60 puntos sobre 60/388 (15,46%). Esto mide aceptación estructural del corpus, no porcentaje de programas SAS semánticamente traducibles. Equivalencias completas verificadas en Qlik: 0/11; cobertura semántica de programas sin medir.
+- Límites: no se ejecutó en tenant; tipo/rango de fecha, seriales enteros, precisión, missing/NULL y evaluación real de la expresión Qlik quedan por validar. No se modificó Talend ni se hizo push.
+- Verificación: `uv run pytest -q` — 7.245 aprobadas, 655 omitidas y 145 xfailed; Ruff OK. `uv run python tools/ci.py` se ejecuta en este cierre.

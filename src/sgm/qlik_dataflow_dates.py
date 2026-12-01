@@ -32,7 +32,7 @@ _INTNX_FUNCTION = re.compile(
 _YRDIF_FUNCTION = re.compile(
     r"(?i)YRDIF\s*\(\s*(?P<start>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
     r"(?P<end>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*(?P<quote>['\"])(?P<basis>"
-    r"30/360|ACT/360|ACT/365)(?P=quote)\s*\)"
+    r"30/360|ACT/ACT|ACT/360|ACT/365)(?P=quote)\s*\)"
 )
 
 
@@ -71,6 +71,57 @@ def _thirty_360_days(start: str, end: str) -> str:
             f"+ (Month({last_q}) - Month({first_q})) * 30 "
             f"+ ({last_day} - {first_day}))"
         )
+
+    return f"If([{end}] < [{start}], -{forward(end, start)}, {forward(start, end)})"
+
+
+def _is_leap_year(year: str) -> str:
+    """Renderiza la regla gregoriana de año bisiesto como condición Qlik."""
+    return (
+        f"(Floor(({year}) / 4) = ({year}) / 4 and "
+        f"(Floor(({year}) / 100) <> ({year}) / 100 or "
+        f"Floor(({year}) / 400) = ({year}) / 400))"
+    )
+
+
+def _leap_years_through(year: str) -> str:
+    """Cuenta múltiplos bisiestos hasta un año usando la regla gregoriana."""
+    return (
+        f"(Floor(({year}) / 4) - Floor(({year}) / 100) "
+        f"+ Floor(({year}) / 400))"
+    )
+
+
+def _act_act_year_fraction(start: str, end: str) -> str:
+    """Calcula ACT/ACT separando días que caen en años de 365 y 366 días."""
+    def forward(first: str, last: str) -> str:
+        first_date = f"[{first}] + {_SAS_DATE_SERIAL_OFFSET}"
+        last_date = f"[{last}] + {_SAS_DATE_SERIAL_OFFSET}"
+        first_year = f"Year({first_date})"
+        last_year = f"Year({last_date})"
+        first_is_leap = _is_leap_year(first_year)
+        last_is_leap = _is_leap_year(last_year)
+        same_year_leap_days = f"If({first_is_leap}, {last_date} - {first_date}, 0)"
+        first_year_leap_days = (
+            f"If({first_is_leap}, MakeDate({first_year} + 1, 1, 1) - {first_date}, 0)"
+        )
+        last_year_leap_days = (
+            f"If({last_is_leap}, {last_date} - MakeDate({last_year}, 1, 1), 0)"
+        )
+        full_year_leap_count = (
+            f"({_leap_years_through(f'({last_year} - 1)')} "
+            f"- {_leap_years_through(first_year)})"
+        )
+        full_year_leap_days = (
+            f"If({last_year} - {first_year} > 1, "
+            f"366 * {full_year_leap_count}, 0)"
+        )
+        leap_days = (
+            f"If({last_year} = {first_year}, {same_year_leap_days}, "
+            f"{first_year_leap_days} + {last_year_leap_days} + {full_year_leap_days})"
+        )
+        actual_days = f"({last_date} - {first_date})"
+        return f"({actual_days} / 365 - ({leap_days}) / (365 * 366))"
 
     return f"If([{end}] < [{start}], -{forward(end, start)}, {forward(start, end)})"
 
@@ -127,6 +178,10 @@ def qlik_date_expression(expression: str) -> tuple[str, set[str]] | None:
         start, end, basis = yrdif.group("start", "end", "basis")
         if basis.upper() == "30/360":
             return f"{_thirty_360_days(start, end)} / 360", {
+                start.casefold(), end.casefold()
+            }
+        if basis.upper() == "ACT/ACT":
+            return _act_act_year_fraction(start, end), {
                 start.casefold(), end.casefold()
             }
         denominator = 360 if basis.upper() == "ACT/360" else 365

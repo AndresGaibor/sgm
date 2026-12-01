@@ -105,6 +105,22 @@ def test_local_dfw_serializes_yrdif_fixed_year_basis():
     assert calculated[0]["expressionStatement"] == "([end_date] - [start_date]) / 365"
 
 
+def test_local_dfw_serializes_yrdif_act_act_calendar_expression():
+    graph = _translated(
+        "data work.out; set work.in; result=yrdif(start_date, end_date, 'ACT/ACT'); run;"
+    )
+
+    document = serialize_local_dfw(graph)
+
+    processor = document["dataflow"]["graph"]["nodes"][1]
+    expression = processor["component"]["properties"]["configuration"]["calculateFields"][0][
+        "expressionStatement"
+    ]
+    assert processor["component"]["type"] == "calculate-fields"
+    assert "MakeDate(" in expression
+    assert "Floor(" in expression
+
+
 def test_local_dfw_serializes_30_360_end_of_month_expression():
     graph = _translated(
         "data work.out; set work.in; result=yrdif(start_date, end_date, '30/360'); run;"
