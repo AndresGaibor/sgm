@@ -76,6 +76,22 @@ def test_local_dfw_serializes_datdif_actual_day_basis_as_calculate_fields():
     assert calculated[0]["expressionStatement"] == "[end_date] - [start_date]"
 
 
+def test_local_dfw_serializes_intck_week_boundary_expression():
+    graph = _translated(
+        "data work.out; set work.in; result=intck('week', start_date, end_date); run;"
+    )
+
+    document = serialize_local_dfw(graph)
+
+    processor = document["dataflow"]["graph"]["nodes"][1]
+    assert processor["component"]["type"] == "calculate-fields"
+    calculated = processor["component"]["properties"]["configuration"]["calculateFields"]
+    assert calculated[0]["expressionStatement"] == (
+        "(WeekStart([end_date] + 21916, 0, 6) "
+        "- WeekStart([start_date] + 21916, 0, 6)) / 7"
+    )
+
+
 def test_local_dfw_rejects_pending_nodes_instead_of_dropping_them():
     graph = _translated("data work.out; set work.in; retain total; run;")
 

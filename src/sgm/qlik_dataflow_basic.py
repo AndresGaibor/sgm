@@ -60,6 +60,11 @@ _DATDIF_FUNCTION = re.compile(
     r"(?P<end>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*(?P<quote>['\"])"
     r"(?P<basis>ACT/ACT|ACT/360|ACT/365)(?P=quote)\s*\)"
 )
+_INTCK_FUNCTION = re.compile(
+    r"(?i)INTCK\s*\(\s*(?P<quote>['\"])(?P<interval>day|week|month|year)"
+    r"(?P=quote)\s*,\s*(?P<start>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+    r"(?P<end>[A-Za-z_][A-Za-z0-9_]*)\s*\)"
+)
 _SAS_DATE_SERIAL_OFFSET = 21916
 
 
@@ -111,6 +116,26 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     if datdif is not None:
         start, end = datdif.group("start", "end")
         return f"[{end}] - [{start}]", {start.casefold(), end.casefold()}
+
+    intck = _INTCK_FUNCTION.fullmatch(expression)
+    if intck is not None:
+        interval, start, end = intck.group("interval", "start", "end")
+        start_date = f"[{start}] + {_SAS_DATE_SERIAL_OFFSET}"
+        end_date = f"[{end}] + {_SAS_DATE_SERIAL_OFFSET}"
+        if interval.lower() == "day":
+            rendered = f"[{end}] - [{start}]"
+        elif interval.lower() == "week":
+            rendered = (
+                f"(WeekStart({end_date}, 0, 6) - WeekStart({start_date}, 0, 6)) / 7"
+            )
+        elif interval.lower() == "month":
+            rendered = (
+                f"12 * (Year({end_date}) - Year({start_date})) "
+                f"+ Month({end_date}) - Month({start_date})"
+            )
+        else:
+            rendered = f"Year({end_date}) - Year({start_date})"
+        return rendered, {start.casefold(), end.casefold()}
 
     count = re.fullmatch(
         r"(?i)COUNT\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
@@ -386,6 +411,13 @@ def _derive_nodes(
                 "La conversión INPUT se limita a informat numérico w. con d=0; la notación "
                 "científica y los valores missing/invalidos deben validarse en Qlik."
             )
+        elif isinstance(expression, str) and _INTCK_FUNCTION.fullmatch(expression.strip()):
+            notes = [
+                "INTCK se limita al método discreto por omisión y a day/week/month/year; "
+                "week fija domingo y los campos requieren seriales de fecha Qlik en días.",
+                "Tipos de origen, timestamps/fracciones, missing/NULL y ejecución real en "
+                "DataFlow requieren validación.",
+            ]
         elif isinstance(expression, str) and _DATDIF_FUNCTION.fullmatch(expression.strip()):
             notes = [
                 "DATDIF se limita a bases ACT/ACT, ACT/360 y ACT/365, que cuentan días "

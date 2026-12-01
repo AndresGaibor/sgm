@@ -705,6 +705,58 @@ def test_datdif_actual_day_bases_map_to_date_serial_difference():
         assert derived.evidence
 
 
+def test_intck_discrete_calendar_boundaries_map_to_qlik_date_expressions():
+    offset = 21916
+    cases = (
+        (
+            "INTCK('day', start_date, end_date)",
+            "[end_date] - [start_date]",
+        ),
+        (
+            "INTCK('week', start_date, end_date)",
+            f"(WeekStart([end_date] + {offset}, 0, 6) "
+            f"- WeekStart([start_date] + {offset}, 0, 6)) / 7",
+        ),
+        (
+            "INTCK('month', start_date, end_date)",
+            f"12 * (Year([end_date] + {offset}) - Year([start_date] + {offset})) "
+            f"+ Month([end_date] + {offset}) - Month([start_date] + {offset})",
+        ),
+        (
+            "INTCK('year', start_date, end_date)",
+            f"Year([end_date] + {offset}) - Year([start_date] + {offset})",
+        ),
+    )
+    for expression, expected in cases:
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.evidence
+        assert any("missing/null" in note.lower() for note in derived.notes)
+
+    for expression in (
+        "INTCK('month', start_date, end_date, 'c')",
+        "INTCK('qtr', start_date, end_date)",
+        "INTCK('week.2', start_date, end_date)",
+        "INTCK('day', start_date + 1, end_date)",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.evidence
+
+
 def test_intnx_calendar_intervals_map_with_explicit_serial_and_week_settings():
     for expression, expected in (
         (

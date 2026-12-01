@@ -9371,3 +9371,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Acumulado desde Hito 332: 96/388 (24,74%), +36 casos y +9,28 puntos sobre 60/388 (15,46%). Es aceptación estructural local, no porcentaje de programas SAS semánticamente traducibles. Equivalencias completamente verificadas en Qlik siguen 0/11; porcentaje semántico de programas sin medir.
 - Límites: el candidato requiere campos representados como fecha/serial numérico Qlik en unidades de días. No se han validado cadenas de fecha, timestamps/fracciones, tipo de origen, missing/NULL ni ejecución/importación en Qlik real. No se usó tenant.
 - Verificación integral: Ruff OK; suite 7.237 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/ci.py` completado.
+
+## Hito 346 (2026-12-01). Mapear INTCK discreto de calendario acotado
+
+- Se mapean `INTCK('day'|'week'|'month'|'year', inicio, fin)` solo con tres argumentos, método discreto por omisión y dos campos simples. `qtr`, método continuo, intervalos modificados, datetime y argumentos compuestos quedan pendientes.
+- Fórmulas: día = diferencia de seriales; semana = diferencia de `WeekStart` dividida por 7, con offset SAS→Qlik 21916 y domingo explícito; mes = 12×diferencia de años + diferencia de meses; año = diferencia de años.
+- Evidencia: SAS LEFUNCTIONSREF pp. 1094–1095 documenta el método discreto como conteo de fronteras y `WEEK` por domingos. Qlik lista `WeekStart`, `Year` y `Month` entre funciones de campos calculados; `WeekStart` permite fijar domingo (6) y sus fechas son seriales medidos en días. El offset se requiere en los cálculos de límite semana/mes/año; en día se cancela.
+- TDD: RED observado en los cuatro intervalos. Pruebas focales pasan para fórmulas, asignación/evidencia, estado parcial, límites pendientes y serialización local de la expresión semanal.
+- Medición diferencial contra Hito 345 en los mismos 388 casos: 96→100 `.dfw` estructuralmente serializables (24,74%→25,77%), +4 y +1,03 puntos, sin regresiones. Nuevos casos: `l4_195_vec_intck_smonth`, `l4_196_vec_intck_syear`, `l4_197_vec_intck_sday`, `l4_198_vec_intck_sweek`.
+- Acumulado desde Hito 332: 100/388 (25,77%), +40 casos y +10,31 puntos sobre 60/388 (15,46%). Es aceptación estructural, no porcentaje de programas SAS semánticamente traducibles. Equivalencias completamente verificadas en Qlik: 0/11; cobertura semántica de programas sin medir.
+- Límites: se asumen campos con fechas/seriales numéricos en días; timestamps/fracciones, tipos, missing/NULL y ejecución real siguen sin comprobarse. No se usó tenant.
+- Verificación integral: Ruff OK; suite 7.239 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/ci.py` completado.
