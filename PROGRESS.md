@@ -9451,4 +9451,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Medición estructural local en los mismos 388 casos: 108→109 `.dfw` serializables (27,84%→28,09%), +1 caso y +0,26 puntos. El caso nuevo es `l0_12_bandera_numerica`; L4 permanece 83/132.
 - Acumulado desde Hito 332: 109/388 (28,09%), +49 casos y +12,63 puntos sobre 60/388 (15,46%). Es aceptación estructural local, no porcentaje de programas SAS traducibles semánticamente. Equivalencias completas verificadas en Qlik: 0/11; cobertura semántica de programas no medida.
 - Límites: la semántica Qlik para comparación con missing/NULL, tipos calculados y ejecución real siguen sin validar en tenant; no se usó tenant, no se modificó Talend ni se hizo push.
+- Verificación: `uv run python tools/ci.py` — Ruff OK; suite 7.259 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus (388 casos), oráculo y tablero OK. OpenSpec estricto válido. Commit local en la rama aislada, sin push.
+
+## Hito 354 (2026-12-01). Mapear ramas condicionales con resultados de texto
+
+- Se traducen literales ASCII imprimibles seguros y cadenas de hasta dos ramas ordenadas con resultados de texto constante. Las condiciones admitidas son comparaciones de campo e entero (`=`, `<`, `<=`, `>`, `>=`) y hasta dos igualdades del mismo campo conectadas por OR. La salida conserva orden SAS con `If` anidados. No se convierten escapes, macros, literales vacíos, AND, campos distintos, más de dos comparaciones/ramas ni condiciones arbitrarias.
+- La longitud se comprueba antes de emitir: con `LENGTH`, todo resultado cabe en el tipo String declarado; si SAS infiere longitud, ninguna rama supera el tamaño del primer literal asignado.
+- Evidencia: SAS LESTMTSREF IF-THEN/ELSE p. 132 y SELECT pp. 338–340; LEPG `Create a SAS Variable Using an Assignment Statement` p. 139. Qlik documenta literales string, expresiones, `If` y el procesador `Calculate fields`.
+- TDD: RED observado para literales/ramas antes de implementar y para truncamiento implícito; pruebas focales verifican literales seguros, IF/ELSE IF, SELECT/WHEN, serialización `.dfw`, rechazo de escapes/macros/Unicode y longitudes insuficientes.
+- Medición estructural local en los mismos 388 casos: 109→112 `.dfw` serializables (28,09%→28,87%), +3 casos y +0,77 puntos: `l0_07_if_then_else`, `l4_21_select_when_con_otherwise` y `l4_22_select_sin_expresion`. L4 sube de 83 a 85/132 (62,88%→64,39%).
+- Acumulado desde Hito 332: 112/388 (28,87%), +52 casos y +13,40 puntos sobre 60/388 (15,46%). Esta medida es aceptación estructural local, no cobertura semántica ni porcentaje total de SAS traducible. Equivalencias completas verificadas en Qlik: 0/11; porcentaje semántico de programas sigue sin medir.
+- Límites: missing/NULL en condiciones, tipos inferidos desde conectores, precisión de comparación y ejecución real de Qlik DataFlow no se han validado en tenant. No se usó tenant, no se modificó Talend y no se hizo push.
 - Verificación integral y commit local se anotan al cierre del hito.

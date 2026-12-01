@@ -8,6 +8,7 @@ from sgm.qlik_dataflow_dates import qlik_date_expression
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _INTEGER = re.compile(r"^\d+$")
+_SIGNED_INTEGER = re.compile(r"^[+-]?\d+$")
 _TEXT_FUNCTIONS = {
     "UPCASE": "Upper",
     "LOWCASE": "Lower",
@@ -34,12 +35,30 @@ _INDEX_FUNCTION = re.compile(
     r"(?i)INDEX\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(['\"])([^'\"]+)\2\s*\)"
 )
 
+
+def _qlik_text_literal(expression: str) -> str | None:
+    match = re.fullmatch(r"(['\"])([^'\"]+)\1", expression.strip())
+    if match is None:
+        return None
+    value = match.group(2)
+    if (
+        not value.isascii()
+        or not value.isprintable()
+        or value != value.strip()
+        or any(marker in value for marker in "&%")
+    ):
+        return None
+    return f"'{value}'"
+
 def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     expression = expression.strip()
     if _SIMPLE_FIELD.fullmatch(expression):
         return f"[{expression}]", {expression.casefold()}
     if re.fullmatch(r"[+-]?\d+", expression):
         return expression, set()
+    text_literal = _qlik_text_literal(expression)
+    if text_literal is not None:
+        return text_literal, set()
 
     numeric_function = _NUMERIC_FUNCTION.fullmatch(expression)
     if numeric_function is not None:

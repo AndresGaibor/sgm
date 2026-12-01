@@ -7,6 +7,10 @@ from copy import deepcopy
 from typing import Any
 
 from sgm.ir.models import Evidence
+from sgm.qlik_dataflow_conditionals import (
+    conditional_qlik_expression,
+    text_assignment_fits,
+)
 from sgm.qlik_dataflow_dates import date_expression_kind
 from sgm.qlik_dataflow_expressions import (
     _NUMERIC_FUNCTION,
@@ -65,31 +69,6 @@ def _node(node_id: str, kind: str, params: dict, evidence: list[Evidence]) -> Da
     )
 
 
-def _conditional_integer_expression(
-    expression: str, conditional: Any
-) -> tuple[str, set[str]] | None:
-    if not isinstance(conditional, dict):
-        return None
-    if set(conditional) != {"condition", "otherwise"}:
-        return None
-    condition = re.fullmatch(
-        r"([A-Za-z_][A-Za-z0-9_]*)\s*(>=|<=|>|<|=)\s*([+-]?\d+)",
-        str(conditional.get("condition", "")).strip(),
-    )
-    otherwise = conditional.get("otherwise")
-    if (
-        condition is None
-        or re.fullmatch(r"[+-]?\d+", expression.strip()) is None
-        or re.fullmatch(r"[+-]?\d+", str(otherwise).strip()) is None
-    ):
-        return None
-    field, operator, value = condition.groups()
-    return (
-        f"If([{field}] {operator} {value}, {expression.strip()}, {str(otherwise).strip()})",
-        {field.casefold()},
-    )
-
-
 def _derive_nodes(
     node_id: str, params: dict[str, Any], evidence: list[Evidence]
 ) -> list[DataFlowNode]:
@@ -108,7 +87,7 @@ def _derive_nodes(
         expression = assignment.get("expression")
         conditional = assignment.get("conditional")
         if isinstance(expression, str) and "conditional" in assignment:
-            translated = _conditional_integer_expression(expression, conditional)
+            translated = conditional_qlik_expression(expression, conditional)
         else:
             translated = _qlik_expression(expression) if isinstance(expression, str) else None
         extra_assignment_params = set(assignment) - {
@@ -118,9 +97,14 @@ def _derive_nodes(
             "conditional",
         }
         declared = params.get("declared") or {}
-        declared_matches_target = isinstance(target, str) and (
-            not declared or declared == {target.casefold(): ["Double", None]}
+        declared_matches_target = not declared or (
+            isinstance(target, str)
+            and declared == {target.casefold(): ["Double", None]}
         )
+        if translated is not None:
+            text_fit = text_assignment_fits(declared, target, expression, conditional)
+            if text_fit is not None:
+                declared_matches_target = text_fit
         supported = (
             isinstance(target, str)
             and _SIMPLE_FIELD.fullmatch(target) is not None

@@ -315,6 +315,124 @@ def test_derive_keeps_conditional_integer_assignment_with_compound_condition_pen
     assert derived.kind == "Pending:derive"
 
 
+def test_derive_maps_safe_text_literal_and_rejects_unsafe_literals():
+    for literal in ("'SI'", '"NO"', "'TIPO DOC INVALIDO'"):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={literal}; run;"}
+        )
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+        expected = literal[1:-1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [
+            {"name": "result", "expression": f"'{expected}'"}
+        ]
+        assert derived.params["source_assignment"]["expression"] == literal
+
+    for literal in ("''", "'O''NEIL'", "'é'", "'&ANIO.'", "' padded '"):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={literal}; run;"}
+        )
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+        assert derived.kind == "Pending:derive"
+
+
+def test_derive_respects_declared_string_length_for_text_literal_assignment():
+    fits, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; length result $ 2; result='SI'; run;"}
+    )
+    derived = map_graph(fits["p.sas"].plan.graph).nodes[1]
+    assert derived.kind == "Calculate fields"
+
+    truncated, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; length result $ 1; result='SI'; run;"}
+    )
+    derived = map_graph(truncated["p.sas"].plan.graph).nodes[1]
+    assert derived.kind == "Pending:derive"
+
+
+def test_derive_maps_nested_text_branches_with_declared_string_length():
+    source = (
+        "data work.out; set work.in; length nivel $ 5; "
+        "if saldo >= 2000 then nivel='ALTO'; "
+        "else if saldo >= 500 then nivel='MEDIO'; else nivel='BAJO'; run;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [
+        {
+            "name": "nivel",
+            "expression": "If([saldo] >= 2000, 'ALTO', "
+            "If([saldo] >= 500, 'MEDIO', 'BAJO'))",
+        }
+    ]
+    assert derived.params["source_assignment"]["conditional"]["branches"] == [
+        {"condition": "saldo >= 2000", "expression": "'ALTO'"},
+        {"condition": "saldo >= 500", "expression": "'MEDIO'"},
+    ]
+    serialize_local_dfw(map_graph(compiled["p.sas"].plan.graph))
+
+
+def test_derive_keeps_text_branches_pending_when_declared_string_is_too_short():
+    source = (
+        "data work.out; set work.in; length nivel $ 3; "
+        "if saldo >= 2000 then nivel='ALTO'; "
+        "else if saldo >= 500 then nivel='MEDIO'; else nivel='BAJO'; run;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Pending:derive"
+
+
+def test_derive_keeps_text_branches_pending_when_implicit_string_is_too_short():
+    source = (
+        "data work.out; set work.in; "
+        "if value > 0 then nivel='A'; else nivel='LARGO'; run;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Pending:derive"
+
+
+def test_derive_maps_select_when_text_literals_and_keeps_value_lists_pending():
+    simple = (
+        "data work.out; set work.in; select; when (x > 2) y='alto'; "
+        "when (x <= 2) y='bajo'; otherwise y='nulo'; end; run;"
+    )
+    compiled, _ = compile_project({"p.sas": simple})
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+    assert derived.kind == "Calculate fields"
+    assert derived.params["fields"] == [
+        {"name": "y", "expression": "If([x] > 2, 'alto', If([x] <= 2, 'bajo', 'nulo'))"}
+    ]
+    serialize_local_dfw(map_graph(compiled["p.sas"].plan.graph))
+
+    value_list = (
+        "data work.out; set work.in; select(x); when (1, 2) y='a'; "
+        "when (3) y='b'; otherwise y='c'; end; run;"
+    )
+    compiled, _ = compile_project({"p.sas": value_list})
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+    assert derived.kind == "Calculate fields"
+    assert derived.params["fields"] == [
+        {
+            "name": "y",
+            "expression": "If(([x] = 1) or ([x] = 2), 'a', "
+            "If([x] = 3, 'b', 'c'))",
+        }
+    ]
+    serialize_local_dfw(map_graph(compiled["p.sas"].plan.graph))
+
+
 def test_derive_maps_single_argument_text_functions_with_simple_fields():
     for sas_function, qlik_function in [
         ("UPCASE", "Upper"),
