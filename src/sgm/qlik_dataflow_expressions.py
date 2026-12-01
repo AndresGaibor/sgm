@@ -38,6 +38,8 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     expression = expression.strip()
     if _SIMPLE_FIELD.fullmatch(expression):
         return f"[{expression}]", {expression.casefold()}
+    if re.fullmatch(r"[+-]?\d+", expression):
+        return expression, set()
 
     numeric_function = _NUMERIC_FUNCTION.fullmatch(expression)
     if numeric_function is not None:

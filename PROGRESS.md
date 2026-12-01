@@ -9441,4 +9441,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Medición estructural local: 107→108 `.dfw` serializables de los mismos 388 casos (27,58%→27,84%), +1 caso y +0,26 puntos; el caso adicional es `l4_17_coalescec_texto_vacio`. En L4, cobertura estructural sube de 82/132 a 83/132 (62,12%→62,88%).
 - Acumulado desde Hito 332: 108/388 (27,84%), +48 casos y +12,37 puntos sobre 60/388 (15,46%). Es aceptación estructural local, no porcentaje de programas SAS traducibles semánticamente. Equivalencias completamente verificadas en Qlik: 0/11; cobertura semántica de programas: no medida.
 - Límites: destino declarado de hasta 200 bytes en SAS, tipo genérico y la distinción empty string/NULL siguen requiriendo ejecución Qlik real; no se usó tenant. No se modificó la rama `main` ni Talend y no se hizo push.
-- Verificación: `uv run python tools/ci.py` — Ruff OK; 7.249 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus (388 casos), oráculo y tablero OK. `openspec validate mapear-coalescec-literal-dataflow --strict` válido. El commit se registra al cerrar el árbol preparado.
+- Verificación: `uv run python tools/ci.py` — Ruff OK; 7.249 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus (388 casos), oráculo y tablero OK. `openspec validate mapear-coalescec-literal-dataflow --strict` válido. Commit local `8d8926d` en la rama aislada, sin push.
+
+## Hito 353 (2026-12-01). Mapear enteros y condicional numérica acotada
+
+- Se mapean asignaciones con un entero base 10 con signo y el patrón condicional `IF campo operador entero THEN destino=entero ELSE destino=entero`, con comparación `=`, `<`, `<=`, `>` o `>=`. La segunda forma emite Qlik `If(...)`; se conservan el nodo parcial, evidencia y asignación SAS original. Decimales, exponente, ramas no enteras, condiciones compuestas u otros parámetros siguen pendientes.
+- Evidencia: SAS LESTMTSREF `Assignment Statement`, p. 44, y `IF-THEN/ELSE Statement`, índice p. 132; Qlik `Calculate fields` admite expresiones y su función `If` documenta las dos ramas. No se infieren formatos ni esquema.
+- TDD: RED observado para enteros y la rama condicional; 6 pruebas focales pasan, incluidos negativos y rechazo de decimales/condición compuesta.
+- Medición estructural local en los mismos 388 casos: 108→109 `.dfw` serializables (27,84%→28,09%), +1 caso y +0,26 puntos. El caso nuevo es `l0_12_bandera_numerica`; L4 permanece 83/132.
+- Acumulado desde Hito 332: 109/388 (28,09%), +49 casos y +12,63 puntos sobre 60/388 (15,46%). Es aceptación estructural local, no porcentaje de programas SAS traducibles semánticamente. Equivalencias completas verificadas en Qlik: 0/11; cobertura semántica de programas no medida.
+- Límites: la semántica Qlik para comparación con missing/NULL, tipos calculados y ejecución real siguen sin validar en tenant; no se usó tenant, no se modificó Talend ni se hizo push.
+- Verificación integral y commit local se anotan al cierre del hito.

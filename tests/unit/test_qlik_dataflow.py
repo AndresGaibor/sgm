@@ -3,6 +3,7 @@ from copy import deepcopy
 from sgm.compile import compile_project
 from sgm.ir.models import Column, Edge, Graph, Operator
 from sgm.qlik_dataflow import map_graph
+from sgm.qlik_dataflow_dfw import serialize_local_dfw
 
 
 def _compiled_query():
@@ -249,6 +250,69 @@ def test_derive_simple_numeric_arithmetic_maps_to_qlik_expression():
             "expression": source_expression,
         }
         assert "faltantes" in " ".join(derived.notes).lower()
+
+
+def test_derive_maps_signed_integer_literal_assignments():
+    for literal in ("0", "1", "-4", "+12"):
+        expression = f"data work.out; set work.in; result={literal}; run;"
+        compiled, _ = compile_project({"p.sas": expression})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": literal}]
+        assert derived.params["source_assignment"] == {
+            "target": "result",
+            "expression": literal,
+        }
+        assert derived.evidence
+
+
+def test_derive_keeps_decimal_literal_assignment_pending():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=1.5; run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Pending:derive"
+    assert derived.params["assignments"] == [{"target": "result", "expression": "1.5"}]
+
+
+def test_derive_maps_conditional_integer_assignment():
+    source = (
+        "data work.out; set work.in; if value > 2000 then flag=1; "
+        "else flag=0; run;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [
+        {"name": "flag", "expression": "If([value] > 2000, 1, 0)"}
+    ]
+    assert derived.params["source_assignment"] == {
+        "target": "flag",
+        "expression": "1",
+        "conditional": {"condition": "value > 2000", "otherwise": "0"},
+    }
+    assert derived.evidence
+    serialize_local_dfw(map_graph(compiled["p.sas"].plan.graph))
+
+
+def test_derive_keeps_conditional_integer_assignment_with_compound_condition_pending():
+    source = (
+        "data work.out; set work.in; if value > 2000 and active=1 then flag=1; "
+        "else flag=0; run;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Pending:derive"
 
 
 def test_derive_maps_single_argument_text_functions_with_simple_fields():

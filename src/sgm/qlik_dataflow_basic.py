@@ -65,6 +65,31 @@ def _node(node_id: str, kind: str, params: dict, evidence: list[Evidence]) -> Da
     )
 
 
+def _conditional_integer_expression(
+    expression: str, conditional: Any
+) -> tuple[str, set[str]] | None:
+    if not isinstance(conditional, dict):
+        return None
+    if set(conditional) != {"condition", "otherwise"}:
+        return None
+    condition = re.fullmatch(
+        r"([A-Za-z_][A-Za-z0-9_]*)\s*(>=|<=|>|<|=)\s*([+-]?\d+)",
+        str(conditional.get("condition", "")).strip(),
+    )
+    otherwise = conditional.get("otherwise")
+    if (
+        condition is None
+        or re.fullmatch(r"[+-]?\d+", expression.strip()) is None
+        or re.fullmatch(r"[+-]?\d+", str(otherwise).strip()) is None
+    ):
+        return None
+    field, operator, value = condition.groups()
+    return (
+        f"If([{field}] {operator} {value}, {expression.strip()}, {str(otherwise).strip()})",
+        {field.casefold()},
+    )
+
+
 def _derive_nodes(
     node_id: str, params: dict[str, Any], evidence: list[Evidence]
 ) -> list[DataFlowNode]:
@@ -81,8 +106,17 @@ def _derive_nodes(
 
         target = assignment.get("target")
         expression = assignment.get("expression")
-        translated = _qlik_expression(expression) if isinstance(expression, str) else None
-        extra_assignment_params = set(assignment) - {"target", "expression", "origin"}
+        conditional = assignment.get("conditional")
+        if isinstance(expression, str) and "conditional" in assignment:
+            translated = _conditional_integer_expression(expression, conditional)
+        else:
+            translated = _qlik_expression(expression) if isinstance(expression, str) else None
+        extra_assignment_params = set(assignment) - {
+            "target",
+            "expression",
+            "origin",
+            "conditional",
+        }
         declared = params.get("declared") or {}
         declared_matches_target = isinstance(target, str) and (
             not declared or declared == {target.casefold(): ["Double", None]}
@@ -217,6 +251,16 @@ def _derive_nodes(
                 "Se limita a una función unaria sobre un campo simple; tipo numérico, valores "
                 "missing/NULL, dominio de entrada, precisión y ejecución requieren validación "
                 "en Qlik DataFlow."
+            ]
+        elif isinstance(expression, str) and re.fullmatch(r"[+-]?\d+", expression.strip()):
+            notes = [
+                "Se limita a un entero literal; el tipo del campo calculado y la ejecución "
+                "requieren validación en Qlik DataFlow real."
+            ]
+        if isinstance(conditional, dict) and translated is not None:
+            notes = [
+                "La condición se limita a un campo comparado con un entero y dos ramas enteras; "
+                "missing/NULL y evaluación real requieren validación en Qlik DataFlow."
             ]
 
         nodes.append(
