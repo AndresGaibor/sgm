@@ -1,0 +1,174 @@
+"""Mapeos de fechas SAS a expresiones Qlik para DataFlow."""
+
+from __future__ import annotations
+
+import re
+
+_SAS_DATE_SERIAL_OFFSET = 21916
+_MDY_FUNCTION = re.compile(
+    r"(?i)MDY\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+    r"([A-Za-z_][A-Za-z0-9_]*)\s*,\s*([1-9]\d{3})\s*\)"
+)
+_DATE_COMPONENT_FUNCTIONS = {"YEAR": "Year", "MONTH": "Month", "DAY": "Day"}
+_DATE_COMPONENT_FUNCTION = re.compile(
+    r"(?i)(YEAR|MONTH|DAY|QTR)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
+)
+_DATDIF_FUNCTION = re.compile(
+    r"(?i)DATDIF\s*\(\s*(?P<start>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+    r"(?P<end>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*(?P<quote>['\"])(?P<basis>"
+    r"ACT/ACT|ACT/360|ACT/365|30/360)(?P=quote)\s*\)"
+)
+_INTCK_FUNCTION = re.compile(
+    r"(?i)INTCK\s*\(\s*(?P<quote>['\"])(?P<interval>day|week|month|year)"
+    r"(?P=quote)\s*,\s*(?P<start>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+    r"(?P<end>[A-Za-z_][A-Za-z0-9_]*)\s*\)"
+)
+_INTNX_FUNCTION = re.compile(
+    r"(?i)INTNX\s*\(\s*'(?P<interval>day|week|month|qtr|year)'\s*,\s*"
+    r"(?P<date>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+    r"(?P<increment>[A-Za-z_][A-Za-z0-9_]*|[+-]?\d+)\s*"
+    r"(?:,\s*'(?P<alignment>b|beginning|s|same|e|end)'\s*)?\)"
+)
+_YRDIF_FUNCTION = re.compile(
+    r"(?i)YRDIF\s*\(\s*(?P<start>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+    r"(?P<end>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*(?P<quote>['\"])(?P<basis>"
+    r"30/360|ACT/360|ACT/365)(?P=quote)\s*\)"
+)
+
+
+def date_expression_kind(expression: str) -> str | None:
+    """Identifica los subconjuntos de fechas que generan una expresión candidata."""
+    for kind, pattern in (
+        ("intck", _INTCK_FUNCTION),
+        ("datdif", _DATDIF_FUNCTION),
+        ("intnx", _INTNX_FUNCTION),
+        ("mdy", _MDY_FUNCTION),
+        ("date_component", _DATE_COMPONENT_FUNCTION),
+        ("yrdif", _YRDIF_FUNCTION),
+    ):
+        if pattern.fullmatch(expression.strip()):
+            return kind
+    return None
+
+
+def _thirty_360_days(start: str, end: str) -> str:
+    """Renderiza DATDIF 30/360 con las reglas de fin de mes y orden SAS."""
+    def forward(first: str, last: str) -> str:
+        first_q = f"[{first}] + {_SAS_DATE_SERIAL_OFFSET}"
+        last_q = f"[{last}] + {_SAS_DATE_SERIAL_OFFSET}"
+        first_feb_eom = (
+            f"(Month({first_q}) = 2 and Day({first_q}) = Day(MonthEnd({first_q})))"
+        )
+        last_feb_eom = f"(Month({last_q}) = 2 and Day({last_q}) = Day(MonthEnd({last_q})))"
+        first_day = f"If({first_feb_eom} or Day({first_q}) = 31, 30, Day({first_q}))"
+        last_day = (
+            f"If(({first_feb_eom} and {last_feb_eom}) or "
+            f"(Day({last_q}) = 31 and ({first_feb_eom} or Day({first_q}) >= 30)), "
+            f"30, Day({last_q}))"
+        )
+        return (
+            f"((Year({last_q}) - Year({first_q})) * 360 "
+            f"+ (Month({last_q}) - Month({first_q})) * 30 "
+            f"+ ({last_day} - {first_day}))"
+        )
+
+    return f"If([{end}] < [{start}], -{forward(end, start)}, {forward(start, end)})"
+
+
+def qlik_date_expression(expression: str) -> tuple[str, set[str]] | None:
+    """Traduce solo formas de fecha cuyo intervalo o base SAS es explícito."""
+    mdy = _MDY_FUNCTION.fullmatch(expression)
+    if mdy is not None:
+        month, day, year = mdy.groups()
+        return (
+            f"MakeDate({year}, [{month}], [{day}]) - {_SAS_DATE_SERIAL_OFFSET}",
+            {month.casefold(), day.casefold()},
+        )
+
+    date_component = _DATE_COMPONENT_FUNCTION.fullmatch(expression)
+    if date_component is not None:
+        name, field = date_component.groups()
+        qlik_date = f"[{field}] + {_SAS_DATE_SERIAL_OFFSET}"
+        if name.upper() == "QTR":
+            rendered = f"Ceil(Month({qlik_date}) / 3)"
+        else:
+            rendered = f"{_DATE_COMPONENT_FUNCTIONS[name.upper()]}({qlik_date})"
+        return rendered, {field.casefold()}
+
+    datdif = _DATDIF_FUNCTION.fullmatch(expression)
+    if datdif is not None:
+        start, end, basis = datdif.group("start", "end", "basis")
+        if basis.upper() == "30/360":
+            return _thirty_360_days(start, end), {start.casefold(), end.casefold()}
+        return f"[{end}] - [{start}]", {start.casefold(), end.casefold()}
+
+    intck = _INTCK_FUNCTION.fullmatch(expression)
+    if intck is not None:
+        interval, start, end = intck.group("interval", "start", "end")
+        start_date = f"[{start}] + {_SAS_DATE_SERIAL_OFFSET}"
+        end_date = f"[{end}] + {_SAS_DATE_SERIAL_OFFSET}"
+        if interval.lower() == "day":
+            rendered = f"[{end}] - [{start}]"
+        elif interval.lower() == "week":
+            rendered = (
+                f"(WeekStart({end_date}, 0, 6) - WeekStart({start_date}, 0, 6)) / 7"
+            )
+        elif interval.lower() == "month":
+            rendered = (
+                f"12 * (Year({end_date}) - Year({start_date})) "
+                f"+ Month({end_date}) - Month({start_date})"
+            )
+        else:
+            rendered = f"Year({end_date}) - Year({start_date})"
+        return rendered, {start.casefold(), end.casefold()}
+
+    yrdif = _YRDIF_FUNCTION.fullmatch(expression)
+    if yrdif is not None:
+        start, end, basis = yrdif.group("start", "end", "basis")
+        if basis.upper() == "30/360":
+            return f"{_thirty_360_days(start, end)} / 360", {
+                start.casefold(), end.casefold()
+            }
+        denominator = 360 if basis.upper() == "ACT/360" else 365
+        return (
+            f"([{end}] - [{start}]) / {denominator}",
+            {start.casefold(), end.casefold()},
+        )
+
+    intnx = _INTNX_FUNCTION.fullmatch(expression)
+    if intnx is None:
+        return None
+    interval, date, increment, alignment = intnx.group(
+        "interval", "date", "increment", "alignment"
+    )
+    interval, alignment = interval.lower(), (alignment or "beginning").lower()
+    date_ref = f"[{date}]"
+    increment_ref = increment if re.fullmatch(r"[+-]?\d+", increment) else f"[{increment}]"
+    fields = {date.casefold()}
+    if increment_ref.startswith("["):
+        fields.add(increment.casefold())
+    if interval == "day":
+        rendered = f"{date_ref} + {increment_ref}"
+    elif interval == "week" and alignment in {"s", "same"}:
+        rendered = f"{date_ref} + 7 * {increment_ref}"
+    else:
+        qlik_date = f"{date_ref} + {_SAS_DATE_SERIAL_OFFSET}"
+        offset = f" - {_SAS_DATE_SERIAL_OFFSET}"
+        if interval == "week":
+            function = "WeekEnd" if alignment in {"e", "end"} else "WeekStart"
+            value = f"{function}({qlik_date}, {increment_ref}, 6)"
+            rendered = f"Floor({value}){offset}" if function == "WeekEnd" else f"{value}{offset}"
+        elif alignment in {"s", "same"}:
+            months = {"month": "1", "qtr": "3", "year": "12"}[interval]
+            count = increment_ref if months == "1" else f"{months} * {increment_ref}"
+            rendered = f"AddMonths({qlik_date}, {count}){offset}"
+        else:
+            suffix = "End" if alignment in {"e", "end"} else "Start"
+            period = {"month": "Month", "qtr": "Quarter", "year": "Year"}[interval]
+            function = f"{period}{suffix}"
+            args = f"{qlik_date}, {increment_ref}"
+            if interval in {"qtr", "year"}:
+                args += ", 1"
+            value = f"{function}({args})"
+            rendered = f"Floor({value}){offset}" if suffix == "End" else f"{value}{offset}"
+    return rendered, fields

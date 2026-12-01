@@ -1,0 +1,208 @@
+"""Mapeos DataFlow básicos de nodos SAS y expresiones sencillas."""
+
+from __future__ import annotations
+
+import re
+
+from sgm.qlik_dataflow_dates import qlik_date_expression
+
+_SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_INTEGER = re.compile(r"^\d+$")
+_TEXT_FUNCTIONS = {
+    "UPCASE": "Upper",
+    "LOWCASE": "Lower",
+    "STRIP": "Trim",
+    "TRIM": "RTrim",
+}
+_NUMERIC_FUNCTIONS = {
+    "ABS": "Fabs",
+    "CEIL": "Ceil",
+    "FLOOR": "Floor",
+    "SQRT": "Sqrt",
+    "LOG": "Log",
+    "EXP": "Exp",
+    "SIGN": "Sign",
+}
+_NUMERIC_FUNCTION = re.compile(
+    r"(?i)(ABS|CEIL|FLOOR|SQRT|LOG|EXP|SIGN)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
+)
+_PUT_Z2 = re.compile(r"(?i)PUT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*Z2\.\s*\)")
+_REPEAT_FUNCTION = re.compile(
+    r"(?i)REPEAT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(\d+)\s*\)"
+)
+_INDEX_FUNCTION = re.compile(
+    r"(?i)INDEX\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(['\"])([^'\"]+)\2\s*\)"
+)
+
+def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
+    expression = expression.strip()
+    if _SIMPLE_FIELD.fullmatch(expression):
+        return f"[{expression}]", {expression.casefold()}
+
+    numeric_function = _NUMERIC_FUNCTION.fullmatch(expression)
+    if numeric_function is not None:
+        name, field = numeric_function.groups()
+        return f"{_NUMERIC_FUNCTIONS[name.upper()]}([{field}])", {field.casefold()}
+
+    date_expression = qlik_date_expression(expression)
+    if date_expression is not None:
+        return date_expression
+
+    put_z2 = _PUT_Z2.fullmatch(expression)
+    if put_z2 is not None:
+        field = put_z2.group(1)
+        return f"Num([{field}], '00')", {field.casefold()}
+
+    repeat = _REPEAT_FUNCTION.fullmatch(expression)
+    if repeat is not None:
+        field, count = repeat.groups()
+        return f"Repeat([{field}], {int(count) + 1})", {field.casefold()}
+
+    index = _INDEX_FUNCTION.fullmatch(expression)
+    if index is not None:
+        field, _, excerpt = index.groups()
+        if excerpt.isascii() and excerpt.isprintable():
+            return f"Index([{field}], '{excerpt}')", {field.casefold()}
+
+    count = re.fullmatch(
+        r"(?i)COUNT\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+        r"(?P<quote>['\"])(?P<substring>[^'\"]+)(?P=quote)"
+        r"(?:\s*,\s*(?P<modifier_quote>['\"])(?P<modifier>I)(?P=modifier_quote))?\s*\)",
+        expression,
+    )
+    if count is not None:
+        field, substring, modifier = count.group("field", "substring", "modifier")
+        if substring.isascii() and substring.isprintable():
+            if modifier:
+                return (
+                    f"SubStringCount(Upper([{field}]), '{substring.upper()}')",
+                    {field.casefold()},
+                )
+            return f"SubStringCount([{field}], '{substring}')", {field.casefold()}
+
+    rounded = re.fullmatch(
+        r"(?i)ROUND\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*"
+        r"(?:,\s*(?P<unit>\d+(?:\.\d+)?))?\s*\)",
+        expression,
+    )
+    if rounded is not None:
+        field, unit = rounded.group("field", "unit")
+        valid_unit = (
+            unit is None
+            or (_INTEGER.fullmatch(unit) is not None and int(unit) > 0)
+            or re.fullmatch(r"0\.0*1(?:0*)?", unit) is not None
+        )
+        if valid_unit:
+            args = f"Fabs([{field}])"
+            if unit is not None:
+                args += f", {unit}"
+            return f"Sign([{field}]) * Round({args})", {field.casefold()}
+
+    substr = re.fullmatch(
+        r"(?i)SUBSTRN?\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+        r"(?P<position>[1-9]\d*)\s*,\s*(?P<length>[1-9]\d*)\s*\)",
+        expression,
+    )
+    if substr is not None:
+        field, position, length = substr.group("field", "position", "length")
+        return f"Mid([{field}], {position}, {length})", {field.casefold()}
+
+    numeric_input = re.fullmatch(
+        r"(?i)INPUT\s*\(\s*(?:LEFT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
+        r"|([A-Za-z_][A-Za-z0-9_]*))\s*,\s*(\d{1,2})\.0*\s*\)",
+        expression,
+    )
+    if numeric_input is not None:
+        left_field, plain_field, width_text = numeric_input.groups()
+        field = left_field or plain_field
+        width = int(width_text)
+        if 1 <= width <= 32:
+            value = f"LTrim([{field}])" if left_field else f"[{field}]"
+            return (
+                f"Num#(Trim(Left({value}, {width})), '#', '.', '')",
+                {field.casefold()},
+            )
+
+    compress = re.fullmatch(
+        r"(?i)COMPRESS\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*'([^']*)'"
+        r"\s*(?:,\s*(['\"])(K|D|I|A|L)\3\s*)?\)",
+        expression,
+    )
+    if compress is not None:
+        field, characters, modifier = compress.group(1, 2, 4)
+        if characters.isascii() and characters.isprintable():
+            letter_classes = {
+                "A": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+                "L": "abcdefghijklmnopqrstuvwxyz",
+            }
+            if modifier and modifier.upper() in letter_classes and not characters:
+                return (
+                    f"PurgeChar([{field}], '{letter_classes[modifier.upper()]}')",
+                    {field.casefold()},
+                )
+            if modifier and modifier.upper() == "D" and not characters:
+                return f"PurgeChar([{field}], '0123456789')", {field.casefold()}
+            if modifier and modifier.upper() == "I" and characters:
+                case_insensitive_characters = "".join(
+                    dict.fromkeys(
+                        variant
+                        for character in characters
+                        for variant in (character, character.swapcase())
+                    )
+                )
+                return (
+                    f"PurgeChar([{field}], '{case_insensitive_characters}')",
+                    {field.casefold()},
+                )
+            function = "KeepChar" if modifier else "PurgeChar"
+            if not modifier or modifier.upper() == "K":
+                return f"{function}([{field}], '{characters}')", {field.casefold()}
+
+    tranwrd = re.fullmatch(
+        r"(?i)TRANWRD\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+        r"(?P<target_quote>['\"])(?P<target>[^'\"]+)(?P=target_quote)\s*,\s*"
+        r"(?P<replacement_quote>['\"])(?P<replacement>[^'\"]+)"
+        r"(?P=replacement_quote)\s*\)",
+        expression,
+    )
+    if tranwrd is not None:
+        field, target, replacement = tranwrd.group("field", "target", "replacement")
+        if all(value.isascii() and value.isprintable() for value in (target, replacement)):
+            return (
+                f"Replace([{field}], '{target}', '{replacement}')",
+                {field.casefold()},
+            )
+
+    function = re.fullmatch(
+        r"(?i)(UPCASE|LOWCASE|STRIP|TRIM|COMPRESS)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
+        expression,
+    )
+    if function is not None:
+        field = function.group(2)
+        name = function.group(1).upper()
+        rendered = (
+            f"PurgeChar([{field}], ' ')"
+            if name == "COMPRESS"
+            else f"{_TEXT_FUNCTIONS[name]}([{field}])"
+        )
+        return rendered, {field.casefold()}
+
+    operand = r"[A-Za-z_][A-Za-z0-9_]*|\d+"
+    match = re.fullmatch(
+        rf"(?P<left>{operand})\s*(?P<operator>[+*\-])\s*(?P<right>{operand})",
+        expression,
+    )
+    if match is None:
+        return None
+
+    rendered = []
+    fields = set()
+    for value in (match["left"], match["right"]):
+        if _SIMPLE_FIELD.fullmatch(value):
+            rendered.append(f"[{value}]")
+            fields.add(value.casefold())
+        elif _INTEGER.fullmatch(value):
+            rendered.append(value)
+        else:
+            return None
+    return f"{rendered[0]} {match['operator']} {rendered[1]}", fields

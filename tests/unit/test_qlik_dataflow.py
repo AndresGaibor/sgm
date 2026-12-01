@@ -690,7 +690,6 @@ def test_datdif_actual_day_bases_map_to_date_serial_difference():
         assert any("missing/null" in note.lower() for note in derived.notes)
 
     for expression in (
-        "DATDIF(FECHA_INICIO, FECHA_FIN, '30/360')",
         "DATDIF(FECHA_INICIO, FECHA_FIN, BASIS)",
         "DATDIF(FECHA_INICIO + 1, FECHA_FIN, 'ACT/ACT')",
         "DATDIF(FECHA_INICIO, FECHA_FIN, 'ACT/ACT\")",
@@ -728,10 +727,50 @@ def test_yrdif_actual_fixed_year_bases_map_to_day_difference_fraction():
 
     for expression in (
         "YRDIF(start_date, end_date, 'ACT/ACT')",
-        "YRDIF(start_date, end_date, '30/360')",
         "YRDIF(start_date, end_date, 'AGE')",
         "YRDIF(start_date, end_date)",
         "YRDIF(start_date, end_date, basis)",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.evidence
+
+
+def test_30_360_date_differences_keep_sas_month_end_adjustments():
+    for function, expected_suffix in (
+        ("DATDIF", ""),
+        ("YRDIF", " / 360"),
+    ):
+        expression = f"{function}(start_date, end_date, '30/360')"
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        qlik_expression = derived.params["fields"][0]["expression"]
+        assert qlik_expression.startswith("If([end_date] < [start_date], -")
+        assert "MonthEnd(" in qlik_expression
+        assert "Day(" in qlik_expression
+        assert ") * 360" in qlik_expression
+        if expected_suffix:
+            assert qlik_expression.endswith(expected_suffix)
+        assert derived.params["source_assignment"]["expression"] == expression
+        assert derived.evidence
+        assert any("missing/null" in note.lower() for note in derived.notes)
+
+    for expression in (
+        "DATDIF(start_date, end_date, BASIS)",
+        "DATDIF(start_date + 1, end_date, '30/360')",
+        "YRDIF(start_date, end_date)",
+        "YRDIF(start_date, end_date, 'ACT/ACT')",
     ):
         compiled, _ = compile_project(
             {"p.sas": f"data work.out; set work.in; result={expression}; run;"}

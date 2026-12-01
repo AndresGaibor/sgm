@@ -9392,3 +9392,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Acumulado desde Hito 332: 102/388 (26,29%), +42 casos y +10,82 puntos sobre 60/388 (15,46%). Es aceptación estructural, no porcentaje de programas SAS semánticamente traducibles. Equivalencias completamente verificadas en Qlik: 0/11; cobertura semántica de programas sin medir.
 - Límites: seriales/fechas en unidades de días, tipos, missing/NULL y ejecución real siguen sin comprobarse. No se usó tenant.
 - Verificación integral: Ruff OK; suite 7.241 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `uv run python tools/ci.py` completado.
+
+## Hito 348 (2026-12-01). Mapear DATDIF/YRDIF con base 30/360
+
+- Se mapean `DATDIF(inicio, fin, '30/360')` y `YRDIF(inicio, fin, '30/360')` con campos simples. La expresión aplica el orden SAS para fechas invertidas, fin de febrero y días 31; YRDIF divide el conteo por 360. Las otras bases/formas no demostradas siguen `Pending:derive`.
+- Evidencia: SAS LEFUNCTIONSREF, DATDIF (índice p. 634; reglas 30/360 en pp. 635–636) y YRDIF (índice p. 1731). Qlik documenta `MonthEnd` y admite funciones de fecha en expresiones de campos calculados. Los módulos de expresiones/fechas se separaron para mantener cada archivo bajo 300 líneas.
+- TDD: RED observado para ambos mapeos; tests verifican ajustes fin de mes, signo de fechas invertidas, estado parcial, evidencia, límites pendientes y serialización a Calculate fields en `.dfw` local.
+- Medición diferencial con Hito 347 sobre los mismos 388 casos: 102→104 `.dfw` estructuralmente serializables (26,29%→26,80%), +2 y +0,52 puntos, sin regresiones. Casos nuevos: `l4_200_vec_datdif_s33302f333630` y `l4_204_vec_yrdif_s33302f333630`.
+- Acumulado desde Hito 332: 104/388 (26,80%), +44 casos y +11,34 puntos sobre 60/388 (15,46%). Es aceptación estructural local, no el porcentaje de programas SAS traducibles semánticamente. Equivalencias completamente verificadas en Qlik: 0/11; cobertura de programas semánticamente traducibles sin medir.
+- Límites: se requieren entradas como seriales/fechas en días; tipo, missing/NULL e interpretación de `MonthEnd`/expresiones aún requieren ejecución real de Qlik DataFlow. No se usó tenant.
+- Verificación: `uv run pytest -q` — 7.243 aprobadas, 655 omitidas y 145 xfailed; Ruff OK. `uv run python tools/ci.py` completado: Ruff, suite (7.243 aprobadas, 655 omitidas y 145 xfailed), cruces, oraculo y tablero OK.
