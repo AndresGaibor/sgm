@@ -191,6 +191,15 @@ def _derive_nodes(
             ]
         elif (
             isinstance(expression, str)
+            and date_expression_kind(expression.strip()) == "weekday"
+        ):
+            notes = [
+                "WEEKDAY se limita a un campo que contiene seriales de fecha SAS; la expresión "
+                "ajusta la época y fija domingo como día 0 en Qlik. El tipo, missing/NULL y "
+                "ejecución en Qlik DataFlow requieren validación real.",
+            ]
+        elif (
+            isinstance(expression, str)
             and date_expression_kind(expression.strip()) == "date_component"
         ):
             function = re.match(

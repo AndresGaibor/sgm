@@ -13,6 +13,7 @@ _DATE_COMPONENT_FUNCTIONS = {"YEAR": "Year", "MONTH": "Month", "DAY": "Day"}
 _DATE_COMPONENT_FUNCTION = re.compile(
     r"(?i)(YEAR|MONTH|DAY|QTR)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
 )
+_WEEKDAY_FUNCTION = re.compile(r"(?i)WEEKDAY\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)")
 _DATDIF_FUNCTION = re.compile(
     r"(?i)DATDIF\s*\(\s*(?P<start>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
     r"(?P<end>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*(?P<quote>['\"])(?P<basis>"
@@ -43,6 +44,7 @@ def date_expression_kind(expression: str) -> str | None:
         ("datdif", _DATDIF_FUNCTION),
         ("intnx", _INTNX_FUNCTION),
         ("mdy", _MDY_FUNCTION),
+        ("weekday", _WEEKDAY_FUNCTION),
         ("date_component", _DATE_COMPONENT_FUNCTION),
         ("yrdif", _YRDIF_FUNCTION),
     ):
@@ -128,6 +130,14 @@ def _act_act_year_fraction(start: str, end: str) -> str:
 
 def qlik_date_expression(expression: str) -> tuple[str, set[str]] | None:
     """Traduce solo formas de fecha cuyo intervalo o base SAS es explícito."""
+    weekday = _WEEKDAY_FUNCTION.fullmatch(expression)
+    if weekday is not None:
+        field = weekday.group(1)
+        return (
+            f"WeekDay([{field}] + {_SAS_DATE_SERIAL_OFFSET}, 6) + 1",
+            {field.casefold()},
+        )
+
     mdy = _MDY_FUNCTION.fullmatch(expression)
     if mdy is not None:
         month, day, year = mdy.groups()

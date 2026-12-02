@@ -19,7 +19,7 @@ El traductor SHALL convertir llamadas `YEAR`, `MONTH`, `DAY` y `QTR` de un argum
 - **THEN** el candidato emite `Ceil(Month([campo] + 21916) / 3)` y conserva estado parcial.
 
 #### Scenario: Forma fuera del subconjunto
-- **WHEN** una llamada calendario usa argumentos compuestos/anidados, una función no incluida o `WEEKDAY`
+- **WHEN** una llamada calendario usa argumentos compuestos/anidados, una función no incluida o `WEEKDAY` con argumento compuesto/anidado
 - **THEN** la asignación permanece como `Pending:derive`.
 
 #### Scenario: Diferencias semánticas no confirmadas

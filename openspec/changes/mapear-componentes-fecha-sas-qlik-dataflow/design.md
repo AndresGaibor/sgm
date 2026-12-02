@@ -8,14 +8,14 @@ El reconocedor Qlik ya cubre expresiones escalares y usa 21916 para pasar del se
 
 **Goals:** representar cuatro extractores de fecha sobre un campo y medir el aumento exacto en los 388 casos.
 
-**Non-Goals:** interpretar DATEPART/TODAY/DATE, decidir si un campo es fecha o datetime, o resolver las convenciones de WEEKDAY.
+**Non-Goals:** interpretar DATEPART/TODAY/DATE o decidir si un campo es fecha o datetime. `WEEKDAY` se excluyó en el Hito 336 y su convención se resolvió para seriales SAS simples en [Hito 356](../../mapear-weekday-sas-qlik-dataflow/design.md).
 
 ## Decisions
 
 - Emitir `Year`, `Month` y `Day` sobre `[campo] + 21916`; Qlik interpreta así el serial de la fecha SAS como fecha Qlik.
 - Expresar el trimestre SAS 1–4 como `Ceil(Month([campo] + 21916) / 3)`. Se descarta `Quarter()` porque Qlik devuelve un valor dual de trimestre y el requisito SAS es un entero 1–4.
 - Reconocer solo un identificador de argumento; expresiones anidadas y compuestas quedan pendientes.
-- Excluir `WEEKDAY`: SAS numera 1–7, mientras Qlik expone un dual con valor nominal 0–6; no se añade una conversión sin pruebas de inicio de semana.
+- En el Hito 336 se excluyó `WEEKDAY` porque SAS numera 1–7 y Qlik expone 0–6; el Hito 356 añade una conversión con offset SAS/Qlik y primer día explícito (ver cambio enlazado arriba).
 
 ## Risks / Trade-offs
 

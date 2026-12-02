@@ -1183,10 +1183,10 @@ def test_derive_maps_date_components_from_simple_sas_serial_field():
 
 def test_unverified_date_component_forms_stay_pending():
     for expression in (
-        "WEEKDAY(FECHA_SAS)",
         "YEAR(FECHA_SAS + 1)",
         "MONTH(YEAR(FECHA_SAS))",
         "QTR(FECHA_SAS * 86400)",
+        "WEEKDAY(FECHA_SAS + 1)",
     ):
         compiled, _ = compile_project(
             {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
@@ -1195,6 +1195,21 @@ def test_unverified_date_component_forms_stay_pending():
         derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
 
         assert derived.kind == "Pending:derive"
+
+
+def test_weekday_maps_sas_serial_with_explicit_sunday_start():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=WEEKDAY(FECHA_SAS); run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.params["fields"] == [
+        {"name": "result", "expression": "WeekDay([FECHA_SAS] + 21916, 6) + 1"}
+    ]
+    assert derived.status == "parcial"
+    assert "seriales de fecha SAS" in " ".join(derived.notes)
 
 
 def test_intnx_unsupported_alignments_intervals_and_arguments_stay_pending():
