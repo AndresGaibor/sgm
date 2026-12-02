@@ -9463,3 +9463,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Acumulado desde Hito 332: 112/388 (28,87%), +52 casos y +13,40 puntos sobre 60/388 (15,46%). Esta medida es aceptación estructural local, no cobertura semántica ni porcentaje total de SAS traducible. Equivalencias completas verificadas en Qlik: 0/11; porcentaje semántico de programas sigue sin medir.
 - Límites: missing/NULL en condiciones, tipos inferidos desde conectores, precisión de comparación y ejecución real de Qlik DataFlow no se han validado en tenant. No se usó tenant, no se modificó Talend y no se hizo push.
 - Verificación integral y commit local se anotan al cierre del hito.
+
+## Hito 355 (2026-12-02). Mapear SUBSTR sin longitud a DataFlow
+
+- Se amplía el conversor de `SUBSTR(campo_simple, posición_positiva)` para aceptar longitud omitida y emitir `Mid([campo], posición)`. `SUBSTRN` sin longitud, posición no positiva/dinámica, fuente compuesta y parámetros ajenos al patrón siguen pendientes. El resultado queda parcial y conserva asignación fuente y notas de charset, tipo, blancos y missing/NULL.
+- Evidencia: SAS LEFUNCTIONSREF pp. 1554–1555 define que, al omitir `length`, `SUBSTR` extrae el resto de la expresión y limita la función a SBCS. Qlik documenta que `Mid` sin `count` devuelve el resto del texto y la incluye en el procesador `Calculate fields`.
+- TDD: la prueba nueva falló primero con `Pending:derive`; tras el cambio, pasan 5 pruebas focales para longitud omitida/explícita y rechazos de `SUBSTRN` y argumentos fuera del subconjunto.
+- Medición estructural local reproducida en los mismos 388 casos: 112→113 `.dfw` serializables (28,87%→29,12%), +1 caso y +0,26 puntos. L4 queda en 86/132 (65,15%); el caso nuevo es `l4_12_substr_hasta_el_final`. No hubo regresiones.
+- Esta cifra mide aceptación estructural local, no equivalencia semántica, ni porcentaje de programas SAS traducibles. Equivalencias completas verificadas en Qlik: 0/11; cobertura semántica de programas sin medir. No se accedió al tenant, no se modificó Talend ni se hizo push.
+- Verificación: `uv run python tools/ci.py` completado — Ruff OK; suite 7.260 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `openspec validate mapear-substr-sin-longitud-dataflow --strict` válido. Commit local del hito en la rama aislada, sin push.

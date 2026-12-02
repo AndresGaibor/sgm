@@ -213,7 +213,8 @@ def _derive_nodes(
             ]
         elif isinstance(expression, str) and re.match(r"(?i)SUBSTR\s*\(", expression.strip()):
             notes = [
-                "SUBSTR se limita a campos, posición y longitud enteros positivos; charset, "
+                "SUBSTR se limita a campo simple y posición entera positiva; longitud opcional "
+                "o entera positiva explícita. SAS limita esta forma a SBCS. Charset, "
                 "tipo de entrada, trailing blanks y valores missing/NULL requieren validación "
                 "con el conector y Calculate fields reales.",
             ]

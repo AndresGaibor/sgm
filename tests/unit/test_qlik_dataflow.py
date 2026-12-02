@@ -1267,7 +1267,6 @@ def test_substr_with_explicit_positive_position_and_length_maps_to_mid():
 
 def test_substr_without_proven_character_semantics_stays_pending():
     for expression in (
-        "SUBSTR(CODIGO, 4)",
         "SUBSTR(CODIGO, 0, 2)",
         "SUBSTR(CODIGO, -1, 2)",
         "SUBSTR(CODIGO, 2, 0)",
@@ -1282,6 +1281,19 @@ def test_substr_without_proven_character_semantics_stays_pending():
         derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
 
         assert derived.kind == "Pending:derive"
+
+
+def test_substr_with_positive_position_and_omitted_length_maps_to_mid():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=SUBSTR(CODIGO, 4); run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.params["fields"] == [{"name": "result", "expression": "Mid([CODIGO], 4)"}]
+    assert derived.status == "parcial"
+    assert "SBCS" in " ".join(derived.notes)
 
 
 def test_substrn_with_positive_simple_arguments_maps_to_mid():

@@ -151,13 +151,18 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
             return f"Sign([{field}]) * Round({args})", {field.casefold()}
 
     substr = re.fullmatch(
-        r"(?i)SUBSTRN?\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
-        r"(?P<position>[1-9]\d*)\s*,\s*(?P<length>[1-9]\d*)\s*\)",
+        r"(?i)(?P<function>SUBSTRN?)\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+        r"(?P<position>[1-9]\d*)(?:\s*,\s*(?P<length>[1-9]\d*))?\s*\)",
         expression,
     )
     if substr is not None:
-        field, position, length = substr.group("field", "position", "length")
-        return f"Mid([{field}], {position}, {length})", {field.casefold()}
+        function, field, position, length = substr.group(
+            "function", "field", "position", "length"
+        )
+        if length is not None:
+            return f"Mid([{field}], {position}, {length})", {field.casefold()}
+        if function.upper() == "SUBSTR":
+            return f"Mid([{field}], {position})", {field.casefold()}
 
     numeric_input = re.fullmatch(
         r"(?i)INPUT\s*\(\s*(?:LEFT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
