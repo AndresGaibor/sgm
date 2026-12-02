@@ -195,6 +195,30 @@ def test_local_dfw_writer_persists_the_serialized_contract(tmp_path):
 
 
 @pytest.mark.parametrize(
+    "expression",
+    [
+        "ifn(cond, yes, no)",
+        "ifn(cond, yes, no, missing)",
+        "ifc(cond, yes, no)",
+        "ifc(cond, yes, no, missing)",
+    ],
+)
+def test_ifn_ifc_expressions_are_serialized_in_local_dfw(expression):
+    graph = _translated(
+        f"data work.out; set work.in; result={expression}; run;"
+    )
+
+    document = serialize_local_dfw(graph)
+
+    processor = document["dataflow"]["graph"]["nodes"][1]
+    config = processor["component"]["properties"]["configuration"]
+    assert processor["component"]["type"] == "calculate-fields"
+    assert config["calculateFields"][0]["expressionStatement"].startswith(
+        "If(IsNull([cond]),"
+    )
+
+
+@pytest.mark.parametrize(
     ("kind", "params", "processor_type", "config_key", "input_count"),
     [
         ("Filter", {"expression": "amount > 2"}, "filter", "filters", 1),

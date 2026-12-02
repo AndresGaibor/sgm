@@ -178,6 +178,69 @@ def test_trimn_compound_argument_remains_pending():
     assert derived.kind == "Pending:derive"
 
 
+def test_ifn_three_simple_arguments_maps_missing_to_false_branch():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=ifn(cond, yes, no); run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [
+        {
+            "name": "result",
+            "expression": "If(IsNull([cond]), [no], If([cond], [yes], [no]))",
+        }
+    ]
+
+
+def test_ifn_four_simple_arguments_maps_explicit_missing_branch():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=ifn(cond, yes, no, missing); run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.params["fields"] == [
+        {
+            "name": "result",
+            "expression": "If(IsNull([cond]), [missing], If([cond], [yes], [no]))",
+        }
+    ]
+
+
+def test_ifc_three_and_four_simple_arguments_map_with_missing_semantics():
+    for arguments, missing in [
+        ("cond, yes, no", "[no]"),
+        ("cond, yes, no, missing", "[missing]"),
+    ]:
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result=ifc({arguments}); run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [
+            {
+                "name": "result",
+                "expression": f"If(IsNull([cond]), {missing}, If([cond], [yes], [no]))",
+            }
+        ]
+
+
+def test_ifn_and_ifc_compound_arguments_remain_pending():
+    for expression in ("ifn(cond + offset, yes, no)", "ifc(cond, upcase(yes), no)"):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        assert map_graph(compiled["p.sas"].plan.graph).nodes[1].kind == "Pending:derive"
+
+
 def test_sql_projection_with_multiple_inputs_is_not_reclassified_as_field_selection():
     graph = Graph()
     graph.add_operator(Operator("left", "read", {"dataset": "WORK.left"}))

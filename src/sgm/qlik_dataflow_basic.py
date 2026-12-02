@@ -30,6 +30,13 @@ _MAPPED_KINDS = {
     "write": "Target",
     "write_file": "Target",
 }
+_IFN_IFC = re.compile(
+    r"(?i)(?P<function>IFN|IFC)\s*\(\s*"
+    r"(?P<condition>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+    r"(?P<true>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+    r"(?P<false>[A-Za-z_][A-Za-z0-9_]*)"
+    r"(?:\s*,\s*(?P<missing>[A-Za-z_][A-Za-z0-9_]*))?\s*\)"
+)
 
 def _node(node_id: str, kind: str, params: dict, evidence: list[Evidence]) -> DataFlowNode:
     component = _MAPPED_KINDS.get(kind)
@@ -86,7 +93,23 @@ def _derive_nodes(
         target = assignment.get("target")
         expression = assignment.get("expression")
         conditional = assignment.get("conditional")
-        if isinstance(expression, str) and "conditional" in assignment:
+        ifn_ifc = (
+            _IFN_IFC.fullmatch(expression.strip())
+            if isinstance(expression, str) and conditional is None
+            else None
+        )
+        if ifn_ifc is not None:
+            function, condition, when_true, when_false, when_missing = ifn_ifc.group(
+                "function", "condition", "true", "false", "missing"
+            )
+            missing = when_missing or when_false
+            translated = (
+                f"If(IsNull([{condition}]), [{missing}], "
+                f"If([{condition}], [{when_true}], [{when_false}]))",
+                {condition.casefold(), when_true.casefold(), when_false.casefold()}
+                | ({when_missing.casefold()} if when_missing else set()),
+            )
+        elif isinstance(expression, str) and "conditional" in assignment:
             translated = conditional_qlik_expression(expression, conditional)
         else:
             translated = _qlik_expression(expression) if isinstance(expression, str) else None
@@ -174,6 +197,14 @@ def _derive_nodes(
                 "RTrim quita blancos finales; la representación final como vacío o NULL, el largo "
                 "fijo del destino y el conector requieren validación real."
             )
+        elif ifn_ifc is not None:
+            notes = [
+                f"{ifn_ifc.group('function').upper()} se limita a tres o cuatro campos simples; "
+                "IsNull conserva la rama missing SAS si el conector entrega esos valores "
+                "como NULL.",
+                "La carga de missing numérico SAS, compatibilidad de tipos y, para IFC, longitud "
+                "del texto resultante requieren validación en DataFlow real.",
+            ]
         elif isinstance(conditional, dict) and any(
             re.search(r"(?i)\b(?:not\s+)?in\s*\(", str(branch.get("condition", "")))
             for branch in (

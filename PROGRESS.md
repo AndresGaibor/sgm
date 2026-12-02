@@ -9548,3 +9548,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Riesgos pendientes: representación de missing/NULL y vacío según el conector y relleno de longitudes fijas SAS. No se usó tenant ni se modificó Talend; no se hace push.
 - Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.277 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo general y tablero OK. OpenSpec estricto y `git diff --check` OK. La verificación individual de `TRIMN` se omite por K06.
 - Staging revisado y commit local `hito 363: mapear trimn simple a dataflow` en la rama aislada; no se hace push.
+
+## Hito 364 (2026-12-02). Mapear IFN e IFC acotados
+
+- Se traducen `IFN`/`IFC` con tres o cuatro argumentos identificadores simples a `If(IsNull(cond), rama_missing, If(cond, rama_verdadera, rama_falsa))`. Con tres argumentos, la rama missing usa la rama falsa que especifica SAS. Literales, llamadas anidadas, expresiones compuestas y asignaciones condicionales quedan pendientes.
+- Evidencia: SAS LEFUNCTIONSREF pp. 1065–1068 define el tratamiento de condición verdadera, falsa o missing para ambas funciones. Qlik documenta `if` e `IsNull` y permite ambas funciones en `Calculate fields`.
+- TDD: cuatro pruebas de traducción y cuatro serializaciones locales se agregaron después de confirmar que `IFN`/`IFC` aún eran `Pending:derive`; todas pasan. Los casos compuestos continúan pendientes.
+- Medición estructural reproducida en los mismos 388 programas: `.dfw` serializables 122→126 (31,44%→32,47%), +4 casos y +1,03 puntos; L4, 95→99/132 (71,97%→75,00%). Los nuevos casos son `l4_167`–`l4_170`. Los cuatro oráculos están omitidos por K06, así que no prueba equivalencia semántica ni ejecución Qlik.
+- Riesgos: la importación del missing numérico SAS como NULL Qlik, compatibilidad de tipos y longitud de texto `IFC` no se han validado con tenant. No se usó tenant, no se modificó Talend, `main` ni la rama Talend; no se hace push.
+- Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.285 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `openspec validate mapear-ifn-ifc-dataflow --strict` y `git diff --check` OK. El informe individual de los cuatro casos L4 indica `OMITIDO` por K06.
+- Staging revisado y commit local en la rama aislada: cierre en curso; no se hace push.
