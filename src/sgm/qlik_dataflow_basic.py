@@ -197,6 +197,18 @@ def _derive_nodes(
                 "RTrim quita blancos finales; la representación final como vacío o NULL, el largo "
                 "fijo del destino y el conector requieren validación real."
             )
+        elif isinstance(expression, str) and re.match(r"(?i)INT\s*\(", expression.strip()):
+            notes[2] = (
+                "INT se limita a un campo numérico simple; la expresión conserva truncamiento "
+                "hacia cero y fuzz de 1E-12. Tipo, precisión, missing/NULL y ejecución requieren "
+                "validación en Qlik DataFlow real."
+            )
+        elif isinstance(expression, str) and re.match(r"(?i)TRANSLATE\s*\(", expression.strip()):
+            notes[2] = (
+                "TRANSLATE se limita a campo simple y listas ASCII alfabéticas iguales, sin "
+                "solapamiento ni duplicados en `from`. SAS restringe la función a SBCS; charset, "
+                "tipo y missing/NULL requieren validación en Qlik real."
+            )
         elif ifn_ifc is not None:
             notes = [
                 f"{ifn_ifc.group('function').upper()} se limita a tres o cuatro campos simples; "

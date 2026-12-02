@@ -6,6 +6,8 @@ import re
 from decimal import Decimal
 
 from sgm.qlik_dataflow_dates import qlik_date_expression
+from sgm.qlik_dataflow_expression_numeric import int_expression
+from sgm.qlik_dataflow_expression_text import replacement_expression
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _INTEGER = re.compile(r"^\d+$")
@@ -72,6 +74,10 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     if numeric_function is not None:
         name, field = numeric_function.groups()
         return f"{_NUMERIC_FUNCTIONS[name.upper()]}([{field}])", {field.casefold()}
+
+    int_result = int_expression(expression)
+    if int_result is not None:
+        return int_result
 
     date_expression = qlik_date_expression(expression)
     if date_expression is not None:
@@ -250,20 +256,9 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
             if not modifier or modifier.upper() == "K":
                 return f"{function}([{field}], '{characters}')", {field.casefold()}
 
-    tranwrd = re.fullmatch(
-        r"(?i)TRANWRD\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
-        r"(?P<target_quote>['\"])(?P<target>[^'\"]+)(?P=target_quote)\s*,\s*"
-        r"(?P<replacement_quote>['\"])(?P<replacement>[^'\"]+)"
-        r"(?P=replacement_quote)\s*\)",
-        expression,
-    )
-    if tranwrd is not None:
-        field, target, replacement = tranwrd.group("field", "target", "replacement")
-        if all(value.isascii() and value.isprintable() for value in (target, replacement)):
-            return (
-                f"Replace([{field}], '{target}', '{replacement}')",
-                {field.casefold()},
-            )
+    replacement = replacement_expression(expression)
+    if replacement is not None:
+        return replacement
 
     function = re.fullmatch(
         r"(?i)(UPCASE|LOWCASE|PROPCASE|STRIP|TRIM|COMPRESS)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",

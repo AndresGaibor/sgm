@@ -219,6 +219,33 @@ def test_ifn_ifc_expressions_are_serialized_in_local_dfw(expression):
 
 
 @pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        (
+            "int(value)",
+            "If(Fabs([value] - Round([value])) <= 0.000000000001, "
+            "Round([value]), If([value] >= 0, Floor([value]), Ceil([value])))",
+        ),
+        (
+            "translate(text, 'xy', 'ab')",
+            "Replace(Replace([text], 'b', 'y'), 'a', 'x')",
+        ),
+    ],
+)
+def test_int_translate_expressions_are_serialized_in_local_dfw(expression, expected):
+    graph = _translated(
+        f"data work.out; set work.in; result={expression}; run;"
+    )
+
+    document = serialize_local_dfw(graph)
+
+    processor = document["dataflow"]["graph"]["nodes"][1]
+    config = processor["component"]["properties"]["configuration"]
+    assert processor["component"]["type"] == "calculate-fields"
+    assert config["calculateFields"][0]["expressionStatement"] == expected
+
+
+@pytest.mark.parametrize(
     ("kind", "params", "processor_type", "config_key", "input_count"),
     [
         ("Filter", {"expression": "amount > 2"}, "filter", "filters", 1),

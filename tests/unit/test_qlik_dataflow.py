@@ -241,6 +241,64 @@ def test_ifn_and_ifc_compound_arguments_remain_pending():
         assert map_graph(compiled["p.sas"].plan.graph).nodes[1].kind == "Pending:derive"
 
 
+def test_int_simple_field_maps_toward_zero_and_keeps_sas_fuzz_tolerance():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=int(value); run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [
+        {
+            "name": "result",
+            "expression": (
+                "If(Fabs([value] - Round([value])) <= 0.000000000001, "
+                "Round([value]), If([value] >= 0, Floor([value]), Ceil([value])))"
+            ),
+        }
+    ]
+
+
+def test_int_compound_argument_remains_pending():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=int(value + offset); run;"}
+    )
+
+    assert map_graph(compiled["p.sas"].plan.graph).nodes[1].kind == "Pending:derive"
+
+
+def test_translate_simple_disjoint_ascii_lists_maps_to_ordered_replaces():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=translate(text, 'xy', 'ab'); run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [
+        {
+            "name": "result",
+            "expression": "Replace(Replace([text], 'b', 'y'), 'a', 'x')",
+        }
+    ]
+
+
+def test_translate_overlapping_unequal_or_compound_arguments_remain_pending():
+    for expression in (
+        "translate(text, 'ab', 'ba')",
+        "translate(text, 'a', 'bc')",
+        "translate(upcase(text), 'xy', 'ab')",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        assert map_graph(compiled["p.sas"].plan.graph).nodes[1].kind == "Pending:derive"
+
+
 def test_sql_projection_with_multiple_inputs_is_not_reclassified_as_field_selection():
     graph = Graph()
     graph.add_operator(Operator("left", "read", {"dataset": "WORK.left"}))
@@ -892,7 +950,7 @@ def test_derive_maps_unary_numeric_functions_with_simple_fields():
 
 
 def test_derive_keeps_non_unary_numeric_forms_outside_the_subset():
-    for expression in ("sqrt(value + 1)", "abs(sqrt(value))", "int(value)"):
+    for expression in ("sqrt(value + 1)", "abs(sqrt(value))"):
         compiled, _ = compile_project(
             {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
         )

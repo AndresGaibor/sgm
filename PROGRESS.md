@@ -9558,3 +9558,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Riesgos: la importación del missing numérico SAS como NULL Qlik, compatibilidad de tipos y longitud de texto `IFC` no se han validado con tenant. No se usó tenant, no se modificó Talend, `main` ni la rama Talend; no se hace push.
 - Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.285 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `openspec validate mapear-ifn-ifc-dataflow --strict` y `git diff --check` OK. El informe individual de los cuatro casos L4 indica `OMITIDO` por K06.
 - Staging revisado y commit local en la rama aislada: cierre en curso; no se hace push.
+
+## Hito 365 (2026-12-02). Mapear INT y TRANSLATE acotados
+
+- `INT(campo_simple)` se traduce con `Round` dentro de `1E-12` y `Floor`/`Ceil` según el signo fuera de esa tolerancia. `TRANSLATE(campo, to, from)` se traduce solo para listas ASCII alfabéticas de igual longitud, `from` sin duplicados y listas no solapadas, mediante `Replace` por carácter. Formas compuestas o fuera del subconjunto quedan pendientes.
+- Evidencia: SAS LEFUNCTIONSREF p. 1087 define truncamiento hacia cero y fuzz de `INT`; p. 1613 define traducción carácter por carácter y restricción SBCS de `TRANSLATE`. Qlik permite `If`, `Fabs`, `Round`, `Floor`, `Ceil` y `Replace` en `Calculate fields`.
+- TDD: las pruebas se vieron fallar con `Pending:derive` antes del código. Luego pasan pruebas para `INT`, `TRANSLATE`, rechazos de argumentos compuestos/solapados y serialización local; las pruebas anteriores de `TRANWRD` siguen verdes tras extraer reglas de sustitución.
+- Medición estructural reproducida en los mismos 388 casos: `.dfw` serializables 126→128 (32,47%→32,99%), +2 casos y +0,52 puntos; L4, 99→101/132 (75,00%→76,52%). Casos nuevos: `l4_141_vec_translate_sxy_sab` y `l4_150_vec_int_sin_literales`. Ambos oráculos individuales se omiten por K06; no se acredita equivalencia semántica.
+- Riesgos: missing/NULL, tipo numérico, precisión real alrededor de `1E-12`, charset de `TRANSLATE` y ejecución de Qlik requieren validación real. No se usó tenant ni se modificó Talend, `main` ni la rama Talend; no se hace push.
+- Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.291 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. OpenSpec estricto y `git diff --check` OK.
+- Staging revisado para el commit local `hito 365: mapear int y translate acotados` en la rama aislada; no se hace push.
