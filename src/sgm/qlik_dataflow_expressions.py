@@ -34,6 +34,12 @@ _REPEAT_FUNCTION = re.compile(
 _INDEX_FUNCTION = re.compile(
     r"(?i)INDEX\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(['\"])([^'\"]+)\2\s*\)"
 )
+_FIND_FUNCTION = re.compile(
+    r"(?i)FIND\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+    r"(?P<quote>['\"])(?P<substring>[^'\"]+)(?P=quote)"
+    r"(?:\s*,\s*(?:(?P<modifier_quote>['\"])(?P<modifier>I)"
+    r"(?P=modifier_quote)|(?P<start>[1-9]\d*)|,\s*(?P<empty_start>[1-9]\d*)))?\s*\)"
+)
 
 
 def _qlik_text_literal(expression: str) -> str | None:
@@ -115,6 +121,26 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
         field, _, excerpt = index.groups()
         if excerpt.isascii() and excerpt.isprintable():
             return f"Index([{field}], '{excerpt}')", {field.casefold()}
+
+    find = _FIND_FUNCTION.fullmatch(expression)
+    if find is not None:
+        field, substring, modifier, start, empty_start = find.group(
+            "field", "substring", "modifier", "start", "empty_start"
+        )
+        if substring.isascii() and substring.isprintable() and substring == substring.strip():
+            haystack, needle = f"[{field}]", substring
+            if modifier is not None:
+                haystack, needle = f"Upper({haystack})", substring.upper()
+            needle = f"'{needle}'"
+            if start is None:
+                start = empty_start
+            if start is not None:
+                result = f"Index(Mid({haystack}, {start}), {needle})"
+                return (
+                    f"If({result} = 0, 0, {result} + {int(start) - 1})",
+                    {field.casefold()},
+                )
+            return f"Index({haystack}, {needle})", {field.casefold()}
 
     count = re.fullmatch(
         r"(?i)COUNT\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"

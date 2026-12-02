@@ -516,6 +516,46 @@ def test_derive_keeps_index_outside_simple_ascii_literal_subset_pending():
         assert derived.evidence
 
 
+def test_derive_maps_find_ascii_literal_with_case_modifier_or_positive_start():
+    for expression, expected in (
+        ("FIND(text, 'b', 'i')", "Index(Upper([text]), 'B')"),
+        (
+            "FIND(text, 'c', , 4)",
+            "If(Index(Mid([text], 4), 'c') = 0, 0, "
+            "Index(Mid([text], 4), 'c') + 3)",
+        ),
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.params["source_assignment"]["expression"] == expression
+
+
+def test_derive_keeps_find_forms_outside_positive_ascii_subset_pending():
+    for expression in (
+        "FIND(text, '')",
+        "FIND(text, 'é')",
+        "FIND(text, 'x', 't')",
+        "FIND(text, 'x', -2)",
+        "FIND(text, 'x', start_position)",
+        "FIND(text || suffix, 'x')",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.evidence
+
+
 def test_derive_maps_repeat_with_simple_field_and_nonnegative_integer_literal():
     for count, copies in ((0, 1), (2, 3)):
         expression = f"repeat(text, {count})"

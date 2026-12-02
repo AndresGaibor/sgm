@@ -161,6 +161,12 @@ def _derive_nodes(
             ]
             if re.search(r"(?i),\s*['\"]I['\"]\s*\)$", expression.strip()):
                 notes[0] += " El modificador I se emite usando Upper para ambos argumentos."
+        elif isinstance(expression, str) and re.match(r"(?i)FIND\s*\(", expression.strip()):
+            notes = [
+                "FIND se limita a campo simple, literal ASCII no vacío y modificador I o "
+                "posición inicial entera positiva. SAS asigna nivel I18N 0 (SBCS); charset, "
+                "tipo del campo y missing/NULL requieren validación real.",
+            ]
         elif isinstance(expression, str) and re.match(r"(?i)COALESCEC\s*\(", expression.strip()):
             notes = [
                 "COALESCEC se limita a dos o tres campos simples o un campo con literal ASCII "
