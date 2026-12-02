@@ -315,6 +315,62 @@ def test_derive_keeps_conditional_integer_assignment_with_compound_condition_pen
     assert derived.kind == "Pending:derive"
 
 
+def test_derive_maps_character_in_list_with_case_sensitive_match():
+    source = (
+        "data work.out; set work.in; "
+        "if tipo_doc in ('PA', 'CE') then result='EXT'; else result='NAL'; run;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [
+        {
+            "name": "result",
+            "expression": "If(If(IsNull([tipo_doc]), 0, "
+            "Match(RTrim([tipo_doc]), 'PA', 'CE') > 0), 'EXT', 'NAL')",
+        }
+    ]
+    assert "IN" in derived.params["source_assignment"]["conditional"]["condition"].upper()
+    assert "missing" in " ".join(derived.notes).lower()
+    serialize_local_dfw(map_graph(compiled["p.sas"].plan.graph))
+
+
+def test_derive_maps_not_in_list_with_null_as_missing_and_rejects_other_forms():
+    source = (
+        "data work.out; set work.in; "
+        "if tipo_cta not in ('01', '02', '03') then result='INVALIDO'; "
+        "else result='VALIDO'; run;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.params["fields"] == [
+        {
+            "name": "result",
+            "expression": "If(If(IsNull([tipo_cta]), 1, "
+            "Match(RTrim([tipo_cta]), '01', '02', '03') = 0), 'INVALIDO', 'VALIDO')",
+        }
+    ]
+
+    for condition in (
+        "tipo_doc in ('PA', 'CE', 'OTRO', 'MAS', 'SEIS', 'SIETE')",
+        "tipo_doc in (1, 2)",
+        "tipo_doc not in ('')",
+    ):
+        unsupported, _ = compile_project(
+            {
+                "p.sas": f"data work.out; set work.in; if {condition} then result=1; "
+                "else result=0; run;"
+            }
+        )
+        node = map_graph(unsupported["p.sas"].plan.graph).nodes[1]
+        assert node.kind == "Pending:derive"
+
+
 def test_derive_maps_safe_text_literal_and_rejects_unsafe_literals():
     for literal in ("'SI'", '"NO"', "'TIPO DOC INVALIDO'"):
         compiled, _ = compile_project(
@@ -483,6 +539,32 @@ def test_propcase_simple_field_maps_to_capitalize_and_serializes():
     assert derived.evidence
     assert "delimitadores" in " ".join(derived.notes).lower()
     serialize_local_dfw(graph)
+
+
+def test_derive_maps_length_and_lengthn_with_sas_blank_semantics():
+    for sas_function, expected in (
+        (
+            "LENGTH",
+            "If(IsNull([text]) or Len(RTrim([text])) = 0, 1, Len(RTrim([text])))",
+        ),
+        ("LENGTHN", "If(IsNull([text]), 0, Len(RTrim([text])))"),
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={sas_function}(text); run;"}
+        )
+        graph = map_graph(compiled["p.sas"].plan.graph)
+        derived = graph.nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert "blancos" in " ".join(derived.notes).lower()
+        serialize_local_dfw(graph)
+
+    unsupported, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=LENGTHC(text); run;"}
+    )
+    assert map_graph(unsupported["p.sas"].plan.graph).nodes[1].kind == "Pending:derive"
 
 
 def test_derive_maps_trim_without_removing_leading_spaces():

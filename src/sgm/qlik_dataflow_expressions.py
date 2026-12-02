@@ -77,6 +77,17 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     if date_expression is not None:
         return date_expression
 
+    length = re.fullmatch(r"(?i)(LENGTHN?)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)", expression)
+    if length is not None:
+        name, field = length.groups()
+        trimmed_length = f"Len(RTrim([{field}]))"
+        if name.upper() == "LENGTH":
+            return (
+                f"If(IsNull([{field}]) or {trimmed_length} = 0, 1, {trimmed_length})",
+                {field.casefold()},
+            )
+        return f"If(IsNull([{field}]), 0, {trimmed_length})", {field.casefold()}
+
     coalescec_fallback = re.fullmatch(
         r"(?i)COALESCEC\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
         r"(['\"])([^'\"]+)\2\s*\)",

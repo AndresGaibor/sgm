@@ -14,12 +14,29 @@ from sgm.qlik_dataflow_expressions import (
 _COMPARISON = re.compile(
     r"([A-Za-z_][A-Za-z0-9_]*)\s*(>=|<=|>|<|=)\s*([+-]?\d+)"
 )
+_CHARACTER_IN = re.compile(
+    r"(?i)([A-Za-z_][A-Za-z0-9_]*)\s+(not\s+)?in\s*\(\s*"
+    r"(['\"][^,'\"]+['\"](?:\s*,\s*['\"][^,'\"]+['\"]){0,4})\s*\)"
+)
 
 
 def _condition(value: Any) -> tuple[str, set[str]] | None:
     if not isinstance(value, str):
         return None
     expression = value.strip()
+    membership = _CHARACTER_IN.fullmatch(expression)
+    if membership is not None:
+        field, negated, values = membership.groups()
+        literals = [_qlik_text_literal(item.strip()) for item in values.split(",")]
+        if any(item is None for item in literals):
+            return None
+        match = f"Match(RTrim([{field}]), {', '.join(literals)})"
+        if negated:
+            rendered = f"If(IsNull([{field}]), 1, {match} = 0)"
+        else:
+            rendered = f"If(IsNull([{field}]), 0, {match} > 0)"
+        return rendered, {field.casefold()}
+
     parts = re.split(r"(?i)\s+or\s+", expression)
     comparisons = []
     field_name = None

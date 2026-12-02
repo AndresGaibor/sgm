@@ -130,10 +130,30 @@ def _derive_nodes(
                 "La conversión INPUT se limita a informat numérico w. con d=0; la notación "
                 "científica y los valores missing/invalidos deben validarse en Qlik."
             )
+        elif isinstance(expression, str) and re.match(r"(?i)LENGTHN?\s*\(", expression.strip()):
+            notes[2] = (
+                "LENGTH/LENGTHN requieren entrada de texto: SAS mide bytes y omite blancos "
+                "finales; IsNull y RTrim ajustan blanco/missing, pero tipos, charset y NULL "
+                "deben validarse en Qlik."
+            )
         elif isinstance(expression, str) and re.match(r"(?i)PROPCASE\s*\(", expression.strip()):
             notes[2] = (
                 "PROPCASE se limita a un campo simple y delimitadores por defecto. "
                 "La semántica de delimitadores, locale, charset y missing debe validarse en Qlik."
+            )
+        elif isinstance(conditional, dict) and any(
+            re.search(r"(?i)\b(?:not\s+)?in\s*\(", str(branch.get("condition", "")))
+            for branch in (
+                conditional.get("branches", [])
+                if isinstance(conditional.get("branches", []), list)
+                else [conditional]
+            )
+            if isinstance(branch, dict)
+        ):
+            notes[2] = (
+                "IN/NOT IN se limita a un campo y hasta cinco literales ASCII; Match sensible "
+                "a mayúsculas y RTrim reflejan comparación SAS de texto. Representación de "
+                "missing/NULL y ejecución en DataFlow requieren validación real."
             )
         elif isinstance(expression, str) and date_expression_kind(expression.strip()) == "intck":
             notes = [
