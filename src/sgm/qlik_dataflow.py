@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from copy import deepcopy
 from functools import lru_cache
 
@@ -11,6 +12,21 @@ from sgm.qlik_dataflow_basic import _SIMPLE_FIELD, _derive_nodes, _node
 from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik_dataflow_processors import distinct_node, join_node, sort_node, union_node
 from sgm.qlik_dataflow_select import node_with_schema, output_fields, remove_fields_node
+
+
+def _projection_field(expression: object, input_dataset: object) -> str | None:
+    if not isinstance(expression, str):
+        return None
+    if _SIMPLE_FIELD.fullmatch(expression):
+        return expression
+    match = re.fullmatch(r"([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)", expression)
+    if (
+        match is not None
+        and isinstance(input_dataset, str)
+        and input_dataset.rsplit(".", 1)[-1].casefold() == match.group(1).casefold()
+    ):
+        return match.group(2)
+    return None
 
 
 def _input_order(graph: Graph, operator_id: str) -> list[str]:
@@ -62,6 +78,7 @@ def _nodes_for(
     input_schema: list[Column] | None = None,
     positional_fields: list[str] | None = None,
     input_kind: str | None = None,
+    input_dataset: str | None = None,
 ) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if operator.kind != "map":
@@ -119,12 +136,13 @@ def _nodes_for(
                     and item.get("origin") == "columna"
                     and isinstance(item.get("target"), str)
                     and _SIMPLE_FIELD.fullmatch(item["target"])
-                    and isinstance(item.get("expression"), str)
-                    and _SIMPLE_FIELD.fullmatch(item["expression"])
+                    and _projection_field(item.get("expression"), input_dataset) is not None
                     for item in assignments
                 )
             ):
-                names = [item["expression"] for item in assignments]
+                names = [
+                    _projection_field(item["expression"], input_dataset) for item in assignments
+                ]
                 outputs = [item["target"] for item in assignments]
                 if (
                     len({name.casefold() for name in names}) == len(names)
@@ -148,8 +166,8 @@ def _nodes_for(
                             },
                             status="parcial",
                             notes=[
-                                "La proyección SQL enumera campos simples; falta validar su "
-                                "existencia y configuración en Qlik DataFlow."
+                                "La proyección SQL resuelve campos simples de una entrada; falta "
+                                "validar el esquema y su configuración en Qlik DataFlow."
                             ],
                             evidence=list(operator.evidence),
                         )
@@ -294,6 +312,9 @@ def map_graph(graph: Graph) -> DataFlowGraph:
             input_schema,
             _projected_fields(graph, input_order),
             graph.operator(predecessors[0]).kind if len(predecessors) == 1 else None,
+            graph.operator(predecessors[0]).params.get("dataset")
+            if len(predecessors) == 1
+            else None,
         )
     nodes = [node for group in by_operator.values() for node in group]
     edges = []

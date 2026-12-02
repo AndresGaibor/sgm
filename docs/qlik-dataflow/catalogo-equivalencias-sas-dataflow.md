@@ -181,6 +181,8 @@ El `sort` del adaptador se traduce si demuestra una sola entrada y claves identi
 
 Los parámetros anteriores reflejan constructores de la IR, no un contrato de API de Qlik. Las páginas citadas y la descripción de `OPERATOR_KINDS` están en `src/sgm/ir/operadores.py` y `src/sgm/ir/models.py`; la fusión de pasos en `map` ocurre en `src/sgm/passes/p06_flow_fusion.py`.
 
+Hito 361 amplía `Select fields` a referencias simples `dataset.campo` cuando el calificador coincide, sin distinguir mayúsculas, con el nombre final del dataset de la única entrada `read`. La proyección conserva orden y alias; un calificador no demostrado permanece pendiente. SAS SQLPROC pp. 40 y 99 documenta seleccionar columnas y cualificarlas; Qlik documenta el procesador [`Select fields`](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-select-columns.htm). En los mismos 388 casos, la serialización queda en 120/388 (30,93%) y L4 en 93/132 (70,45%): no se desbloquea un caso completo adicional. Sí se mapean cuatro proyecciones con 31 columnas en total, en `l2_15_validacion_en_cascada`, `03_sabana_nal_ext`, `v03_pais_dane` y `v08_nequi_cadena`. El estado es parcial: la IR demuestra la identidad del dataset, no la existencia del campo, su esquema en Qlik ni su ejecución; alias SQL declarados, varias entradas y formas calculadas siguen fuera del subconjunto.
+
 ## Siguiente trabajo técnico
 
 1. Validar en una fuente DataFlow conocida que los missing SAS de entrada se representen como NULL Qlik y comprobar tipos/precisión antes de ampliar operadores o declarar soportado el subconjunto aritmético.

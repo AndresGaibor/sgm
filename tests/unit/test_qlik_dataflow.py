@@ -67,6 +67,54 @@ def test_sql_simple_projection_maps_ordered_fields_and_aliases():
     assert projection.evidence
 
 
+def test_sql_single_source_qualified_projection_maps_when_qualifier_matches_dataset():
+    graph = Graph()
+    graph.add_operator(Operator("source", "read", {"dataset": "WORK.input"}))
+    graph.add_operator(
+        Operator(
+            "projection",
+            "derive",
+            {
+                "assignments": [
+                    {"target": "renamed", "expression": "INPUT.amount", "origin": "columna"}
+                ]
+            },
+            origin="proc_sql_work",
+        )
+    )
+    graph.add_edge(Edge("source", "projection", "WORK.input"))
+
+    projection = next(node for node in map_graph(graph).nodes if node.id == "projection")
+
+    assert projection.kind == "Select fields"
+    assert projection.status == "parcial"
+    assert projection.params["names"] == ["amount"]
+    assert projection.params["pairs"] == [["amount", "renamed"]]
+    assert projection.evidence == []
+
+
+def test_sql_single_source_qualified_projection_rejects_unresolved_qualifier():
+    graph = Graph()
+    graph.add_operator(Operator("source", "read", {"dataset": "WORK.input"}))
+    graph.add_operator(
+        Operator(
+            "projection",
+            "derive",
+            {
+                "assignments": [
+                    {"target": "amount", "expression": "alias.amount", "origin": "columna"}
+                ]
+            },
+            origin="proc_sql_work",
+        )
+    )
+    graph.add_edge(Edge("source", "projection", "WORK.input"))
+
+    projection = next(node for node in map_graph(graph).nodes if node.id == "projection")
+
+    assert projection.kind == "Pending:derive"
+
+
 def test_sql_projection_keeps_existing_calculation_and_data_step_mappings():
     sql, _ = compile_project(
         {"p.sas": "proc sql; create table work.out as select amount + 1 as total from work.in; quit;"}

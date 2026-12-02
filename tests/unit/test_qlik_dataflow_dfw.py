@@ -52,6 +52,19 @@ def test_local_dfw_serializes_sql_projection_and_alias_as_field_selector():
     ]
 
 
+def test_local_dfw_serializes_qualified_sql_field_as_field_selector():
+    graph = _translated(
+        "proc sql; create table work.out as select input.amount as renamed from work.input; quit;"
+    )
+
+    document = serialize_local_dfw(graph)
+
+    processor = document["dataflow"]["graph"]["nodes"][1]
+    assert processor["component"]["type"] == "field-selector"
+    selectors = processor["component"]["properties"]["configuration"]["selectors"]
+    assert [(item["field"], item["output"]) for item in selectors] == [("amount", "renamed")]
+
+
 def test_local_dfw_serializes_unary_numeric_function_as_calculate_fields():
     graph = _translated("data work.out; set work.in; result=sqrt(value); run;")
 
