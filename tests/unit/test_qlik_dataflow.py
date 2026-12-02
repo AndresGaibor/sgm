@@ -156,6 +156,28 @@ def test_left_compound_argument_remains_pending():
     assert derived.kind == "Pending:derive"
 
 
+def test_trimn_simple_field_maps_to_rtrim_as_partial():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=trimn(text); run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [{"name": "result", "expression": "RTrim([text])"}]
+
+
+def test_trimn_compound_argument_remains_pending():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=trimn(upcase(text)); run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Pending:derive"
+
+
 def test_sql_projection_with_multiple_inputs_is_not_reclassified_as_field_selection():
     graph = Graph()
     graph.add_operator(Operator("left", "read", {"dataset": "WORK.left"}))

@@ -9538,3 +9538,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Missing/NULL, tipos, espacios preservados por el conector y ejecución en DataFlow real siguen sin validar. No se usó tenant, no se modificó Talend ni se hizo push.
 - Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.274 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. OpenSpec estricto y `git diff --check` OK. El oráculo individual de este caso devuelve `OMITIDO` por K06.
 - Staging revisado y commit local `hito 362: mapear left simple a dataflow` en la rama aislada; no se hace push.
+
+## Hito 363 (2026-12-02). Mapear TRIMN de campo simple
+
+- Se traduce únicamente `TRIMN(campo_simple)` a `RTrim([campo])` en una asignación ordinaria, con estado parcial. Argumentos compuestos/anidados y asignaciones condicionales quedan fuera del cambio.
+- Evidencia: SAS LEFUNCTIONSREF p. 1627 documenta el recorte de blancos finales y longitud cero para una expresión missing; Qlik documenta `RTrim` y su disponibilidad en `Calculate fields`.
+- TDD: antes del código, `TRIMN(text)` producía `Pending:derive`; ahora genera `Calculate fields` con `RTrim([text])`. `TRIMN(UPCASE(text))` sigue pendiente y una prueba comprueba la serialización `calculate-fields`.
+- Medición estructural en los mismos 388 casos: 121→122 `.dfw` serializables (31,19%→31,44%), +1 caso y +0,26 puntos. L4 sube de 94 a 95/132 (71,21%→71,97%); nuevo caso: `l4_136_vec_trimn_sin_literales`. El oráculo individual se omite por K06; no prueba equivalencia ni ejecución Qlik.
+- Riesgos pendientes: representación de missing/NULL y vacío según el conector y relleno de longitudes fijas SAS. No se usó tenant ni se modificó Talend; no se hace push.
+- Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.277 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo general y tablero OK. OpenSpec estricto y `git diff --check` OK. La verificación individual de `TRIMN` se omite por K06.
+- Staging revisado y commit local `hito 363: mapear trimn simple a dataflow` en la rama aislada; no se hace push.

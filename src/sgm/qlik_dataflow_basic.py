@@ -97,12 +97,20 @@ def _derive_nodes(
             if isinstance(expression, str) and conditional is None
             else None
         )
+        trimn = (
+            re.fullmatch(r"(?i)TRIMN\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)", expression.strip())
+            if isinstance(expression, str) and conditional is None
+            else None
+        )
         if left is not None:
             field = left.group(1)
             translated = (
                 f"LTrim([{field}]) & Repeat(' ', Len([{field}]) - Len(LTrim([{field}])))",
                 {field.casefold()},
             )
+        elif trimn is not None:
+            field = trimn.group(1)
+            translated = f"RTrim([{field}])", {field.casefold()}
         extra_assignment_params = set(assignment) - {
             "target",
             "expression",
@@ -159,6 +167,12 @@ def _derive_nodes(
                 "LEFT se limita a un campo simple; LTrim y Repeat reubican los blancos iniciales "
                 "y preservan el largo medido por Len. Tipo, missing/NULL, conservación de espacios "
                 "por el conector y ejecución en DataFlow deben validarse en Qlik real."
+            )
+        elif trimn is not None:
+            notes[2] = (
+                "TRIMN se limita a un campo simple y SAS devuelve largo cero para blanco/missing. "
+                "RTrim quita blancos finales; la representación final como vacío o NULL, el largo "
+                "fijo del destino y el conector requieren validación real."
             )
         elif isinstance(conditional, dict) and any(
             re.search(r"(?i)\b(?:not\s+)?in\s*\(", str(branch.get("condition", "")))
