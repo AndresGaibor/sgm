@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 
 from sgm.qlik_dataflow_dates import qlik_date_expression
 
@@ -165,11 +166,7 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     )
     if rounded is not None:
         field, unit = rounded.group("field", "unit")
-        valid_unit = (
-            unit is None
-            or (_INTEGER.fullmatch(unit) is not None and int(unit) > 0)
-            or re.fullmatch(r"0\.0*1(?:0*)?", unit) is not None
-        )
+        valid_unit = unit is None or Decimal(unit) > 0
         if valid_unit:
             args = f"Fabs([{field}])"
             if unit is not None:

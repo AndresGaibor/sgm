@@ -9490,3 +9490,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Medición estructural local en los mismos 388 casos: 114→116 `.dfw` serializables (29,38%→29,90%), +2 casos y +0,52 puntos. L4 sube de 87 a 89/132 (65,91%→67,42%). Casos nuevos: `l4_144_vec_find_sb_si` y `l4_145_vec_find_sc_omitido_4`.
 - Mide serialización estructural local, no equivalencia semántica ni porcentaje de programas SAS traducibles. Equivalencias totalmente verificadas en Qlik: 0/11; cobertura semántica de programas sin medir. Charset, tipos, missing/NULL y ejecución Qlik real siguen pendientes. No se usó tenant, no se modificó Talend ni se hizo push.
 - Verificación integral registrada para el Hito 357: Ruff, suite, cruces, oráculo, tablero y OpenSpec estrictos; se crea commit local en la rama aislada, sin push.
+
+## Hito 358 (2026-12-02). Ampliar ROUND a unidad decimal positiva
+
+- `ROUND(campo, unidad)` acepta ahora cualquier unidad literal decimal positiva en notación ordinaria, incluida `0.11111`; emite `Sign([campo]) * Round(Fabs([campo]), unidad)`. Cero decimal, negativos, notación científica, unidades dinámicas y operandos compuestos siguen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF p. 1466 define el redondeo al múltiplo más cercano; la documentación Qlik de `Round` define el múltiplo y advierte de precisión de punto flotante. La envoltura `Sign/Fabs` conserva la dirección SAS de los empates negativos. La equivalencia queda parcial por fuzzing de SAS, precisión binaria, tipos y missing/NULL no validados en DataFlow.
+- TDD: el caso `ROUND(VALOR, 0.11111)` falló antes del cambio; ahora se traduce. Se comprueban rechazos de `0`, `0.000`, negativos, notación científica, unidad dinámica y expresión fuente compuesta.
+- Medición local diferencial en los mismos 388 casos: 116→117 `.dfw` serializables (29,90%→30,15%), +1 caso y +0,26 puntos, sin regresiones. El nuevo caso es `l4_130_vec_round_0p11111`; L4 sube de 89 a 90/132 (67,42%→68,18%). Mide serialización estructural, no cobertura semántica ni porcentaje de SAS traducible.
+- Cobertura semántica verificada en tenant: 0/11; programas SAS semánticamente traducibles: no medidos. No se usó tenant, no se tocó Talend y no se hizo push.
+- Verificación integral: `uv run python tools/ci.py` — Ruff OK; 7.263 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo del corpus, tablero y OpenSpec estricto OK. `git diff --check` OK. Commit local se crea en esta rama aislada, sin push.

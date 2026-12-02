@@ -1276,6 +1276,7 @@ def test_round_common_units_map_with_sas_half_away_from_zero():
         ("ROUND(VALOR, 100)", "Sign([VALOR]) * Round(Fabs([VALOR]), 100)"),
         ("ROUND(VALOR, 0.1)", "Sign([VALOR]) * Round(Fabs([VALOR]), 0.1)"),
         ("ROUND(VALOR, 0.01)", "Sign([VALOR]) * Round(Fabs([VALOR]), 0.01)"),
+        ("ROUND(VALOR, 0.11111)", "Sign([VALOR]) * Round(Fabs([VALOR]), 0.11111)"),
     ):
         source = f"data work.out; set work.in; result={expression}; run;"
         compiled, _ = compile_project({"p.sas": source})
@@ -1291,9 +1292,10 @@ def test_round_common_units_map_with_sas_half_away_from_zero():
 def test_round_unverified_units_and_expressions_stay_pending():
     for expression in (
         "ROUND(VALOR, 0)",
+        "ROUND(VALOR, 0.000)",
         "ROUND(VALOR, -1)",
+        "ROUND(VALOR, 1e-1)",
         "ROUND(VALOR, UNIT)",
-        "ROUND(VALOR, 0.11111)",
         "ROUND(VALOR / 100, 0.01)",
     ):
         source = f"data work.out; set work.in; result={expression}; run;"
