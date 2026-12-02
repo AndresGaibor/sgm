@@ -130,6 +130,11 @@ def _derive_nodes(
                 "La conversión INPUT se limita a informat numérico w. con d=0; la notación "
                 "científica y los valores missing/invalidos deben validarse en Qlik."
             )
+        elif isinstance(expression, str) and re.match(r"(?i)PROPCASE\s*\(", expression.strip()):
+            notes[2] = (
+                "PROPCASE se limita a un campo simple y delimitadores por defecto. "
+                "La semántica de delimitadores, locale, charset y missing debe validarse en Qlik."
+            )
         elif isinstance(expression, str) and date_expression_kind(expression.strip()) == "intck":
             notes = [
                 "INTCK se limita al método discreto por omisión y a day/week/month/year; "

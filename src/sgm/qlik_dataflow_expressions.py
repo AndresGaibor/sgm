@@ -13,6 +13,7 @@ _SIGNED_INTEGER = re.compile(r"^[+-]?\d+$")
 _TEXT_FUNCTIONS = {
     "UPCASE": "Upper",
     "LOWCASE": "Lower",
+    "PROPCASE": "Capitalize",
     "STRIP": "Trim",
     "TRIM": "RTrim",
 }
@@ -254,7 +255,7 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
             )
 
     function = re.fullmatch(
-        r"(?i)(UPCASE|LOWCASE|STRIP|TRIM|COMPRESS)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
+        r"(?i)(UPCASE|LOWCASE|PROPCASE|STRIP|TRIM|COMPRESS)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
         expression,
     )
     if function is not None:

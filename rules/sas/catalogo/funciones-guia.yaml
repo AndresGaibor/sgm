@@ -11,8 +11,8 @@ entries:
   - id: propcase-function
     nombre: PROPCASE Function
     fuente: lefunctionsref.pdf, p. 1395
-    estado: no_verificada
-    nota: 'ASCII: oráculo e intérprete; Java pendiente P-JAVA-PROPCASE; otros caracteres requieren TRANTAB, ENCODING y LOCALE conocidos'
+    estado: reconocida
+    nota: 'campo simple con delimitadores SAS por defecto a Calculate fields/Capitalize; parcial mientras no se valide la semántica de límites de palabra, TRANTAB, ENCODING, LOCALE y missing/NULL; Java pendiente P-JAVA-PROPCASE'
   - id: repeat-function
     nombre: REPEAT Function
     fuente: lefunctionsref.pdf, p. 1478

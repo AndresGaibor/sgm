@@ -437,6 +437,7 @@ def test_derive_maps_single_argument_text_functions_with_simple_fields():
     for sas_function, qlik_function in [
         ("UPCASE", "Upper"),
         ("LOWCASE", "Lower"),
+        ("PROPCASE", "Capitalize"),
         ("STRIP", "Trim"),
         ("COMPRESS", "PurgeChar"),
     ]:
@@ -452,6 +453,36 @@ def test_derive_maps_single_argument_text_functions_with_simple_fields():
         )
         assert derived.params["fields"] == [{"name": "result", "expression": expression}]
         assert derived.status == "parcial"
+
+
+def test_derive_keeps_propcase_with_custom_delimiters_or_expression_pending():
+    for expression in ("PROPCASE(text, '-')", "PROPCASE(UPCASE(text))"):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+
+
+def test_propcase_simple_field_maps_to_capitalize_and_serializes():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=propcase(text); run;"}
+    )
+
+    graph = map_graph(compiled["p.sas"].plan.graph)
+    derived = graph.nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [
+        {"name": "result", "expression": "Capitalize([text])"}
+    ]
+    assert derived.params["source_assignment"]["expression"] == "propcase(text)"
+    assert derived.evidence
+    assert "delimitadores" in " ".join(derived.notes).lower()
+    serialize_local_dfw(graph)
 
 
 def test_derive_maps_trim_without_removing_leading_spaces():

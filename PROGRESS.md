@@ -9499,3 +9499,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Medición local diferencial en los mismos 388 casos: 116→117 `.dfw` serializables (29,90%→30,15%), +1 caso y +0,26 puntos, sin regresiones. El nuevo caso es `l4_130_vec_round_0p11111`; L4 sube de 89 a 90/132 (67,42%→68,18%). Mide serialización estructural, no cobertura semántica ni porcentaje de SAS traducible.
 - Cobertura semántica verificada en tenant: 0/11; programas SAS semánticamente traducibles: no medidos. No se usó tenant, no se tocó Talend y no se hizo push.
 - Verificación integral: `uv run python tools/ci.py` — Ruff OK; 7.263 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo del corpus, tablero y OpenSpec estricto OK. `git diff --check` OK. Commit local se crea en esta rama aislada, sin push.
+
+## Hito 359 (2026-12-02). Mapear PROPCASE simple a Capitalize
+
+- Se traduce únicamente `PROPCASE(campo_simple)` a `Capitalize([campo])` en `Calculate fields`. Delimitadores explícitos, argumentos compuestos y funciones anidadas siguen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF p. 1395 documenta `PROPCASE` y sus delimitadores por defecto (espacio, `/`, `-`, `(`, `.`, tabulador), dependientes también de `TRANTAB`, `ENCODING` y `LOCALE`. Qlik incluye `Capitalize` en funciones admitidas por campos calculados y muestra ejemplos con espacios y guion. Como Qlik no enumera todas las reglas de límites de palabra, el nodo permanece parcial.
+- TDD: antes del código, `PROPCASE(text)` quedaba `Pending:derive`; después pasa a `Calculate fields` con evidencia, asignación fuente y serialización local. Se comprueba que `PROPCASE(text, '-')` y `PROPCASE(UPCASE(text))` sigan pendientes.
+- Medición estructural en los mismos 388 casos: 117→118 `.dfw` serializables (30,15%→30,41%), +1 caso y +0,26 puntos, sin regresiones. El caso nuevo es `l4_132_vec_propcase_sin_literales`; L4 sube de 90 a 91/132 (68,18%→68,94%). Esta cifra no mide cobertura semántica SAS total.
+- Equivalencias totalmente verificadas en tenant: 0/11; programas SAS semánticamente traducibles: no medidos. Missing/NULL, locale, charset y reglas completas de delimitadores siguen pendientes. No se usó tenant, no se tocó Talend ni se hizo push.
+- Verificación integral: `uv run python tools/ci.py` — Ruff OK; 7.265 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo del corpus, tablero y OpenSpec estricto OK. `git diff --check` OK. Commit local se crea en la rama aislada.
