@@ -9528,3 +9528,13 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Alias declarados en `FROM`, varias entradas, expresiones calculadas, existencia de columnas, tipos y ejecución en tenant siguen pendientes. No se accedió a Qlik, no se modificó Talend ni se hizo push.
 - Verificación: `uv run ruff check .` y `uv run python tools/ci.py` en verde; 7.271 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. `openspec validate mapear-proyecciones-sql-cualificadas-dataflow --strict` y `git diff --check` OK.
 - Staging revisado: solo código, pruebas, catálogo, registro de progreso y artefactos OpenSpec de este hito. Commit local `hito 361: mapear proyecciones sql cualificadas` en la rama aislada; no se hace push.
+
+## Hito 362 (2026-12-02). Mapear LEFT simple a DataFlow
+
+- Se traduce únicamente `LEFT(campo_simple)` a `LTrim([campo]) & Repeat(' ', Len([campo]) - Len(LTrim([campo])))`: retira los blancos iniciales, los repone como blancos finales y conserva el largo medido por Qlik. Los argumentos compuestos y anidados siguen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF pp. 1178–1179 establece que `LEFT` mueve blancos iniciales al final y mantiene el largo del argumento. Qlik documenta `LTrim` (conserva blancos finales), `Repeat`, concatenación `&` y la disponibilidad de funciones en `Calculate fields`.
+- TDD: `LEFT(text)` fallaba antes como `Pending:derive`; ahora pasa a `Calculate fields` parcial con la fórmula esperada. `LEFT(UPCASE(text))` permanece pendiente y una prueba valida la configuración `calculate-fields` del `.dfw` local.
+- Medición estructural en los mismos 388 casos: 120→121 `.dfw` serializables (30,93%→31,19%), +1 caso y +0,26 puntos. L4 sube de 93 a 94/132 (70,45%→71,21%); caso nuevo: `l4_102_vec_left_sin_literales`. El oráculo lo omite por K06 (capa B con vectores SAS pendientes), por lo que no se acredita equivalencia semántica.
+- Missing/NULL, tipos, espacios preservados por el conector y ejecución en DataFlow real siguen sin validar. No se usó tenant, no se modificó Talend ni se hizo push.
+- Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.274 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo de 388 casos y tablero OK. OpenSpec estricto y `git diff --check` OK. El oráculo individual de este caso devuelve `OMITIDO` por K06.
+- Staging revisado y commit local `hito 362: mapear left simple a dataflow` en la rama aislada; no se hace push.

@@ -65,6 +65,19 @@ def test_local_dfw_serializes_qualified_sql_field_as_field_selector():
     assert [(item["field"], item["output"]) for item in selectors] == [("amount", "renamed")]
 
 
+def test_local_dfw_serializes_left_field_as_calculated_field():
+    graph = _translated("data work.out; set work.in; result=left(text); run;")
+
+    document = serialize_local_dfw(graph)
+
+    processor = document["dataflow"]["graph"]["nodes"][1]
+    assert processor["component"]["type"] == "calculate-fields"
+    calculated = processor["component"]["properties"]["configuration"]["calculateFields"]
+    assert calculated[0]["expressionStatement"] == (
+        "LTrim([text]) & Repeat(' ', Len([text]) - Len(LTrim([text])))"
+    )
+
+
 def test_local_dfw_serializes_unary_numeric_function_as_calculate_fields():
     graph = _translated("data work.out; set work.in; result=sqrt(value); run;")
 

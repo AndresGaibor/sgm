@@ -130,6 +130,32 @@ def test_sql_projection_keeps_existing_calculation_and_data_step_mappings():
     assert next(node for node in data_step_nodes if node.id == "op00002").kind == "Pending:derive"
 
 
+def test_left_simple_field_moves_leading_blanks_to_the_end_and_preserves_length():
+    source = "data work.out; set work.in; result=left(text); run;"
+    compiled, _ = compile_project({"p.sas": source})
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [
+        {
+            "name": "result",
+            "expression": "LTrim([text]) & Repeat(' ', Len([text]) - Len(LTrim([text])))",
+        }
+    ]
+
+
+def test_left_compound_argument_remains_pending():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=left(upcase(text)); run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Pending:derive"
+
+
 def test_sql_projection_with_multiple_inputs_is_not_reclassified_as_field_selection():
     graph = Graph()
     graph.add_operator(Operator("left", "read", {"dataset": "WORK.left"}))
