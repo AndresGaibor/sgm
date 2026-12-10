@@ -63,6 +63,31 @@ def test_parse_cpf_extracts_code_blocks_with_container_path():
     ]
 
 
+def test_node_inventory_reports_types_and_parameter_names_without_values():
+    document = _cpf_document()
+    document["steps"].append(
+        {
+            "id": "query_step",
+            "type": "query",
+            "parameters": {
+                "columns": [{"name": "customer_id"}],
+                "serializedData": {"credential": "synthetic-secret"},
+            },
+        }
+    )
+
+    project = parse_cpf_json(json.dumps(document))
+    query_node = project.root.steps[-1]
+    query_summary = next(
+        summary for summary in project.node_inventory() if summary.kind == "query"
+    )
+
+    assert query_node.parameter_keys == ("columns", "serializedData")
+    assert not hasattr(query_node, "parameters")
+    assert query_summary.count == 1
+    assert query_summary.parameter_keys == ("columns", "serializedData")
+
+
 @pytest.mark.parametrize(
     ("document", "message"),
     [

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
@@ -25,6 +26,7 @@ class CpfConnector:
 class CpfNode:
     id: str
     kind: str
+    parameter_keys: tuple[str, ...] = ()
     code: str | None = None
     subflow: CpfFlow | None = None
 
@@ -45,6 +47,13 @@ class CpfCodeBlock:
 
 
 @dataclass(frozen=True)
+class CpfNodeTypeSummary:
+    kind: str
+    count: int
+    parameter_keys: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class CpfProject:
     root: CpfFlow
 
@@ -62,6 +71,24 @@ class CpfProject:
 
         visit(self.root, ())
         return tuple(blocks)
+
+    def node_inventory(self) -> tuple[CpfNodeTypeSummary, ...]:
+        """Resume tipos y claves de parámetros sin conservar sus valores."""
+        counts: Counter[str] = Counter()
+        keys_by_kind: dict[str, set[str]] = {}
+
+        def visit(flow: CpfFlow) -> None:
+            for node in flow.steps:
+                counts[node.kind] += 1
+                keys_by_kind.setdefault(node.kind, set()).update(node.parameter_keys)
+                if node.subflow is not None:
+                    visit(node.subflow)
+
+        visit(self.root)
+        return tuple(
+            CpfNodeTypeSummary(kind, counts[kind], tuple(sorted(keys_by_kind[kind])))
+            for kind in sorted(counts)
+        )
 
 
 def parse_cpf_json(source: str) -> CpfProject:
@@ -106,19 +133,20 @@ def _parse_flow(value: dict[str, Any], location: str) -> CpfFlow:
         node_kind = raw_node.get("type")
         if not isinstance(node_kind, str) or not node_kind:
             raise ValueError(f"El tipo del paso {node_location} no es válido")
+        parameters = raw_node.get("parameters", {})
+        if not isinstance(parameters, dict):
+            raise ValueError(f"Los parámetros del paso {node_location} deben ser un objeto")
+        parameter_keys = tuple(sorted(str(key) for key in parameters))
         code = None
         subflow = None
         if node_kind == "code":
-            parameters = raw_node.get("parameters", {})
-            if not isinstance(parameters, dict):
-                raise ValueError(f"Los parámetros del paso {node_location} deben ser un objeto")
             code_value = parameters.get("code")
             if code_value is not None and not isinstance(code_value, str):
                 raise ValueError(f"El código del paso {node_location} debe ser texto")
             code = code_value
         if node_kind == "job":
             subflow = _parse_flow(raw_node, node_location)
-        nodes.append(CpfNode(node_id, node_kind, code, subflow))
+        nodes.append(CpfNode(node_id, node_kind, parameter_keys, code, subflow))
 
     ports: list[CpfPort] = []
     port_ids: set[str] = set()

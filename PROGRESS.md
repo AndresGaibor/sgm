@@ -9587,6 +9587,14 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Auditoría del saldo: 92 nodos de rama siguen `Pending:map` en 88 casos, mayormente por `continue`, destinos no resueltos o expresiones compuestas.
 - TDD: primero falló la prueba del mapa mixto; tras el cambio pasan las pruebas focales y los módulos DataFlow (108 pruebas). `uv run ruff check .` y `uv run python tools/ci.py` quedaron en verde: 7.296 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. No se invoca OpenSpec ni se accede al tenant.
 
+## Hito 370 (2026-12-10). Clasificar nodos y parámetros CPF
+
+- `CpfNode` registra los nombres de parámetros y `CpfProject.node_inventory()` resume tipos, recuento y claves por tipo. No retiene los valores de nodos `query`, `task` e `import`; pueden contener rutas o información sensible. Los bloques de `code` siguen disponibles solo como texto en memoria.
+- Se perfiló una muestra exploratoria independiente de 90 CPF (30 por ZIP): todos v2; 4.950 nodos (`code` 4.209, `job` 324, `query` 253, `task` 151, `import` 13). Los 5.630 conectores observados tenían exactamente una fuente y un destino. Es una caracterización de muestra, no una extrapolación al inventario completo ni una métrica de traducción.
+- Porcentaje estructural en el corpus fijo `.dfw`: sin cambio, 161/388 (41,49%). La clasificación CPF no aumenta cobertura traducida. El porcentaje de proyectos CPF traducibles y su ejecución en Qlik continúan sin medir.
+- Pruebas focales: 6 aprobadas; Ruff focal OK. Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.305 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo y tablero OK. `git diff --check` OK.
+- No se usó OpenSpec ni se ejecutó SAS/Qlik; no se modificaron `main` ni Talend y no se hizo push. Cierre integral y commit local pendientes.
+
 ## Hito 369 (2026-12-10). Leer proyectos CPF sin ejecutar código
 
 - Se incorpora `sgm.qlik_dataflow_cpf.parse_cpf_json`, lector conservador de CPF v2 que conserva orden de pasos, subflujos, puertos con su padre, conectores y texto de nodos `code`. Valida referencias locales y duplicados; el código SAS se trata como texto, no se ejecuta.

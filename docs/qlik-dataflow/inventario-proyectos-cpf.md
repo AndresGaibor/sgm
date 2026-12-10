@@ -40,11 +40,26 @@ cada bloque `code`. Rechaza identificadores duplicados y referencias de puerto o
 El lector no ejecuta, modifica ni persiste el proyecto o el SAS. No copia nombres de clientes,
 credenciales ni contenidos del inventario al repositorio.
 
+## Clasificación de nodos CPF
+
+En una segunda muestra exploratoria, independiente de la muestra de 300 proyectos, se leyeron 30
+CPF por cada ZIP (90 en total). Los 90 documentos eran versión 2. En sus flujos se contaron 4.950
+nodos: `code` (4.209), `job` (324), `query` (253), `task` (151) e `import` (13). Aparecieron 5.630
+conectores; todos tenían una fuente y un destino en esta muestra. Los parámetros de nodos
+incluyeron claves comunes (`server`, `target`, `action`, `priority`) y grupos específicos de query,
+task e import.
+
+La cifra de nodos describe solo esos 90 proyectos: no es prevalencia en los 4.828 CPF ni porcentaje
+traducible. `node_inventory()` informa tipos y nombres de parámetros sin retener sus valores, ya
+que `serializedData`, rutas y configuración podrían incluir datos sensibles. Se necesita estudiar
+la estructura segura de esos parámetros antes de convertir `query`, `task` o `import` a IR.
+
 ## Siguiente trabajo recomendado
 
-1. Clasificar los nodos CPF además de `code` (entradas, consultas, joins, importaciones y tareas) y
-   determinar qué información puede convertirse a la IR existente sin perder conectividad.
-2. Crear un corpus de prueba sintético y métricas de lectura que no incluyan código propietario.
+1. Analizar contratos de parámetros para `query`, `task` e `import` con datos sintéticos y decidir
+   qué campos se pueden retener sin exponer rutas, credenciales ni valores del cliente.
+2. Convertir `query` a IR en un subconjunto acotado solo si el CPF contiene SQL explícito y se
+   preservan entradas, salidas, conexiones y orden.
 3. Traducir un subconjunto de bloques SAS extraídos solo cuando la estructura del flujo CPF y la
    evidencia SAS/Qlik permitan preservar entradas, salidas y orden.
 4. Revisar primero `SCAN` y `PROC TRANSPOSE` por frecuencia observada, sin inferir equivalencia por
