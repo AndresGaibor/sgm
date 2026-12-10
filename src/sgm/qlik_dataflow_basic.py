@@ -179,6 +179,12 @@ def _derive_nodes(
                 "Fmod conserva el signo del dividendo, pero no replica el ajuste de precisión "
                 "de MOD SAS; divisor cero y missing/NULL deben validarse en DataFlow."
             )
+        elif isinstance(expression, str) and re.match(r"(?i)(MIN|MAX)\s*\(", expression.strip()):
+            notes[2] = (
+                "MIN/MAX ignoran missing salvo cuando todos faltan; las guardas asumen que SAS "
+                "missing llega como Qlik NULL. Tipo numérico, missing especiales y NULL deben "
+                "validarse en DataFlow."
+            )
         elif isinstance(expression, str) and re.match(r"(?i)(SUM|MEAN)\s*\(", expression.strip()):
             notes[2] = (
                 "SUM/MEAN se limitan a campos simples. RangeSum/RangeAvg trabajan por fila; "

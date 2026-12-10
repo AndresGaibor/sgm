@@ -9587,6 +9587,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Auditoría del saldo: 92 nodos de rama siguen `Pending:map` en 88 casos, mayormente por `continue`, destinos no resueltos o expresiones compuestas.
 - TDD: primero falló la prueba del mapa mixto; tras el cambio pasan las pruebas focales y los módulos DataFlow (108 pruebas). `uv run ruff check .` y `uv run python tools/ci.py` quedaron en verde: 7.296 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. No se invoca OpenSpec ni se accede al tenant.
 
+## Hito 376 (2026-12-10). Mapear MIN y MAX fila a fila
+
+- Se traducen `MIN` y `MAX` con dos o tres referencias simples a una expresión anidada de `If`, `IsNull` y `Null`. No se usa `RangeMin`/`RangeMax`, que no aparecen en la lista de funciones de Qlik para campos calculados. Más de tres campos, literales y argumentos compuestos siguen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF pp. 1210 y 1216 indica que MIN/MAX ignoran missing salvo cuando todos los argumentos faltan. Qlik documenta `If`, `IsNull` y `Null` en campos calculados. Estado parcial por tipo numérico, missing especiales, conversión SAS missing→Qlik NULL y ejecución real no verificados.
+- TDD: pruebas nuevas fallaban antes del cambio; ahora cubren MIN/MAX con dos y tres campos, los rechazos y serialización local de `l4_163_vec_min_sin_literales` y `l4_164_vec_max_sin_literales`.
+- Medición diferencial: 171→173 de 388 `.dfw` estructuralmente serializables (44,07%→44,59%), +2 casos y +0,52 puntos, sin regresiones. Nuevos: `l4_163_vec_min_sin_literales`, `l4_164_vec_max_sin_literales`.
+- Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.328 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. `git diff --check` OK.
+- No se usa OpenSpec ni se ejecuta SAS/Qlik o tenant; no se modifican `main` ni Talend y no se hace push.
+
 ## Hito 375 (2026-12-10). Mapear MOD con campos simples
 
 - Se traduce `MOD(campo_simple, campo_simple)` como `Fmod([dividendo], [divisor])`. Literales cero, argumentos compuestos y referencias no simples siguen pendientes.

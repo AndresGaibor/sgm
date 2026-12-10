@@ -1206,6 +1206,74 @@ def test_mod_corpus_case_serializes_to_local_dfw():
     )
 
 
+def test_min_max_map_two_or_three_simple_fields_with_null_guards():
+    for function, expected in (
+        (
+            "MIN",
+            "If(IsNull([a]), If(IsNull([b]), Null(), [b]), If(IsNull([b]), [a], If([a] <= [b], [a], [b])))",
+        ),
+        (
+            "MAX",
+            "If(IsNull([a]), If(IsNull([b]), Null(), [b]), If(IsNull([b]), [a], If([a] >= [b], [a], [b])))",
+        ),
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={function}(a, b); run;"}
+        )
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.evidence
+        assert "missing" in " ".join(derived.notes).lower()
+
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=min(a, b, c); run;"}
+    )
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    expression = derived.params["fields"][0]["expression"]
+    assert all(f"[{name}]" in expression for name in ("a", "b", "c"))
+    assert expression.count("IsNull(") >= 3
+    assert "Null()" in expression
+
+
+def test_min_max_keep_more_than_three_or_non_simple_arguments_pending():
+    for expression in (
+        "min(a, b, c, d)",
+        "max(a + 1, b)",
+        "min(a, 0)",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+        pending = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert pending.kind == "Pending:derive"
+        assert pending.evidence
+
+
+def test_min_max_corpus_cases_serialize_to_local_dfw():
+    for case in (
+        "l4_163_vec_min_sin_literales",
+        "l4_164_vec_max_sin_literales",
+    ):
+        path = Path(__file__).resolve().parents[1] / "corpus" / "L4" / case / "programa.sas"
+        compiled, _ = compile_project({str(path): path.read_text(encoding="utf-8")})
+        mapped = map_graph(compiled[str(path)].plan.graph)
+
+        serialized = serialize_local_dfw(mapped)
+
+        assert serialized["dataflow"]["graph"]["nodes"]
+        assert any(
+            node.params.get("fields")
+            and node.params["fields"][0]["expression"].startswith("If(IsNull(")
+            for node in mapped.nodes
+        )
+
+
 def test_compress_maps_literal_lists_keep_modifier_and_digit_class():
     for expression, expected in (
         ("COMPRESS(text, '12')", "PurgeChar([text], '12')"),
