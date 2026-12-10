@@ -9587,6 +9587,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Auditoría del saldo: 92 nodos de rama siguen `Pending:map` en 88 casos, mayormente por `continue`, destinos no resueltos o expresiones compuestas.
 - TDD: primero falló la prueba del mapa mixto; tras el cambio pasan las pruebas focales y los módulos DataFlow (108 pruebas). `uv run ruff check .` y `uv run python tools/ci.py` quedaron en verde: 7.296 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. No se invoca OpenSpec ni se accede al tenant.
 
+## Hito 369 (2026-12-10). Leer proyectos CPF sin ejecutar código
+
+- Se incorpora `sgm.qlik_dataflow_cpf.parse_cpf_json`, lector conservador de CPF v2 que conserva orden de pasos, subflujos, puertos con su padre, conectores y texto de nodos `code`. Valida referencias locales y duplicados; el código SAS se trata como texto, no se ejecuta.
+- Se documenta el inventario ZIP proporcionado: 4.828 archivos CPF, muestra estratificada de 300, bloques de código y frecuencia observada de familias SAS. No se extrajeron ni versionaron programas o datos de cliente. El formato CPF se identificó como proyecto de flujo de SAS Studio; [guía oficial de SAS](https://documentation.sas.com/api/docsets/webeditorug/3.8/content/webeditorug.pdf?locale=en#page=88).
+- Cobertura estructural en el corpus fijo de 388 `.dfw`: **sin cambio, 161/388 (41,49%)**. Este hito prepara lectura de proyectos CPF; aún no traduce nodos CPF ni mide cuántos proyectos del inventario son traducibles. La cobertura semántica total SAS sigue sin medirse y la validación/ejecución Qlik en tenant no se realizó.
+- Riesgo y siguiente paso: clasificar los tipos de nodos CPF y sus relaciones para decidir qué se puede bajar a la IR sin pérdida; después evaluar familias frecuentes en sus contextos de flujo. No inferir soporte por frecuencia textual.
+- Pruebas focales del lector: 5 aprobadas. Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.304 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo y tablero OK. `git diff --check` OK.
+- No se usó OpenSpec, SAS, Qlik ni tenant; no se modificaron `main` ni Talend, no se hizo push. El commit local queda pendiente de revisar el staging.
+
 ## Hito 368 (2026-12-10). Preservar continuación hacia OUTPUT
 
 - Una sentencia `OUTPUT` sin condición y con un destino explícito se conserva como conexión directa. Un `IF ... THEN OUTPUT destino` se mapea a `Filter` solo cuando tiene un destino y una comparación simple admitida; ramas `ELSE`, destinos múltiples y condiciones fuera del subconjunto siguen pendientes.
