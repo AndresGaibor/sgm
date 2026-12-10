@@ -16,6 +16,7 @@ class BranchMap:
     entry: str | None
     outputs: dict[str, tuple[str, str]]
     edges: list[DataFlowEdge]
+    continuation: tuple[str, str] | None = None
 
 
 def _port(index: int) -> str:
@@ -95,10 +96,18 @@ def lower_branched_map(
         return None
 
     lowered = []
+    continuation_count = 0
     for index, branch in enumerate(branches):
-        if not isinstance(branch, dict) or branch.get("continue"):
+        if not isinstance(branch, dict):
             return None
+        expression = branch.get("expression")
         branch_outputs = branch.get("outputs")
+        if branch.get("continue"):
+            if expression is not None or branch_outputs != [] or continuation_count:
+                return None
+            lowered.append((index, None, None, [], True))
+            continuation_count += 1
+            continue
         if (
             not isinstance(branch_outputs, list)
             or not branch_outputs
@@ -107,17 +116,23 @@ def lower_branched_map(
             or len({item.casefold() for item in branch_outputs}) != len(branch_outputs)
         ):
             return None
-        expression = branch.get("expression")
         config = None if expression is None else dataflow_filter_configuration(expression)
         if expression is not None and config is None:
             return None
-        lowered.append((index, expression, config, branch_outputs))
-    if not {item.casefold() for _, _, _, destinations in lowered for item in destinations} == {
-        item.casefold() for item in outputs
-    }:
+        lowered.append((index, expression, config, branch_outputs, False))
+    if {
+        item.casefold()
+        for _, _, _, destinations, is_continue in lowered
+        if not is_continue
+        for item in destinations
+    } != {item.casefold() for item in outputs}:
         return None
 
-    conditional = [expression is not None for _, expression, _, _ in lowered]
+    conditional = [
+        expression is not None
+        for _, expression, _, _, is_continue in lowered
+        if not is_continue
+    ]
     if not any(conditional) and len(lowered) == 1 and len(outputs) == 1:
         return BranchMap([], None, {}, [])
 
@@ -131,7 +146,15 @@ def lower_branched_map(
     else:
         entry = None
     routes: dict[str, list[tuple[str, str]]] = {}
-    for route_index, (branch_index, expression, config, branch_outputs) in enumerate(lowered):
+    continuation = None
+    for route_index, (branch_index, expression, config, branch_outputs, is_continue) in enumerate(
+        lowered
+    ):
+        if is_continue:
+            if branch_fork is None:
+                return None
+            continuation = (branch_fork.id, _port(route_index))
+            continue
         branch_source = None
         branch_port = "DEFAULT"
         if expression is not None:
@@ -187,4 +210,4 @@ def lower_branched_map(
     merged_routes = _merge_output_routes(node_id, outputs, routes, nodes, edges, evidence)
     if merged_routes is None:
         return None
-    return BranchMap(nodes, entry, merged_routes, edges)
+    return BranchMap(nodes, entry, merged_routes, edges, continuation)

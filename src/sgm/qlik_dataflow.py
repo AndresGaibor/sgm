@@ -10,6 +10,7 @@ from sgm.ir.models import Column, Graph, Operator
 from sgm.qlik_dataflow_aggregates import aggregate_node
 from sgm.qlik_dataflow_basic import _SIMPLE_FIELD, _derive_nodes, _node
 from sgm.qlik_dataflow_branches import lower_branched_map
+from sgm.qlik_dataflow_conditionals import dataflow_filter_configuration
 from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik_dataflow_processors import distinct_node, join_node, sort_node, union_node
 from sgm.qlik_dataflow_select import node_with_schema, output_fields, remove_fields_node
@@ -83,6 +84,34 @@ def _nodes_for(
 ) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if operator.kind != "map":
+        if operator.kind == "split":
+            destinations = operator.params.get("targets")
+            target = operator.params.get("target")
+            if not destinations and isinstance(target, str) and target:
+                destinations = [target]
+            if isinstance(destinations, list) and len(destinations) == 1:
+                condition = operator.params.get("condition")
+                if not condition:
+                    return []
+                config = (
+                    dataflow_filter_configuration(condition)
+                    if operator.params.get("branch") == "then"
+                    else None
+                )
+                if config is not None:
+                    return [
+                        DataFlowNode(
+                            id=operator.id,
+                            kind="Filter",
+                            params={"filter_config": config, "source_expression": condition},
+                            status="parcial",
+                            notes=[
+                                "La condición IF se convierte a comparaciones DataFlow; el "
+                                "tratamiento de missing/NULL requiere validación del motor."
+                            ],
+                            evidence=list(operator.evidence),
+                        )
+                    ]
         if operator.kind == "read" and input_order:
             if len(input_order) == 1:
                 return []
@@ -275,6 +304,24 @@ def _nodes_for(
 
 def map_graph(graph: Graph) -> DataFlowGraph:
     """Representa la IR sin certificar equivalencias ni crear recursos Qlik."""
+
+    def continuation_reaches_write(op_id: str) -> bool:
+        pending = [
+            edge.dst
+            for edge in graph.out_edges(op_id)
+            if edge.dataset == "(interno)"
+        ]
+        visited = set()
+        while pending:
+            current = pending.pop()
+            if current in visited:
+                continue
+            visited.add(current)
+            if graph.operator(current).kind in {"write", "write_file"}:
+                return True
+            pending.extend(graph.successors(current))
+        return False
+
     distinct_projections = {}
     for op_id in graph.topological():
         operator = graph.operator(op_id)
@@ -312,6 +359,9 @@ def map_graph(graph: Graph) -> DataFlowGraph:
             lowered = lower_branched_map(
                 operator.id, operator.params, operator.evidence, len(input_order)
             )
+            if lowered is not None and lowered.continuation is not None:
+                if not continuation_reaches_write(op_id):
+                    lowered = None
             if lowered is not None:
                 by_operator[op_id] = lowered.nodes
                 if lowered.entry is not None:
@@ -343,6 +393,8 @@ def map_graph(graph: Graph) -> DataFlowGraph:
     def nearest_source(op_id: str, dataset: str) -> tuple[tuple[DataFlowNode, str], ...]:
         if op_id in branch_maps:
             endpoint = branch_maps[op_id].outputs.get(dataset.casefold())
+            if endpoint is None and dataset == "(interno)":
+                endpoint = branch_maps[op_id].continuation
             if endpoint is None:
                 raise ValueError(f"Map {op_id}: no se pudo resolver la salida {dataset}.")
             return ((node_by_id[endpoint[0]], endpoint[1]),)

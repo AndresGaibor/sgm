@@ -2258,3 +2258,70 @@ def test_branched_map_merges_repeated_output_with_union_all():
         if edge["targetHandle"] in {item["id"] for item in union["handles"]["incoming"]}
     ]
     assert len(incoming) == 2
+
+
+def test_branched_map_preserves_continue_to_later_output():
+    source = """data work.early work.late;
+      set work.input;
+      if value <= 2 then output work.early;
+      if value >= 4 then output work.late;
+    run;"""
+    compiled, _ = compile_project({"p.sas": source})
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    assert not any(node.kind.startswith("Pending:") for node in result.nodes)
+    node_kinds = {node.id: node.kind for node in result.nodes}
+    filters = [node for node in result.nodes if node.kind == "Filter"]
+    assert len(filters) == 2
+    continue_edge = next(edge for edge in result.edges if edge.dst == filters[1].id)
+    assert node_kinds[continue_edge.src] == "Fork"
+    assert continue_edge.src_port == "OPTIONAL_1"
+    assert [
+        edge.dataset.casefold()
+        for edge in result.edges
+        if node_kinds[edge.dst] == "Target"
+    ] == ["work.early", "work.late"]
+
+    serialize_local_dfw(result)
+
+
+def test_continue_without_path_to_later_write_remains_pending():
+    graph = Graph()
+    graph.add_operator(Operator("source", "read", {"dataset": "WORK.input"}))
+    graph.add_operator(
+        Operator(
+            "map",
+            "map",
+            {
+                "steps": [],
+                "outputs": ["WORK.early"],
+                "branches": [
+                    {"expression": "value = 1", "outputs": ["WORK.early"]},
+                    {"outputs": [], "continue": True},
+                ],
+            },
+        )
+    )
+    graph.add_operator(Operator("target", "write", {"dataset": "WORK.early"}))
+    graph.add_edge(Edge("source", "map", "WORK.input"))
+    graph.add_edge(Edge("map", "target", "WORK.early"))
+
+    result = map_graph(graph)
+
+    assert next(node for node in result.nodes if node.id == "map").kind == "Pending:map"
+
+
+def test_single_target_output_maps_condition_to_filter():
+    source = """data work.out;
+      set work.input;
+      if value >= 4 then output work.out;
+    run;"""
+    compiled, _ = compile_project({"p.sas": source})
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    assert [node.kind for node in result.nodes] == ["Source", "Filter", "Target"]
+    predicate = result.nodes[1]
+    assert predicate.params["filter_config"]["filters"][0]["operator"] == "GREATER_OR_EQUAL"
+    serialize_local_dfw(result)
