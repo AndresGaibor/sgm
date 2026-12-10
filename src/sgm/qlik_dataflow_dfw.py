@@ -119,7 +119,15 @@ def serialize_local_dfw(graph: DataFlowGraph) -> dict[str, Any]:
                 )
                 names = ["DEFAULT"]
             incoming = [_handle(node.id, "incoming", name) for name in names]
-        outgoing = [_handle(node.id, "outgoing")] if node_type != "target" else []
+        if node.kind == "Fork":
+            outgoing_names = ["DEFAULT", *[f"OPTIONAL_{index}" for index in range(1, 10)]]
+        else:
+            outgoing_names = ["DEFAULT"]
+        outgoing = (
+            [_handle(node.id, "outgoing", name) for name in outgoing_names]
+            if node_type != "target"
+            else []
+        )
         handle_maps[node.id] = {"incoming": incoming, "outgoing": outgoing}
         nodes.append(
             {
@@ -140,10 +148,17 @@ def serialize_local_dfw(graph: DataFlowGraph) -> dict[str, Any]:
         target_handles = handle_maps[edge.dst]["incoming"]
         if not source_handles or target_index >= len(target_handles):
             raise ValueError(f"Arista {edge.src} → {edge.dst}: no se pudo asignar un handle.")
+        source_handle = next(
+            (handle for handle in source_handles if handle["type"] == edge.src_port), None
+        )
+        if source_handle is None:
+            raise ValueError(
+                f"Arista {edge.src} → {edge.dst}: puerto de salida {edge.src_port} inválido."
+            )
         edges.append(
             {
-                "id": _id(f"edge:{edge.src}:{edge.dst}:{target_index}"),
-                "sourceHandle": source_handles[0]["id"],
+                "id": _id(f"edge:{edge.src}:{edge.dst}:{edge.src_port}:{target_index}"),
+                "sourceHandle": source_handle["id"],
                 "targetHandle": target_handles[target_index]["id"],
             }
         )

@@ -23,6 +23,7 @@ class DataFlowEdge:
     src: str
     dst: str
     dataset: str
+    src_port: str = "DEFAULT"
 
 
 @dataclass

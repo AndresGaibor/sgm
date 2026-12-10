@@ -9,6 +9,7 @@ from functools import lru_cache
 from sgm.ir.models import Column, Graph, Operator
 from sgm.qlik_dataflow_aggregates import aggregate_node
 from sgm.qlik_dataflow_basic import _SIMPLE_FIELD, _derive_nodes, _node
+from sgm.qlik_dataflow_branches import lower_branched_map
 from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik_dataflow_processors import distinct_node, join_node, sort_node, union_node
 from sgm.qlik_dataflow_select import node_with_schema, output_fields, remove_fields_node
@@ -301,12 +302,23 @@ def map_graph(graph: Graph) -> DataFlowGraph:
             distinct_projections[op_id] = names
             distinct_projections[projection.id] = names
     by_operator = {}
+    branch_maps = {}
     for op_id in graph.topological():
         input_order = _input_order(graph, op_id)
         predecessors = graph.predecessors(op_id)
         input_schema = graph.operator(input_order[0]).schema if len(input_order) == 1 else None
+        operator = graph.operator(op_id)
+        if operator.kind == "map" and "branches" in operator.params:
+            lowered = lower_branched_map(
+                operator.id, operator.params, operator.evidence, len(input_order)
+            )
+            if lowered is not None:
+                by_operator[op_id] = lowered.nodes
+                if lowered.entry is not None:
+                    branch_maps[op_id] = lowered
+                continue
         by_operator[op_id] = _nodes_for(
-            graph.operator(op_id),
+            operator,
             input_order,
             distinct_projections.get(op_id),
             input_schema,
@@ -318,24 +330,34 @@ def map_graph(graph: Graph) -> DataFlowGraph:
         )
     nodes = [node for group in by_operator.values() for node in group]
     edges = []
-    for group in by_operator.values():
-        edges.extend(
-            DataFlowEdge(left.id, right.id, "(interno)")
-            for left, right in zip(group, group[1:], strict=False)
-        )
+    for op_id, group in by_operator.items():
+        if op_id not in branch_maps:
+            edges.extend(
+                DataFlowEdge(left.id, right.id, "(interno)")
+                for left, right in zip(group, group[1:], strict=False)
+            )
+    edges.extend(edge for branch_map in branch_maps.values() for edge in branch_map.edges)
+    node_by_id = {node.id: node for node in nodes}
 
     @lru_cache(maxsize=None)
-    def nearest_source(op_id: str) -> tuple[DataFlowNode, ...]:
+    def nearest_source(op_id: str, dataset: str) -> tuple[tuple[DataFlowNode, str], ...]:
+        if op_id in branch_maps:
+            endpoint = branch_maps[op_id].outputs.get(dataset.casefold())
+            if endpoint is None:
+                raise ValueError(f"Map {op_id}: no se pudo resolver la salida {dataset}.")
+            return ((node_by_id[endpoint[0]], endpoint[1]),)
         if by_operator[op_id]:
-            return (by_operator[op_id][-1],)
+            return ((by_operator[op_id][-1], "DEFAULT"),)
         return tuple(
-            node
+            endpoint
             for predecessor in graph.predecessors(op_id)
-            for node in nearest_source(predecessor)
+            for endpoint in nearest_source(predecessor, dataset)
         )
 
     @lru_cache(maxsize=None)
     def nearest_target(op_id: str) -> tuple[DataFlowNode, ...]:
+        if op_id in branch_maps:
+            return (node_by_id[branch_maps[op_id].entry],)
         if by_operator[op_id]:
             return (by_operator[op_id][0],)
         return tuple(
@@ -344,10 +366,11 @@ def map_graph(graph: Graph) -> DataFlowGraph:
 
     mapped_edges = {}
     for edge in graph.edges():
-        for source in nearest_source(edge.src):
+        for source, source_port in nearest_source(edge.src, edge.dataset):
             for target in nearest_target(edge.dst):
                 mapped_edges.setdefault(
-                    (source.id, target.id), DataFlowEdge(source.id, target.id, edge.dataset)
+                    (source.id, target.id, source_port),
+                    DataFlowEdge(source.id, target.id, edge.dataset, source_port),
                 )
     edges.extend(mapped_edges.values())
     node_order = {node.id: index for index, node in enumerate(nodes)}

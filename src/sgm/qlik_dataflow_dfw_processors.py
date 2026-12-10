@@ -5,12 +5,10 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from sgm.qlik_dataflow_dfw_filter import filter_component
 from sgm.qlik_dataflow_models import DataFlowNode
 
 _FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-_FILTER = re.compile(
-    r"^([A-Za-z_][A-Za-z0-9_]*)\s*(=|<>|<=|>=|<|>)\s*('(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|-?\d+(?:\.\d+)?)$"
-)
 
 
 def _require(condition: bool, node: DataFlowNode, detail: str) -> None:
@@ -18,15 +16,19 @@ def _require(condition: bool, node: DataFlowNode, detail: str) -> None:
         raise ValueError(f"Nodo {node.id} ({node.kind}): {detail}")
 
 
-def _literal_value(value: str) -> str:
-    if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-        quote = value[0]
-        return value[1:-1].replace(quote * 2, quote)
-    return value
-
-
 def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
     params = node.params
+    if node.kind == "Fork":
+        available = ["DEFAULT", *[f"OPTIONAL_{index}" for index in range(1, 10)]]
+        ports = params.get("output_ports")
+        _require(
+            isinstance(ports, list)
+            and 1 <= len(ports) <= len(available)
+            and ports == available[: len(ports)],
+            node,
+            "Fork requiere puertos DEFAULT/OPTIONAL consecutivos, hasta diez salidas.",
+        )
+        return "fork", {}
     if node.kind == "Remove fields":
         names = params.get("names")
         _require(
@@ -95,32 +97,7 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
             "$state": "CONFIGURED",
         }
     if node.kind == "Filter":
-        expression = params.get("expression")
-        match = _FILTER.fullmatch(expression.strip()) if isinstance(expression, str) else None
-        _require(match is not None, node, "Filter acepta solo campo operador literal simple.")
-        field, operator, value = match.groups()
-        qlik_operator = {
-            "=": "EQUAL",
-            "<>": "NOT_EQUAL",
-            "<": "LOWER",
-            "<=": "LOWER_OR_EQUAL",
-            ">": "GREATER",
-            ">=": "GREATER_OR_EQUAL",
-        }[operator]
-        return "filter", {
-            "filters": [
-                {
-                    "columnName": field,
-                    "function": "EMPTY",
-                    "operator": qlik_operator,
-                    "compareWith": "VALUE",
-                    "value": _literal_value(value),
-                    "columnToCompareWith": "",
-                }
-            ],
-            "logicalOpType": "ALL",
-            "$state": "CONFIGURED",
-        }
+        return filter_component(node)
     if node.kind == "Calculate fields":
         fields = params.get("fields")
         _require(

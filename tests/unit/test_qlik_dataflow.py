@@ -2095,3 +2095,106 @@ def test_branched_map_remains_pending_without_flattening():
     assert [(edge.src, edge.dst, edge.dataset) for edge in result.edges] == [
         ("source", "branched", "(interno)")
     ]
+
+
+def test_branched_map_with_explicit_outputs_maps_to_fork_and_filters():
+    source = """data work.low work.copy work.high;
+      set work.input;
+      if amount <= 2 then output work.low work.copy;
+      else if amount >= 4 then output work.high;
+    run;"""
+    compiled, _ = compile_project({"p.sas": source})
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    assert [node.kind for node in result.nodes] == [
+        "Source",
+        "Fork",
+        "Filter",
+        "Filter",
+        "Filter",
+        "Target",
+        "Target",
+        "Target",
+    ]
+    assert result.nodes[1].params["output_ports"] == [
+        "DEFAULT",
+        "OPTIONAL_1",
+        "OPTIONAL_2",
+    ]
+    assert [node.params["source_expression"] for node in result.nodes if node.kind == "Filter"] == [
+        "(amount <= 2)",
+        "(amount <= 2)",
+        "not (amount <= 2) and (amount >= 4)",
+    ]
+    fork_id = result.nodes[1].id
+    assert [edge.src_port for edge in result.edges if edge.src == fork_id] == [
+        "DEFAULT",
+        "OPTIONAL_1",
+        "OPTIONAL_2",
+    ]
+    document = serialize_local_dfw(result)
+    nodes = document["dataflow"]["graph"]["nodes"]
+    fork = next(node for node in nodes if node["component"]["type"] == "fork")
+    assert fork["component"]["properties"]["configuration"] == {}
+    assert [port["type"] for port in fork["handles"]["outgoing"][:3]] == [
+        "DEFAULT",
+        "OPTIONAL_1",
+        "OPTIONAL_2",
+    ]
+    fork_handles = {item["type"]: item["id"] for item in fork["handles"]["outgoing"]}
+    connections = document["dataflow"]["graph"]["edges"]
+    assert {
+        connection["sourceHandle"]
+        for connection in connections
+        if connection["sourceHandle"] in fork_handles.values()
+    } >= {fork_handles["DEFAULT"], fork_handles["OPTIONAL_1"], fork_handles["OPTIONAL_2"]}
+    filters = {node["label"]: node for node in nodes if node["component"]["type"] == "filter"}
+    combined = filters[f"LOCAL_ONLY_{result.nodes[4].id}"]["component"]["properties"][
+        "configuration"
+    ]
+    assert combined["logicalOpType"] == "ALL"
+    assert [(item["operator"], item["value"]) for item in combined["filters"]] == [
+        ("GREATER", "2"),
+        ("GREATER_OR_EQUAL", "4"),
+    ]
+
+
+def test_branched_map_maps_homogeneous_or_and_keeps_mixed_logic_pending():
+    graph = Graph()
+    graph.add_operator(Operator("source", "read", {"dataset": "WORK.input"}))
+    graph.add_operator(
+        Operator(
+            "map",
+            "map",
+            {
+                "steps": [],
+                "outputs": ["WORK.out"],
+                "branches": [
+                    {
+                        "expression": "(left = 1) or (right = 2)",
+                        "outputs": ["WORK.out"],
+                    }
+                ],
+            },
+        )
+    )
+    graph.add_operator(Operator("target", "write", {"dataset": "WORK.out"}))
+    graph.add_edge(Edge("source", "map", "WORK.input"))
+    graph.add_edge(Edge("map", "target", "WORK.out"))
+
+    result = map_graph(graph)
+
+    predicate = next(node for node in result.nodes if node.kind == "Filter")
+    assert predicate.params["filter_config"]["logicalOpType"] == "ANY"
+    assert [item["operator"] for item in predicate.params["filter_config"]["filters"]] == [
+        "EQUAL",
+        "EQUAL",
+    ]
+    serialize_local_dfw(result)
+
+    graph.operator("map").params["branches"][0]["expression"] = (
+        "left = 1 and (right = 2 or other = 3)"
+    )
+    unsupported = map_graph(graph)
+    assert next(node for node in unsupported.nodes if node.id == "map").kind == "Pending:map"

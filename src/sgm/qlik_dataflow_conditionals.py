@@ -18,6 +18,144 @@ _CHARACTER_IN = re.compile(
     r"(?i)([A-Za-z_][A-Za-z0-9_]*)\s+(not\s+)?in\s*\(\s*"
     r"(['\"][^,'\"]+['\"](?:\s*,\s*['\"][^,'\"]+['\"]){0,4})\s*\)"
 )
+_DATAFLOW_FILTER = re.compile(
+    r'''(?i)^([A-Za-z_][A-Za-z0-9_]*)\s*(<>|<=|>=|=|<|>)\s*'''
+    r'''("(?:[^"]|"")*"|'(?:[^']|'')*'|-?\d+(?:\.\d+)?)$'''
+)
+_DATAFLOW_FILTER_OPERATORS = {
+    "=": "EQUAL",
+    "<>": "NOT_EQUAL",
+    "<": "LOWER",
+    "<=": "LOWER_OR_EQUAL",
+    ">": "GREATER",
+    ">=": "GREATER_OR_EQUAL",
+}
+_NEGATED_FILTER_OPERATORS = {
+    "=": "<>",
+    "<>": "=",
+    "<": ">=",
+    "<=": ">",
+    ">": "<=",
+    ">=": "<",
+}
+
+
+def _strip_outer_parentheses(expression: str) -> str:
+    value = expression.strip()
+    while value.startswith("(") and value.endswith(")"):
+        depth = 0
+        quote = None
+        wraps = True
+        index = 0
+        while index < len(value):
+            character = value[index]
+            if quote:
+                if character == quote:
+                    if index + 1 < len(value) and value[index + 1] == quote:
+                        index += 2
+                        continue
+                    quote = None
+            elif character in "'\"":
+                quote = character
+            elif character == "(":
+                depth += 1
+            elif character == ")":
+                depth -= 1
+                if depth == 0 and index != len(value) - 1:
+                    wraps = False
+                    break
+            index += 1
+        if not wraps or depth != 0 or quote:
+            break
+        value = value[1:-1].strip()
+    return value
+
+
+def _split_boolean(expression: str, operator: str) -> list[str]:
+    depth = 0
+    quote = None
+    positions = []
+    index = 0
+    while index < len(expression):
+        character = expression[index]
+        if quote:
+            if character == quote:
+                if index + 1 < len(expression) and expression[index + 1] == quote:
+                    index += 2
+                    continue
+                quote = None
+        elif character in "'\"":
+            quote = character
+        elif character == "(":
+            depth += 1
+        elif character == ")":
+            depth -= 1
+            if depth < 0:
+                return [expression]
+        elif depth == 0 and expression[index : index + len(operator)].casefold() == operator:
+            before = expression[index - 1] if index else " "
+            after_index = index + len(operator)
+            after = expression[after_index] if after_index < len(expression) else " "
+            if not (before.isalnum() or before == "_") and not (after.isalnum() or after == "_"):
+                positions.append(index)
+                index += len(operator)
+                continue
+        index += 1
+    if depth or quote or not positions:
+        return [expression]
+    parts = []
+    start = 0
+    for position in positions:
+        parts.append(expression[start:position].strip())
+        start = position + len(operator)
+    parts.append(expression[start:].strip())
+    return parts
+
+
+def dataflow_filter_configuration(expression: Any) -> dict[str, Any] | None:
+    """Descompone comparaciones simples unidas solo por AND u OR para un filtro DataFlow."""
+    if not isinstance(expression, str) or not expression.strip():
+        return None
+    value = _strip_outer_parentheses(expression)
+    conjunction = _split_boolean(value, "and")
+    disjunction = _split_boolean(value, "or")
+    if len(conjunction) > 1 and len(disjunction) > 1:
+        return None
+    if len(conjunction) > 1:
+        parts, logical = conjunction, "ALL"
+    elif len(disjunction) > 1:
+        parts, logical = disjunction, "ANY"
+    else:
+        parts, logical = [value], "ALL"
+
+    filters = []
+    for part in parts:
+        part = _strip_outer_parentheses(part)
+        negated = re.fullmatch(r"(?is)not\s*\((.*)\)", part)
+        if negated is not None:
+            part = _strip_outer_parentheses(negated.group(1))
+        match = _DATAFLOW_FILTER.fullmatch(part)
+        if match is None:
+            return None
+        field, operator, literal = match.groups()
+        if negated is not None:
+            operator = _NEGATED_FILTER_OPERATORS[operator]
+        if literal in {"''", '""'}:
+            return None
+        if literal[0] in "'\"":
+            quote = literal[0]
+            literal = literal[1:-1].replace(quote * 2, quote)
+        filters.append(
+            {
+                "columnName": field,
+                "function": "EMPTY",
+                "operator": _DATAFLOW_FILTER_OPERATORS[operator],
+                "compareWith": "VALUE",
+                "value": literal,
+                "columnToCompareWith": "",
+            }
+        )
+    return {"logicalOpType": logical, "filters": filters}
 
 
 def _condition(value: Any) -> tuple[str, set[str]] | None:

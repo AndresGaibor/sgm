@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from sgm.compile import compile_project
 from sgm.qlik_dataflow import map_graph
 from sgm.qlik_dataflow_contract import serialize_translation
@@ -78,3 +80,16 @@ def test_pending_node_without_note_gets_a_structural_issue():
     assert issue["code"] == "QDF_PENDING_REASON_MISSING"
     assert issue["severity"] == "error"
     assert issue["node_id"] == "n1"
+
+
+def test_v1_contract_rejects_graphs_that_require_source_ports():
+    source = """data work.low work.high;
+      set work.input;
+      if amount < 2 then output work.low;
+      else output work.high;
+    run;"""
+    compiled, _ = compile_project({"p.sas": source})
+    graph = map_graph(compiled["p.sas"].plan.graph)
+
+    with pytest.raises(ValueError, match="1\\.0\\.0.*puertos"):
+        serialize_translation(graph)

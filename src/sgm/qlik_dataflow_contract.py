@@ -16,6 +16,11 @@ _STATUSES = {"soportado": "supported", "parcial": "partial", "pendiente": "pendi
 
 def serialize_translation(graph: DataFlowGraph) -> dict[str, Any]:
     """Serializa el grafo local, sus conexiones y los pendientes para revisión externa."""
+    if any(edge.src_port != "DEFAULT" for edge in graph.edges):
+        raise ValueError(
+            f"El contrato {CONTRACT_VERSION} no representa puertos de salida; "
+            "el grafo requiere una versión de contrato que los soporte."
+        )
     nodes = [_serialize_node(node) for node in graph.nodes]
     statuses = {node["status"] for node in nodes}
     if "pending" in statuses:

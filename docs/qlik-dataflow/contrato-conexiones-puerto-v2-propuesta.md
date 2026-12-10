@@ -1,11 +1,11 @@
 # Propuesta de conexiones con puertos para el contrato v2
 
-**Estado:** propuesta local para revisión del responsable de `dataflow-local`; todavía no acordada ni implementada.
+**Estado:** propuesta local para revisión del responsable de `dataflow-local`; todavía no acordada. El adaptador directo a `.dfw` ya conserva puertos para un subconjunto de ramas, pero el contrato v2 de esta propuesta no está implementado.
 **Contrato actual:** v1.0.0 permanece sin cambios en [`contrato-validador.md`](contrato-validador.md) y su JSON Schema.
 
 ## Motivo
 
-El contrato v1 representa cada conexión con `source`, `target` y `dataset`. Eso identifica los nodos, pero no cuál salida del origen ni cuál entrada del destino usa la arista. Un `Fork` tiene una entrada y varias salidas; sin puerto, dos ramas entre los mismos nodos no se pueden distinguir ni verificar.
+El contrato v1 representa cada conexión con `source`, `target` y `dataset`. Eso identifica los nodos, pero no cuál salida del origen ni cuál entrada del destino usa la arista. Un `Fork` tiene una entrada y varias salidas; sin puerto, dos ramas entre los mismos nodos no se pueden distinguir ni verificar. El serializador `.dfw` local ahora sí resuelve puertos para el subconjunto de `map.branches` del Hito 366. La serialización lógica v1 falla de forma segura cuando el grafo requiere una salida distinta de `DEFAULT`; esta propuesta sigue describiendo el contrato externo que hace falta acordar.
 
 La documentación Qlik indica que `Fork` duplica una entrada en hasta diez salidas. Además, una exportación `.dfw` de `dataflow-local` (`samples/DF_03_TRANSACCIONES.dfw`, revisada en `cebd176`) contiene los tipos de salida `DEFAULT` y `OPTIONAL_1` a `OPTIONAL_9`, asociados a handles UUID. Se conservan los tipos lógicos; los UUID no deben salir al contrato del traductor.
 
@@ -56,7 +56,7 @@ Antes de implementar v2 se necesita que el responsable del validador confirme:
 3. Un `.dfw` de prueba con `Fork` que confirme el mapeo de ramas a handles y un flujo validado estructuralmente por su herramienta.
 4. Un `.dfw` con entrada múltiple, como `Join`, para acordar `target_port` y la resolución de cada lado.
 
-Con esa aceptación, el siguiente cambio será una implementación versionada con esquema v2, serializador y pruebas de referencia; después se podrá recontar cuántos mapas ramificados tienen condiciones que sí se puedan traducir. Mientras tanto, los mapas con ramas permanecen pendientes.
+Con esa aceptación, el siguiente cambio será una implementación versionada con esquema v2, serializador y pruebas de referencia para la herramienta validadora. El mapeo directo a `.dfw` local ya cubre condiciones comparativas simples; otras formas ramificadas permanecen pendientes.
 
 ## Fuentes revisadas
 
