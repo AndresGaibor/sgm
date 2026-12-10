@@ -1153,6 +1153,59 @@ def test_compbl_corpus_case_serializes_to_local_dfw():
     )
 
 
+def test_mod_maps_simple_numeric_fields_to_fmod_and_rejects_other_forms():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=mod(dividend, divisor); run;"}
+    )
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [
+        {"name": "result", "expression": "Fmod([dividend], [divisor])"}
+    ]
+    assert derived.evidence
+    assert any("precisión" in note.lower() for note in derived.notes)
+
+    for expression in (
+        "mod(dividend, 0)",
+        "mod(dividend + offset, divisor)",
+        "mod(dividend, divisor + offset)",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+        pending = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert pending.kind == "Pending:derive"
+        assert pending.evidence
+
+
+def test_mod_corpus_case_serializes_to_local_dfw():
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "corpus"
+        / "L4"
+        / "l4_153_vec_mod_sin_literales"
+        / "programa.sas"
+    )
+    compiled, _ = compile_project({str(path): path.read_text(encoding="utf-8")})
+    mapped = map_graph(compiled[str(path)].plan.graph)
+
+    serialized = serialize_local_dfw(mapped)
+
+    assert serialized["dataflow"]["graph"]["nodes"]
+    assert any(
+        node.params.get("fields") == [
+            {
+                "name": "RESULTADO",
+                "expression": "Fmod([DIVIDENDO], [DIVISOR])",
+            }
+        ]
+        for node in mapped.nodes
+    )
+
+
 def test_compress_maps_literal_lists_keep_modifier_and_digit_class():
     for expression, expected in (
         ("COMPRESS(text, '12')", "PurgeChar([text], '12')"),

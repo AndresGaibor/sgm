@@ -174,6 +174,11 @@ def _derive_nodes(
                 "La conversión INPUT se limita a informat numérico w. con d=0; la notación "
                 "científica y los valores missing/invalidos deben validarse en Qlik."
             )
+        elif isinstance(expression, str) and re.match(r"(?i)MOD\s*\(", expression.strip()):
+            notes[2] = (
+                "Fmod conserva el signo del dividendo, pero no replica el ajuste de precisión "
+                "de MOD SAS; divisor cero y missing/NULL deben validarse en DataFlow."
+            )
         elif isinstance(expression, str) and re.match(r"(?i)(SUM|MEAN)\s*\(", expression.strip()):
             notes[2] = (
                 "SUM/MEAN se limitan a campos simples. RangeSum/RangeAvg trabajan por fila; "

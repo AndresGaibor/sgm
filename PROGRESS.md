@@ -9587,6 +9587,16 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Auditoría del saldo: 92 nodos de rama siguen `Pending:map` en 88 casos, mayormente por `continue`, destinos no resueltos o expresiones compuestas.
 - TDD: primero falló la prueba del mapa mixto; tras el cambio pasan las pruebas focales y los módulos DataFlow (108 pruebas). `uv run ruff check .` y `uv run python tools/ci.py` quedaron en verde: 7.296 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. No se invoca OpenSpec ni se accede al tenant.
 
+## Hito 375 (2026-12-10). Mapear MOD con campos simples
+
+- Se traduce `MOD(campo_simple, campo_simple)` como `Fmod([dividendo], [divisor])`. Literales cero, argumentos compuestos y referencias no simples siguen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF pp. 1220–1221 define resto con signo del dividendo y fuzzing; Qlik documenta `Fmod` real con el signo del dividendo y la lista como función admitida en campos calculados. Parcial por fuzzing/precisión, tipos, missing/NULL y divisor cero.
+- TDD: pruebas nuevas fallaban inicialmente; luego validan el mapeo, rechazos y serialización del vector `l4_153_vec_mod_sin_literales`.
+- Auditoría de `REVERSE`: se deja pendiente porque la documentación Qlik hallada es de Open Lakehouse, no del catálogo de expresiones de Calculate fields de DataFlow.
+- Medición diferencial: 170→171 de 388 `.dfw` estructuralmente serializables (43,81%→44,07%), +1 y +0,26 puntos, sin regresiones. Nuevo: `l4_153_vec_mod_sin_literales`.
+- Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.325 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. `git diff --check` OK.
+- No se usa OpenSpec ni se ejecuta SAS/Qlik o tenant; no se modifican `main` ni Talend y no se hace push.
+
 ## Hito 374 (2026-12-10). Mapear COMPBL de campo simple
 
 - Se traduce `COMPBL(campo_simple)` a `ReplaceRegEx([campo], ' {2,}', ' ')`. La regla reduce secuencias de espacios a uno sin recortar espacios aislados al inicio o al final. Las expresiones compuestas permanecen pendientes.

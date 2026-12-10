@@ -310,6 +310,18 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
         field = compbl.group(1)
         return f"ReplaceRegEx([{field}], ' {{2,}}', ' ')", {field.casefold()}
 
+    modulo = re.fullmatch(
+        r"(?i)MOD\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+        r"([A-Za-z_][A-Za-z0-9_]*)\s*\)",
+        expression,
+    )
+    if modulo is not None:
+        dividend, divisor = modulo.groups()
+        return (
+            f"Fmod([{dividend}], [{divisor}])",
+            {dividend.casefold(), divisor.casefold()},
+        )
+
     replacement = replacement_expression(expression)
     if replacement is not None:
         return replacement
