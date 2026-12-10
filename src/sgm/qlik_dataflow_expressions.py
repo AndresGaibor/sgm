@@ -303,6 +303,13 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
             if not modifier or modifier.upper() == "K":
                 return f"{function}([{field}], '{characters}')", {field.casefold()}
 
+    compbl = re.fullmatch(
+        r"(?i)COMPBL\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)", expression
+    )
+    if compbl is not None:
+        field = compbl.group(1)
+        return f"ReplaceRegEx([{field}], ' {{2,}}', ' ')", {field.casefold()}
+
     replacement = replacement_expression(expression)
     if replacement is not None:
         return replacement

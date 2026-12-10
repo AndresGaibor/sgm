@@ -1105,6 +1105,54 @@ def test_compress_space_modifier_corpus_case_serializes_to_local_dfw():
     )
 
 
+def test_compbl_maps_only_a_simple_field_and_preserves_pending_compounds():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=compbl(text); run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [
+        {"name": "result", "expression": "ReplaceRegEx([text], ' {2,}', ' ')"}
+    ]
+    assert derived.evidence
+
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=compbl(text || suffix); run;"}
+    )
+    pending = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert pending.kind == "Pending:derive"
+    assert pending.evidence
+
+
+def test_compbl_corpus_case_serializes_to_local_dfw():
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "corpus"
+        / "L4"
+        / "l4_138_vec_compbl_sin_literales"
+        / "programa.sas"
+    )
+    compiled, _ = compile_project({str(path): path.read_text(encoding="utf-8")})
+    mapped = map_graph(compiled[str(path)].plan.graph)
+
+    serialized = serialize_local_dfw(mapped)
+
+    assert serialized["dataflow"]["graph"]["nodes"]
+    assert any(
+        node.params.get("fields") == [
+            {
+                "name": "RESULTADO",
+                "expression": "ReplaceRegEx([TEXTO], ' {2,}', ' ')",
+            }
+        ]
+        for node in mapped.nodes
+    )
+
+
 def test_compress_maps_literal_lists_keep_modifier_and_digit_class():
     for expression, expected in (
         ("COMPRESS(text, '12')", "PurgeChar([text], '12')"),

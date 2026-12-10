@@ -9587,6 +9587,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Auditoría del saldo: 92 nodos de rama siguen `Pending:map` en 88 casos, mayormente por `continue`, destinos no resueltos o expresiones compuestas.
 - TDD: primero falló la prueba del mapa mixto; tras el cambio pasan las pruebas focales y los módulos DataFlow (108 pruebas). `uv run ruff check .` y `uv run python tools/ci.py` quedaron en verde: 7.296 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. No se invoca OpenSpec ni se accede al tenant.
 
+## Hito 374 (2026-12-10). Mapear COMPBL de campo simple
+
+- Se traduce `COMPBL(campo_simple)` a `ReplaceRegEx([campo], ' {2,}', ' ')`. La regla reduce secuencias de espacios a uno sin recortar espacios aislados al inicio o al final. Las expresiones compuestas permanecen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF pp. 552–553; Qlik documenta reemplazo de todas las coincidencias con `ReplaceRegEx`. Estado parcial por missing/NULL, tipo de campo y motor DataFlow real no validados.
+- TDD: las dos pruebas fallaban antes del cambio; ahora comprueban el candidato, el rechazo de argumento compuesto y la serialización local del vector `l4_138_vec_compbl_sin_literales`.
+- Medición diferencial en el corpus fijo: 169→170 de 388 `.dfw` estructuralmente serializables (43,56%→43,81%), +1 caso y +0,26 puntos, sin regresiones. Nuevo: `l4_138_vec_compbl_sin_literales`.
+- Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.323 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. `git diff --check` OK.
+- No se usa OpenSpec ni se ejecuta SAS/Qlik o tenant; no se modifican `main` ni Talend y no se hace push.
+
 ## Hito 373 (2026-12-10). Mapear COMPRESS con modificador S aislado
 
 - Se mapea `COMPRESS(campo_simple, '', 'S'|'s')` con `PurgeChar` y concatenación explícita de espacio, `Chr(9)` a `Chr(13)` y `Chr(160)`, cubriendo blancos SAS incluidos NBSP. Charlist adicional, modificador combinado y argumento compuesto siguen pendientes.
