@@ -132,12 +132,12 @@ entries:
     nombre: SUM Function (por fila)
     fuente: lefunctionsref.pdf, p. 1580
     estado: reconocida
-    nota: 'oráculo, intérprete y Talend omiten argumentos numéricos faltantes; todos faltantes produce faltante; el agregado de grupos SQL es una ruta separada'
+    nota: 'oráculo, intérprete y Talend omiten argumentos numéricos faltantes; DataFlow parcial para campos simples usa RangeSum con guardia all-missing; validar tipos y conversión missing SAS/NULL Qlik; el agregado de grupos SQL es una ruta separada'
   - id: mean-row-function
     nombre: MEAN Function (por fila)
     fuente: lefunctionsref.pdf, p. 1233
     estado: reconocida
-    nota: 'promedia argumentos numéricos no faltantes; sin valores numéricos devuelve faltante'
+    nota: 'promedia argumentos numéricos no faltantes; DataFlow parcial para campos simples usa RangeAvg con guardia all-missing; validar tipos y conversión missing SAS/NULL Qlik'
   - id: min-function
     nombre: MIN Function
     fuente: lefunctionsref.pdf, p. 1236

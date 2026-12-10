@@ -50,6 +50,10 @@ _SCAN_FUNCTION = re.compile(
     r"(?P=quote)\s*\)"
 )
 _UNSAFE_SCAN_DELIMITERS = frozenset("\\'\"$%&")
+_RANGE_REDUCTION = re.compile(
+    r"(?i)(?P<function>SUM|MEAN)\s*\(\s*(?P<fields>"
+    r"[A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*)\s*\)"
+)
 
 
 def _qlik_text_literal(expression: str) -> str | None:
@@ -94,6 +98,18 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
                 f"If(IsNull({extraction}), ' ', {extraction})",
                 {field.casefold()},
             )
+
+    range_reduction = _RANGE_REDUCTION.fullmatch(expression)
+    if range_reduction is not None:
+        function = range_reduction.group("function").upper()
+        fields = [field.strip() for field in range_reduction.group("fields").split(",")]
+        arguments = ", ".join(f"[{field}]" for field in fields)
+        all_missing = " and ".join(f"IsNull([{field}])" for field in fields)
+        qlik_function = "RangeSum" if function == "SUM" else "RangeAvg"
+        return (
+            f"If({all_missing}, Null(), {qlik_function}({arguments}))",
+            {field.casefold() for field in fields},
+        )
 
     numeric_function = _NUMERIC_FUNCTION.fullmatch(expression)
     if numeric_function is not None:

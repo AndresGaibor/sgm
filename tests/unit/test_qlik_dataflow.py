@@ -1213,6 +1213,80 @@ def test_scan_cases_in_local_corpus_serialize_to_dataflow(case_id):
     assert any("SubFieldRegEx" in expression for expression in expressions)
 
 
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    (
+        (
+            "SUM(a, b)",
+            "If(IsNull([a]) and IsNull([b]), Null(), RangeSum([a], [b]))",
+        ),
+        (
+            "SUM(a, b, c)",
+            "If(IsNull([a]) and IsNull([b]) and IsNull([c]), Null(), "
+            "RangeSum([a], [b], [c]))",
+        ),
+        (
+            "MEAN(a, b, c)",
+            "If(IsNull([a]) and IsNull([b]) and IsNull([c]), Null(), "
+            "RangeAvg([a], [b], [c]))",
+        ),
+        ("MEAN(a)", "If(IsNull([a]), Null(), RangeAvg([a]))"),
+    ),
+)
+def test_row_sum_and_mean_map_to_qlik_range_functions(expression, expected):
+    compiled, _ = compile_project(
+        {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+    )
+
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+    assert derived.kind == "Calculate fields"
+    assert derived.status == "parcial"
+    assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+
+
+def test_row_sum_and_mean_keep_non_field_or_empty_arguments_pending():
+    for expression in (
+        "SUM()",
+        "SUM(1, 2)",
+        "SUM(a + b, c)",
+        "MEAN(of a-b)",
+        "MEAN(a, 2)",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+
+
+@pytest.mark.parametrize(
+    "case_id",
+    (
+        "l4_159_vec_sum_sin_literales_a2_NN",
+        "l4_160_vec_sum_sin_literales_a3_NNN",
+        "l4_161_vec_mean_sin_literales_a3_NNN",
+        "l4_162_vec_mean_sin_literales_a1_N",
+    ),
+)
+def test_row_sum_and_mean_corpus_cases_serialize_to_dataflow(case_id):
+    source_path = Path(__file__).parents[1] / "corpus" / "L4" / case_id / "programa.sas"
+    compiled, _ = compile_project({"p.sas": source_path.read_text(encoding="utf-8")})
+
+    document = serialize_local_dfw(map_graph(compiled["p.sas"].plan.graph))
+
+    calculated = [
+        node["component"]["properties"]["configuration"].get("calculateFields")
+        for node in document["dataflow"]["graph"]["nodes"]
+    ]
+    expressions = [
+        field["expressionStatement"] for fields in calculated if fields for field in fields
+    ]
+    assert any("RangeSum(" in expression or "RangeAvg(" in expression for expression in expressions)
+
+
 def test_numeric_input_w_informat_maps_with_explicit_decimal_settings():
     for expression, expected in (
         (

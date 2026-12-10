@@ -9587,6 +9587,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Auditoría del saldo: 92 nodos de rama siguen `Pending:map` en 88 casos, mayormente por `continue`, destinos no resueltos o expresiones compuestas.
 - TDD: primero falló la prueba del mapa mixto; tras el cambio pasan las pruebas focales y los módulos DataFlow (108 pruebas). `uv run ruff check .` y `uv run python tools/ci.py` quedaron en verde: 7.296 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. No se invoca OpenSpec ni se accede al tenant.
 
+## Hito 372 (2026-12-10). Mapear SUM y MEAN por fila
+
+- Se mapean `SUM`/`MEAN` de DATA step con una o más referencias simples a campos mediante las funciones por fila `RangeSum`/`RangeAvg`. Un guard `IsNull` devuelve `Null()` si todos los argumentos faltan, preservando el caso documentado por SAS. Literales, expresiones dentro de argumentos y `OF` quedan pendientes; SQL `SUM`/`MEAN` agregado sigue por su ruta separada.
+- Evidencia: SAS LEFUNCTIONSREF pp. 1233 y 1580; Qlik documenta `RangeAvg`, `RangeSum` (incluido que todos NULL da 0) y `Null()`. El estado permanece parcial por tipos de columna, missing especiales SAS, mapping del conector a NULL y ejecución DataFlow real.
+- TDD: primero fallaron las pruebas para cuatro expresiones simples y los cuatro casos existentes del corpus. Tras implementar, pasan casos positivos, rechazos de argumentos no simples y serialización `.dfw` local.
+- Medición diferencial contra Hito 371 en el mismo corpus: 164→168/388 `.dfw` serializables (42,27%→43,30%), +4 y +1,03 puntos, cero regresiones. Nuevos: `l4_159_vec_sum_sin_literales_a2_NN`, `l4_160_vec_sum_sin_literales_a3_NNN`, `l4_161_vec_mean_sin_literales_a3_NNN` y `l4_162_vec_mean_sin_literales_a1_N`.
+- Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.318 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo y tablero OK. `git diff --check` OK.
+- No se usó OpenSpec ni se ejecutó SAS/Qlik o tenant; no se modificaron `main` ni Talend, y no se hizo push.
+
 ## Hito 371 (2026-12-10). Mapear SCAN con charlist explícito
 
 - Se mapea `SCAN(campo_simple, n_positivo_constante, charlist_ASCII_literal)` sin modificadores a una expresión Qlik de `Calculate fields`: normaliza delimitadores iniciales/finales con `ReplaceRegEx`, extrae por conjunto de caracteres y repeticiones con `SubFieldRegEx`, y convierte una salida NULL a blanco. Se mantienen pendientes delimitador omitido, modificadores, conteo no positivo/dinámico, argumento compuesto y charlist con expansión/escape inseguro.

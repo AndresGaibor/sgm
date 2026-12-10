@@ -174,6 +174,12 @@ def _derive_nodes(
                 "La conversión INPUT se limita a informat numérico w. con d=0; la notación "
                 "científica y los valores missing/invalidos deben validarse en Qlik."
             )
+        elif isinstance(expression, str) and re.match(r"(?i)(SUM|MEAN)\s*\(", expression.strip()):
+            notes[2] = (
+                "SUM/MEAN se limitan a campos simples. RangeSum/RangeAvg trabajan por fila; "
+                "se preserva missing total con Null(), pero el tipo numérico y la conversión "
+                "de missing SAS a NULL Qlik deben validarse en el conector y en DataFlow real."
+            )
         elif isinstance(expression, str) and re.match(r"(?i)LENGTHN?\s*\(", expression.strip()):
             notes[2] = (
                 "LENGTH/LENGTHN requieren entrada de texto: SAS mide bytes y omite blancos "
