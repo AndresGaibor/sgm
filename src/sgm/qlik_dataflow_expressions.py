@@ -264,12 +264,18 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
 
     compress = re.fullmatch(
         r"(?i)COMPRESS\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*'([^']*)'"
-        r"\s*(?:,\s*(['\"])(K|D|I|A|L)\3\s*)?\)",
+        r"\s*(?:,\s*(['\"])(K|D|I|A|L|S)\3\s*)?\)",
         expression,
     )
     if compress is not None:
         field, characters, modifier = compress.group(1, 2, 4)
         if characters.isascii() and characters.isprintable():
+            if modifier and modifier.upper() == "S" and not characters:
+                return (
+                    "PurgeChar(["
+                    f"{field}], ' ' & Chr(9) & Chr(10) & Chr(11) & Chr(12) & Chr(13) & Chr(160))",
+                    {field.casefold()},
+                )
             letter_classes = {
                 "A": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
                 "L": "abcdefghijklmnopqrstuvwxyz",

@@ -1049,6 +1049,62 @@ def test_compress_maps_ascii_alphabet_classes_and_rejects_other_forms():
         assert derived.evidence
 
 
+def test_compress_maps_space_modifier_to_explicit_sas_space_characters():
+    expected = "PurgeChar([text], ' ' & Chr(9) & Chr(10) & Chr(11) & Chr(12) & Chr(13) & Chr(160))"
+    for modifier in ("S", "s"):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result=COMPRESS(text, '', '{modifier}'); run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.evidence
+
+
+def test_compress_space_modifier_keeps_combined_or_character_list_forms_pending():
+    for expression in (
+        "COMPRESS(text, '', 'DS')",
+        "COMPRESS(text, 'x', 'S')",
+        "COMPRESS(text || suffix, '', 'S')",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Pending:derive"
+        assert derived.evidence
+
+
+def test_compress_space_modifier_corpus_case_serializes_to_local_dfw():
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "corpus"
+        / "L4"
+        / "l4_105_vec_compress_omitido_ss"
+        / "programa.sas"
+    )
+    compiled, _ = compile_project({str(path): path.read_text(encoding="utf-8")})
+
+    mapped = map_graph(compiled[str(path)].plan.graph)
+    serialized = serialize_local_dfw(mapped)
+
+    assert serialized["dataflow"]["graph"]["nodes"]
+    assert any(
+        node.params.get("fields") == [
+            {
+                "name": "RESULTADO",
+                "expression": "PurgeChar([TEXTO], ' ' & Chr(9) & Chr(10) & Chr(11) & Chr(12) & Chr(13) & Chr(160))",
+            }
+        ]
+        for node in mapped.nodes
+    )
+
+
 def test_compress_maps_literal_lists_keep_modifier_and_digit_class():
     for expression, expected in (
         ("COMPRESS(text, '12')", "PurgeChar([text], '12')"),

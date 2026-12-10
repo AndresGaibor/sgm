@@ -9587,6 +9587,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Auditoría del saldo: 92 nodos de rama siguen `Pending:map` en 88 casos, mayormente por `continue`, destinos no resueltos o expresiones compuestas.
 - TDD: primero falló la prueba del mapa mixto; tras el cambio pasan las pruebas focales y los módulos DataFlow (108 pruebas). `uv run ruff check .` y `uv run python tools/ci.py` quedaron en verde: 7.296 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. No se invoca OpenSpec ni se accede al tenant.
 
+## Hito 373 (2026-12-10). Mapear COMPRESS con modificador S aislado
+
+- Se mapea `COMPRESS(campo_simple, '', 'S'|'s')` con `PurgeChar` y concatenación explícita de espacio, `Chr(9)` a `Chr(13)` y `Chr(160)`, cubriendo blancos SAS incluidos NBSP. Charlist adicional, modificador combinado y argumento compuesto siguen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF pp. 588–589; Qlik documenta `PurgeChar`, `Chr` y su disponibilidad en campos calculados. Estado parcial por restricción SBCS, charset, missing/NULL, tipo de campo y falta de ejecución real en DataFlow.
+- TDD: la prueba de mapeo falló primero con `Pending:derive`; tras el cambio verifica mayúscula/minúscula, formas rechazadas y serialización local del caso real `l4_105_vec_compress_omitido_ss`.
+- Medición diferencial en el corpus fijo: 168→169 de 388 `.dfw` estructuralmente serializables (43,30%→43,56%), +1 caso y +0,26 puntos, sin regresiones. Nuevo: `l4_105_vec_compress_omitido_ss`.
+- Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.321 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. `git diff --check` OK.
+- No se usa OpenSpec ni se ejecuta SAS/Qlik o tenant; no se modifican `main` ni Talend, y no se hace push.
+
 ## Hito 372 (2026-12-10). Mapear SUM y MEAN por fila
 
 - Se mapean `SUM`/`MEAN` de DATA step con una o más referencias simples a campos mediante las funciones por fila `RangeSum`/`RangeAvg`. Un guard `IsNull` devuelve `Null()` si todos los argumentos faltan, preservando el caso documentado por SAS. Literales, expresiones dentro de argumentos y `OF` quedan pendientes; SQL `SUM`/`MEAN` agregado sigue por su ruta separada.
