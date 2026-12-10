@@ -9587,6 +9587,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Auditoría del saldo: 92 nodos de rama siguen `Pending:map` en 88 casos, mayormente por `continue`, destinos no resueltos o expresiones compuestas.
 - TDD: primero falló la prueba del mapa mixto; tras el cambio pasan las pruebas focales y los módulos DataFlow (108 pruebas). `uv run ruff check .` y `uv run python tools/ci.py` quedaron en verde: 7.296 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. No se invoca OpenSpec ni se accede al tenant.
 
+## Hito 371 (2026-12-10). Mapear SCAN con charlist explícito
+
+- Se mapea `SCAN(campo_simple, n_positivo_constante, charlist_ASCII_literal)` sin modificadores a una expresión Qlik de `Calculate fields`: normaliza delimitadores iniciales/finales con `ReplaceRegEx`, extrae por conjunto de caracteres y repeticiones con `SubFieldRegEx`, y convierte una salida NULL a blanco. Se mantienen pendientes delimitador omitido, modificadores, conteo no positivo/dinámico, argumento compuesto y charlist con expansión/escape inseguro.
+- Evidencia: SAS LEFUNCTIONSREF pp. 1504–1506 documenta SCAN, ocurrencia positiva, delimitadores del charlist, omisión de delimitadores consecutivos/extremos sin `M`, y restricción SBCS. Qlik documenta `SubFieldRegEx`, `ReplaceRegEx` y las expresiones de `Calculate fields`. El estado es parcial: missing/NULL, tipo/longitud, charset y función en el motor DataFlow real no están verificados.
+- TDD: la prueba previa fallaba con `Pending:derive`; las pruebas sintéticas ahora validan la expresión generada, el serializador local y el rechazo de formas fuera del subconjunto. Se verifican también los tres casos del corpus que cambian de estado.
+- Medición diferencial en los mismos 388 casos: 161→164 `.dfw` serializables (41,49%→42,27%), +3 y +0,77 puntos, sin regresiones en los casos anteriores. Nuevos: `l4_123_vec_scan_3_s2c`, `l4_124_vec_scan_2_s2c`, `l4_15_scan_delimitador_fuera_de_rango`.
+- Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.309 aprobadas, 655 omitidas y 145 xfailed; cruces del corpus, oráculo y tablero OK. Focal de catálogo/SCAN: 42 aprobadas. `git diff --check` OK.
+- No se usó OpenSpec ni se ejecutó SAS/Qlik o tenant; no se modificaron `main` ni Talend y no se hizo push.
+
 ## Hito 370 (2026-12-10). Clasificar nodos y parámetros CPF
 
 - `CpfNode` registra los nombres de parámetros y `CpfProject.node_inventory()` resume tipos, recuento y claves por tipo. No retiene los valores de nodos `query`, `task` e `import`; pueden contener rutas o información sensible. Los bloques de `code` siguen disponibles solo como texto en memoria.

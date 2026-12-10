@@ -44,6 +44,12 @@ _FIND_FUNCTION = re.compile(
     r"(?:\s*,\s*(?:(?P<modifier_quote>['\"])(?P<modifier>I)"
     r"(?P=modifier_quote)|(?P<start>[1-9]\d*)|,\s*(?P<empty_start>[1-9]\d*)))?\s*\)"
 )
+_SCAN_FUNCTION = re.compile(
+    r"(?i)SCAN\s*\(\s*(?P<field>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+    r"(?P<count>[1-9]\d*)\s*,\s*(?P<quote>['\"])(?P<delimiters>[^'\"]+)"
+    r"(?P=quote)\s*\)"
+)
+_UNSAFE_SCAN_DELIMITERS = frozenset("\\'\"$%&")
 
 
 def _qlik_text_literal(expression: str) -> str | None:
@@ -69,6 +75,25 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     text_literal = _qlik_text_literal(expression)
     if text_literal is not None:
         return text_literal, set()
+
+    scan = _SCAN_FUNCTION.fullmatch(expression)
+    if scan is not None:
+        field, count_text, delimiters = scan.group("field", "count", "delimiters")
+        if (
+            delimiters.isascii()
+            and delimiters.isprintable()
+            and not _UNSAFE_SCAN_DELIMITERS.intersection(delimiters)
+        ):
+            regex_chars = "".join(re.escape(char) for char in dict.fromkeys(delimiters))
+            delimiter_pattern = f"[{regex_chars}]+"
+            trimmed = (
+                f"ReplaceRegEx([{field}], '^{delimiter_pattern}|{delimiter_pattern}$', '')"
+            )
+            extraction = f"SubFieldRegEx({trimmed}, '{delimiter_pattern}', {count_text})"
+            return (
+                f"If(IsNull({extraction}), ' ', {extraction})",
+                {field.casefold()},
+            )
 
     numeric_function = _NUMERIC_FUNCTION.fullmatch(expression)
     if numeric_function is not None:

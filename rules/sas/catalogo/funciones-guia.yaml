@@ -243,3 +243,8 @@ entries:
     fuente: lefunctionsref.pdf, p. 1729
     estado: reconocida
     nota: 'intérprete, oráculo y Talend devuelven el año calendario de un serial de fecha SAS'
+  - id: scan-function
+    nombre: SCAN Function
+    fuente: lefunctionsref.pdf, p. 1504
+    estado: reconocida
+    nota: 'Qlik DataFlow parcial: campo simple, ocurrencia positiva constante y charlist ASCII imprimible literal sin modificadores; se normalizan delimitadores repetidos/extremos y se devuelve blanco si falta la ocurrencia; defaults, M/Q/K y otras formas siguen pendientes; validar missing/NULL, SBCS, tipos y función en DataFlow real'

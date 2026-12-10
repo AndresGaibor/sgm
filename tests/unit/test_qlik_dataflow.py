@@ -1,4 +1,7 @@
 from copy import deepcopy
+from pathlib import Path
+
+import pytest
 
 from sgm.compile import compile_project
 from sgm.ir.models import Column, Edge, Graph, Operator
@@ -1132,12 +1135,44 @@ def test_tranwrd_zero_length_or_nonliteral_arguments_stay_pending():
         assert derived.kind == "Pending:derive"
 
 
-def test_scan_simple_field_and_positive_occurrences_stay_pending_without_safe_dataflow_function():
+def test_scan_simple_field_with_explicit_delimiters_maps_to_subfield_regex():
+    cases = (
+        ("SCAN(text, 1, ',')", 1, ","),
+        ("SCAN(text, 2, ',')", 2, ","),
+        ("SCAN(text, 3, ',|')", 3, ",|"),
+    )
+    for expression, count, delimiters in cases:
+        source = f"data work.out; set work.in; result={expression}; run;"
+        compiled, _ = compile_project({"p.sas": source})
+
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+        escaped = "," if delimiters == "," else ",\\|"
+        pattern = f"[{escaped}]+"
+        extraction = (
+            f"SubFieldRegEx(ReplaceRegEx([text], '^{pattern}|{pattern}$', ''), "
+            f"'{pattern}', {count})"
+        )
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [
+            {"name": "result", "expression": f"If(IsNull({extraction}), ' ', {extraction})"}
+        ]
+        serialized = serialize_local_dfw(map_graph(compiled["p.sas"].plan.graph))
+        assert any(
+            node["component"]["properties"]["configuration"].get("calculateFields")
+            for node in serialized["dataflow"]["graph"]["nodes"]
+        )
+
+
+def test_scan_default_modifiers_dynamic_arguments_and_compounds_stay_pending():
     for expression in (
-        "SCAN(text, 1, ',')",
-        "SCAN(text, 2, ',')",
-        "SCAN(text, 3, ',')",
         "SCAN(text, 2)",
+        "SCAN(text, 2, ',|', 'M')",
+        "SCAN(text, occurrence, ',')",
+        "SCAN(TRIM(text), 2, ',')",
+        "SCAN(text, 0, ',')",
+        "SCAN(text, 2, '\\\\')",
     ):
         source = f"data work.out; set work.in; result={expression}; run;"
         compiled, _ = compile_project({"p.sas": source})
@@ -1146,6 +1181,36 @@ def test_scan_simple_field_and_positive_occurrences_stay_pending_without_safe_da
 
         assert derived.kind == "Pending:derive"
         assert derived.params["assignments"] == [{"target": "result", "expression": expression}]
+
+
+@pytest.mark.parametrize(
+    "case_id",
+    (
+        "l4_123_vec_scan_3_s2c",
+        "l4_124_vec_scan_2_s2c",
+        "l4_15_scan_delimitador_fuera_de_rango",
+    ),
+)
+def test_scan_cases_in_local_corpus_serialize_to_dataflow(case_id):
+    source_path = (
+        Path(__file__).parents[1] / "corpus" / "L4" / case_id / "programa.sas"
+    )
+    compiled, _ = compile_project({"p.sas": source_path.read_text(encoding="utf-8")})
+
+    document = serialize_local_dfw(map_graph(compiled["p.sas"].plan.graph))
+
+    processors = document["dataflow"]["graph"]["nodes"]
+    calculate_fields = [
+        node["component"]["properties"]["configuration"].get("calculateFields")
+        for node in processors
+    ]
+    expressions = [
+        field["expressionStatement"]
+        for fields in calculate_fields
+        if fields
+        for field in fields
+    ]
+    assert any("SubFieldRegEx" in expression for expression in expressions)
 
 
 def test_numeric_input_w_informat_maps_with_explicit_decimal_settings():
