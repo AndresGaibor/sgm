@@ -2198,3 +2198,63 @@ def test_branched_map_maps_homogeneous_or_and_keeps_mixed_logic_pending():
     )
     unsupported = map_graph(graph)
     assert next(node for node in unsupported.nodes if node.id == "map").kind == "Pending:map"
+
+
+def test_branched_map_supports_mixed_conditional_and_unconditional_routes():
+    source = """data work.first work.common work.other;
+      set work.input;
+      if value = 1 then output work.first work.common;
+      else output work.common work.other;
+    run;"""
+    compiled, _ = compile_project({"p.sas": source})
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    assert not any(node.kind == "Pending:map" for node in result.nodes)
+    fork = next(node for node in result.nodes if node.kind == "Fork")
+    common_edge = next(edge for edge in result.edges if edge.dataset.casefold() == "work.common")
+    assert common_edge.src == fork.id
+    assert common_edge.src_port == "OPTIONAL_1"
+
+    serialize_local_dfw(result)
+
+
+def test_branched_map_merges_repeated_output_with_union_all():
+    graph = Graph()
+    graph.add_operator(Operator("source", "read", {"dataset": "WORK.input"}))
+    graph.add_operator(
+        Operator(
+            "map",
+            "map",
+            {
+                "steps": [],
+                "outputs": ["WORK.common"],
+                "branches": [
+                    {"expression": "value = 1", "outputs": ["WORK.common"]},
+                    {"expression": "value = 2", "outputs": ["WORK.common"]},
+                ],
+            },
+        )
+    )
+    graph.add_operator(Operator("target", "write", {"dataset": "WORK.common"}))
+    graph.add_edge(Edge("source", "map", "WORK.input"))
+    graph.add_edge(Edge("map", "target", "WORK.common"))
+
+    result = map_graph(graph)
+
+    shared = next(node for node in result.nodes if node.kind == "Union")
+    assert shared.params["union_all"] is True
+    assert len(shared.params["input_order"]) == 2
+    assert not any(node.kind == "Pending:map" for node in result.nodes)
+
+    document = serialize_local_dfw(result)
+    union = next(
+        node for node in document["dataflow"]["graph"]["nodes"]
+        if node["component"]["type"] == "union"
+    )
+    assert union["component"]["properties"]["configuration"]["unionAll"] is True
+    incoming = [
+        edge for edge in document["dataflow"]["graph"]["edges"]
+        if edge["targetHandle"] in {item["id"] for item in union["handles"]["incoming"]}
+    ]
+    assert len(incoming) == 2
