@@ -148,14 +148,23 @@ def run(graph: Graph, ctx: PassContext) -> PassLog:
         if len(group) < 2:
             continue
         ops = [op for _, read, filt in group for op in (read, filt)]
+        branches = []
+        for _, _, filt in group:
+            destinations = list(filt.params.get("outputs", []))
+            branch = {
+                "expression": filt.params.get("expression", ""),
+                "outputs": destinations,
+            }
+            consumers = graph.successors(filt.id)
+            if (
+                not destinations
+                and len(consumers) == 1
+                and graph.operator(consumers[0]).kind == "aggregate"
+            ):
+                branch["consumer"] = consumers[0]
+            branches.append(branch)
         params = {
-            "branches": [
-                {
-                    "expression": flt.params.get("expression", ""),
-                    "outputs": list(flt.params.get("outputs", [])),
-                }
-                for _, _, flt in group
-            ]
+            "branches": branches
         }
         merged = Operator(
             id=builder.next_id(),

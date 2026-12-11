@@ -149,13 +149,13 @@ def scalar_aggregate_script_node(
     input_kind: str | None,
     aggregations: object,
 ) -> DataFlowNode:
-    """Emite SUM/AVG/MEAN escalar cuando el esquema numérico está demostrado."""
-    if input_kind not in {"read", "read_file"}:
+    """Emite SUM/AVG/MEAN escalar desde una fuente directa o un Filter mapeado."""
+    if input_kind not in {"read", "read_file", "filter"}:
         return _pending(
             node_id,
             params,
             evidence,
-            "El agregado escalar Qlik Script requiere una fuente directa.",
+            "El agregado escalar Qlik Script requiere fuente directa o un Filter mapeado.",
         )
     if params.get("pendiente"):
         return _pending(

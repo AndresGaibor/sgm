@@ -1,5 +1,14 @@
 # PROGRESS
 
+## Hito 382 (2026-12-11). Traducir agregados SQL tras ramas de filtros con Qlik Script
+
+- `p06_flow_fusion` conserva el consumidor agregado explícito de cada filtro SQL cuando varias lecturas del mismo origen se compactan en un `map`. El traductor acepta únicamente ramas filtradas con consumidor agregado escalar único, emite `Fork` y un `Filter` por rama, propaga el esquema acreditado de la lectura y enruta cada consumidor a su filtro correspondiente.
+- Cada agregado escalar `SUM`, `AVG` o `MEAN` usa `Resident [LOCAL_ONLY_<id-del-filtro>]`; la etiqueta del nodo Filter en el `.dfw` local coincide con el nombre usado por Script. Qlik documenta que las tablas de entrada conectadas se muestran para insertar sus nombres en el editor Script. La muestra adjunta `normalización.dfw` coincide con esto para una fuente conectada. El `.dfw` resultante sigue sintético: etiquetas de nodos anteriores a Filter, missing/NULL, precedencia entre condiciones y ejecución real no están validados.
+- Formas con consumidores duplicados, ramas sin filtro compatible, destinos explícitos, `continue`, consumidores no agregados, grupos o esquema no demostrado siguen pendientes. No se adivina la relación entre ramas: cada rama lleva su `consumer` explícito desde la fusión y se valida contra los sucesores de la IR.
+- TDD: la prueba del flujo SQL ramificado fallaba antes con agregados `Pending`; pasa ahora con dos Scripts, dos filtros conectados y serialización local. Las pruebas focales de mapeo, agregados y fusión pasan (159); la suite completa pasa (7.343 aprobadas, 655 omitidas y 145 xfailed); Ruff pasa.
+- Corpus fijo de 388 casos: **202/388 (52,06%)** sin esquemas adicionales; **207/388 (53,35%)** con esquemas completos no pendientes de `caso.yaml`, +1 caso y +0,26 pp respecto a Hito 381. Nuevo caso serializable: `l3_07_total_origen_y_salida`; los cuatro casos del Hito 380 permanecen serializables y no hay pérdidas. La medición es estructural y la cifra base no cambia porque las tablas `PROC IMPORT` no tienen tipos disponibles por omisión.
+- CI integral `uv run python tools/ci.py`: **todo verde**; Ruff (0,4 s), suite (7.343 aprobadas, 655 omitidas, 145 xfailed; 230,8 s), cruces del corpus (9,5 s), oráculo (1,7 s) y tablero informativo (20,1 s). Se repetirá sobre este árbol actualizado para registrar la huella que exige el gancho pre-commit. No se usa OpenSpec ni se ejecuta SAS, Qlik o tenant. No se modifica `main` ni Talend, y no se hace push.
+
 ## Hito 381 (2026-12-11). Traducir agregados escalares con Qlik Script
 
 - Se añade traducción parcial de `SUM`, `AVG` y `MEAN` escalares de `PROC SQL` (sin `GROUP BY`) a un `Script` DataFlow. Solo se acepta una entrada fuente directa (`read`/`read_file`), campos simples con tipos numéricos demostrados, alias únicos y orden explícito. El `LOAD` agrega sobre `Resident` sin `Group By`, conserva `NoConcatenate` y `Drop Table`; `MEAN` emite `Avg`.

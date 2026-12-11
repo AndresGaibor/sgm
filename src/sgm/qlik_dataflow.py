@@ -9,7 +9,7 @@ from functools import lru_cache
 from sgm.ir.models import Column, Graph, Operator
 from sgm.qlik_dataflow_aggregates import aggregate_node
 from sgm.qlik_dataflow_basic import _SIMPLE_FIELD, _derive_nodes, _node
-from sgm.qlik_dataflow_branches import lower_branched_map
+from sgm.qlik_dataflow_branches import lower_aggregate_consumer_map, lower_branched_map
 from sgm.qlik_dataflow_conditionals import dataflow_filter_configuration
 from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik_dataflow_processors import distinct_node, join_node, sort_node, union_node
@@ -355,12 +355,31 @@ def map_graph(graph: Graph) -> DataFlowGraph:
             distinct_projections[projection.id] = names
     by_operator = {}
     branch_maps = {}
+    schema_by_operator = {operator.id: operator.schema for operator in graph.operators()}
+    scalar_input_routes = {}
     for op_id in graph.topological():
         input_order = _input_order(graph, op_id)
         predecessors = graph.predecessors(op_id)
-        input_schema = graph.operator(input_order[0]).schema if len(input_order) == 1 else None
+        input_schema = schema_by_operator.get(input_order[0]) if len(input_order) == 1 else None
         operator = graph.operator(op_id)
         if operator.kind == "map" and "branches" in operator.params:
+            consumers = {
+                consumer_id: {
+                    "kind": graph.operator(consumer_id).kind,
+                    **graph.operator(consumer_id).params,
+                }
+                for consumer_id in graph.successors(op_id)
+            }
+            routed = lower_aggregate_consumer_map(
+                operator.id, operator.params, operator.evidence, len(input_order), consumers
+            )
+            if routed is not None and set(routed.consumers) == set(consumers):
+                by_operator[op_id] = routed.nodes
+                branch_maps[op_id] = routed
+                schema_by_operator[op_id] = input_schema
+                for consumer_id, endpoint in routed.consumers.items():
+                    scalar_input_routes[consumer_id] = (endpoint[0], input_schema)
+                continue
             lowered = lower_branched_map(
                 operator.id, operator.params, operator.evidence, len(input_order)
             )
@@ -372,17 +391,35 @@ def map_graph(graph: Graph) -> DataFlowGraph:
                 if lowered.entry is not None:
                     branch_maps[op_id] = lowered
                 continue
+        original_input_order = input_order
+        input_kind = (
+            graph.operator(predecessors[0]).kind if len(predecessors) == 1 else None
+        )
+        routed_input = scalar_input_routes.get(op_id)
+        if routed_input is not None:
+            input_order = [routed_input[0]]
+            input_schema = routed_input[1]
+            input_kind = "filter"
         by_operator[op_id] = _nodes_for(
             operator,
             input_order,
             distinct_projections.get(op_id),
             input_schema,
-            _projected_fields(graph, input_order),
-            graph.operator(predecessors[0]).kind if len(predecessors) == 1 else None,
+            _projected_fields(graph, original_input_order),
+            input_kind,
             graph.operator(predecessors[0]).params.get("dataset")
             if len(predecessors) == 1
             else None,
         )
+        if input_schema and operator.kind == "map":
+            steps = operator.params.get("steps")
+            if isinstance(steps, list) and all(
+                isinstance(step, dict) and step.get("kind") in {"filter", "sort"}
+                for step in steps
+            ):
+                schema_by_operator[op_id] = input_schema
+        elif input_schema and operator.kind in {"filter", "sort"}:
+            schema_by_operator[op_id] = input_schema
     nodes = [node for group in by_operator.values() for node in group]
     edges = []
     for op_id, group in by_operator.items():
@@ -423,7 +460,13 @@ def map_graph(graph: Graph) -> DataFlowGraph:
 
     mapped_edges = {}
     for edge in graph.edges():
-        for source, source_port in nearest_source(edge.src, edge.dataset):
+        routed_source = branch_maps.get(edge.src)
+        if routed_source is not None and edge.dst in routed_source.consumers:
+            endpoint = routed_source.consumers[edge.dst]
+            sources = ((node_by_id[endpoint[0]], endpoint[1]),)
+        else:
+            sources = nearest_source(edge.src, edge.dataset)
+        for source, source_port in sources:
             for target in nearest_target(edge.dst):
                 mapped_edges.setdefault(
                     (source.id, target.id, source_port),

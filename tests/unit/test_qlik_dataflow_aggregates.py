@@ -219,6 +219,70 @@ def test_scalar_sum_stays_pending_without_a_proven_input_schema():
     assert "requiere esquema tipado" in aggregate.notes[0]
 
 
+def test_scalar_sum_can_read_the_named_output_of_a_mapped_filter():
+    source = (
+        "proc sql; create table work.out as "
+        "select sum(amount) as TOTAL from sales where region = 'WEST'; quit;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+    graph = compiled["p.sas"].plan.graph
+    aggregate = next(operator for operator in graph.operators() if operator.kind == "aggregate")
+    filter_id = graph.predecessors(aggregate.id)[0]
+    graph.operator(filter_id).schema = [
+        Column("region", "String", source="catalog"),
+        Column("amount", "Double", source="catalog"),
+    ]
+
+    result = map_graph(graph)
+
+    script = next(node for node in result.nodes if node.id == aggregate.id)
+    assert script.kind == "Script"
+    assert f"Resident [LOCAL_ONLY_{filter_id}]" in script.params["script"]
+    serialized = serialize_local_dfw(result)["dataflow"]["graph"]["nodes"]
+    assert any(node["label"] == f"LOCAL_ONLY_{filter_id}" for node in serialized)
+
+
+def test_scalar_aggregates_route_correlated_sql_filters_into_qlik_script():
+    source = (
+        "proc import datafile='sales.csv' out=work.sales dbms=csv replace; run; "
+        "proc sql; "
+        "create table work.web as select sum(amount) as WEB_TOTAL from sales "
+        "where region = 'WEST'; "
+        "create table work.other as select sum(amount) as OTHER_TOTAL from sales "
+        "where region <> 'WEST'; quit;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+    graph = compiled["p.sas"].plan.graph
+    source_operator = next(operator for operator in graph.operators() if operator.kind == "read_file")
+    source_operator.schema = [
+        Column("region", "String", source="file_header"),
+        Column("amount", "Double", source="file_header"),
+    ]
+    branch_map = next(operator for operator in graph.operators() if operator.kind == "map")
+
+    result = map_graph(graph)
+
+    scripts = [node for node in result.nodes if node.kind == "Script"]
+    assert len(scripts) == 2
+    expected_tables = {
+        f"LOCAL_ONLY_{branch_map.id}:branch:1",
+        f"LOCAL_ONLY_{branch_map.id}:branch:2",
+    }
+    assert expected_tables == {
+        next(line.strip().split("Resident [", 1)[1].split("]", 1)[0]
+             for line in node.params["script"].splitlines() if "Resident [" in line)
+        for node in scripts
+    }
+    serialized = serialize_local_dfw(result)
+    assert len(
+        [
+            node
+            for node in serialized["dataflow"]["graph"]["nodes"]
+            if node["component"]["type"] == "script"
+        ]
+    ) == 2
+
+
 def test_count_field_stays_pending_due_to_missing_semantics():
     source = (
         "proc sql; create table work.out as "
