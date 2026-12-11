@@ -1,5 +1,16 @@
 # PROGRESS
 
+## Hito 379 (2026-12-11). Traducir COUNT(*) agrupado y escalar con Qlik Script
+
+- Se incorpora un mapeo parcial de `COUNT(*)` como única agregación a un procesador Qlik `Script` cuando hay una fuente directa (`read`/`read_file`), alias simple y orden de salida demostrado. Acepta tanto `GROUP BY` con claves simples sin renombrar como el conteo escalar sin grupo. `COUNT(campo)`, agregados mixtos y fuentes transformadas siguen pendientes.
+- El script generado carga desde la tabla entrante con `Resident`, usa `NoConcatenate`, agrupa solo si el SAS declara claves y elimina la tabla entrante con `Drop Table`. El serializador `.dfw` agrega un `schemaEntityId` determinista y aplica el máximo documentado de 50 procesadores Script por DataFlow. Source/Target siguen siendo placeholders locales; no se afirma que el archivo generado sea importable.
+- Evidencia: SAS SQLPROC, `Counting All Rows`, p. 82; Qlik documenta `count([distinct] expression | *)` para script de carga y exige `Resident`, `NoConcatenate`, `Drop Table`; también limita a 50 procesadores Script por flujo. Se registran las fuentes en `docs/qlik-dataflow/catalogo-equivalencias-sas-dataflow.md`.
+- Límites semánticos: faltan demostrar existencia/tipos de claves de grupo, comportamiento de grupos missing/NULL, nombres Resident conectados a procesadores reales y ejecución Qlik. Por esto el nodo queda `parcial`, no soportado completamente.
+- TDD: la prueba de `COUNT(*)` directo falló antes del cambio al no producir `Script`; después, 5 pruebas focales pasan, incluyendo generación del `.dfw`, conteo escalar, conservación de `SUM/AVG/MEAN`, `COUNT(campo)` pendiente y agregados sin tipo compatible.
+- Medición diferencial sobre los 388 casos canónicos de `tests/corpus`: 201→202 `.dfw` estructuralmente serializables (51,80%→52,06%), +1 caso y +0,26 puntos porcentuales, sin regresiones. Nuevo: `l3_05_having_conteo`. La medición cuenta únicamente si el grafo local puede serializarse; no certifica equivalencia semántica, importación ni ejecución en Qlik.
+- Verificación: 169 pruebas DataFlow aprobadas en ciclo focal y 35 pruebas focales agregados/serializador aprobadas. `uv run ruff check .` y `uv run python tools/ci.py` quedaron en verde: 7.335 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. `git diff --check` OK.
+- No se usa OpenSpec ni se ejecuta SAS/Qlik o tenant; no se modifican `main` ni Talend y no se hace push.
+
 ## Hito 0. Repositorio nuevo
 
 - Fecha: 2026-10-30

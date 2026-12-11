@@ -45,6 +45,9 @@ def serialize_local_dfw(graph: DataFlowGraph) -> dict[str, Any]:
     if not any(node.kind == "Target" for node in graph.nodes):
         raise ValueError("DataFlowGraph requiere al menos un Target para producir un `.dfw` local.")
     node_map = {node.id: node for node in graph.nodes}
+    script_nodes = [node for node in graph.nodes if node.kind == "Script"]
+    if len(script_nodes) > 50:
+        raise ValueError("DataFlow admite como máximo 50 procesadores Script por flujo.")
     for edge in graph.edges:
         if edge.src not in node_map or edge.dst not in node_map:
             raise ValueError(f"Arista {edge.src} → {edge.dst} refiere nodos inexistentes.")
@@ -86,6 +89,8 @@ def serialize_local_dfw(graph: DataFlowGraph) -> dict[str, Any]:
             properties, node_type = {"configuration": config}, "target"
         else:
             component_type, config = component_for_node(node)
+            if node.kind == "Script":
+                config["schemaEntityId"] = _id(f"script-schema:{node.id}")
             properties, node_type = {"configuration": config}, "processor"
 
         incoming = []

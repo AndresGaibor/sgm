@@ -235,4 +235,12 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
             ],
             "$state": "CONFIGURED",
         }
+    if node.kind == "Script":
+        script = params.get("script")
+        _require(
+            isinstance(script, str) and bool(script.strip()),
+            node,
+            "Script requiere código Qlik no vacío.",
+        )
+        return "script", {"script": script, "$state": "CONFIGURED"}
     raise ValueError(f"Nodo {node.id} ({node.kind}): procesador no representable en `.dfw` local.")

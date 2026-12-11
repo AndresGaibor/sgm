@@ -227,7 +227,12 @@ def _nodes_for(
         if operator.kind == "aggregate":
             return [
                 aggregate_node(
-                    operator.id, operator.params, operator.evidence, input_order, input_schema
+                    operator.id,
+                    operator.params,
+                    operator.evidence,
+                    input_order,
+                    input_schema,
+                    input_kind,
                 )
             ]
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
