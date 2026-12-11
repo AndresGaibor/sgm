@@ -1274,6 +1274,64 @@ def test_min_max_corpus_cases_serialize_to_local_dfw():
         )
 
 
+def test_n_and_nmiss_map_simple_fields_to_explicit_null_counts():
+    for function, expected in (
+        (
+            "N",
+            "If(IsNull([a]), 0, 1) + If(IsNull([b]), 0, 1) + If(IsNull([c]), 0, 1)",
+        ),
+        (
+            "NMISS",
+            "If(IsNull([a]), 1, 0) + If(IsNull([b]), 1, 0) + If(IsNull([c]), 1, 0)",
+        ),
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={function}(a, b, c); run;"}
+        )
+        derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert derived.kind == "Calculate fields"
+        assert derived.status == "parcial"
+        assert derived.params["fields"] == [{"name": "result", "expression": expected}]
+        assert derived.evidence
+        assert "missing" in " ".join(derived.notes).lower()
+
+
+def test_n_and_nmiss_keep_non_simple_or_more_than_three_arguments_pending():
+    for expression in (
+        "n(a, b, c, d)",
+        "nmiss(a + 1, b)",
+        "nmiss(a, 0)",
+        "n(of a--c)",
+    ):
+        compiled, _ = compile_project(
+            {"p.sas": f"data work.out; set work.in; result={expression}; run;"}
+        )
+        pending = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+
+        assert pending.kind == "Pending:derive"
+        assert pending.evidence
+
+
+def test_n_and_nmiss_corpus_cases_serialize_to_local_dfw():
+    for case in (
+        "l4_165_vec_n_sin_literales",
+        "l4_166_vec_nmiss_sin_literales",
+    ):
+        path = Path(__file__).resolve().parents[1] / "corpus" / "L4" / case / "programa.sas"
+        compiled, _ = compile_project({str(path): path.read_text(encoding="utf-8")})
+        mapped = map_graph(compiled[str(path)].plan.graph)
+
+        serialized = serialize_local_dfw(mapped)
+
+        assert serialized["dataflow"]["graph"]["nodes"]
+        assert any(
+            node.params.get("fields")
+            and "IsNull(" in node.params["fields"][0]["expression"]
+            for node in mapped.nodes
+        )
+
+
 def test_compress_maps_literal_lists_keep_modifier_and_digit_class():
     for expression, expected in (
         ("COMPRESS(text, '12')", "PurgeChar([text], '12')"),

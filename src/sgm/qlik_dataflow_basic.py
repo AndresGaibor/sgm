@@ -179,6 +179,13 @@ def _derive_nodes(
                 "Fmod conserva el signo del dividendo, pero no replica el ajuste de precisión "
                 "de MOD SAS; divisor cero y missing/NULL deben validarse en DataFlow."
             )
+        elif isinstance(expression, str) and re.match(
+            r"(?i)(N|NMISS)\s*\(", expression.strip()
+        ):
+            notes[2] = (
+                "N/NMISS requieren argumentos numéricos y las guardas asumen que missing SAS "
+                "llega como NULL Qlik; tipo y missing especiales deben validarse en DataFlow."
+            )
         elif isinstance(expression, str) and re.match(r"(?i)(MIN|MAX)\s*\(", expression.strip()):
             notes[2] = (
                 "MIN/MAX ignoran missing salvo cuando todos faltan; las guardas asumen que SAS "

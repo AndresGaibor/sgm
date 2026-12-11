@@ -9587,6 +9587,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Auditoría del saldo: 92 nodos de rama siguen `Pending:map` en 88 casos, mayormente por `continue`, destinos no resueltos o expresiones compuestas.
 - TDD: primero falló la prueba del mapa mixto; tras el cambio pasan las pruebas focales y los módulos DataFlow (108 pruebas). `uv run ruff check .` y `uv run python tools/ci.py` quedaron en verde: 7.296 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. No se invoca OpenSpec ni se accede al tenant.
 
+## Hito 377 (2026-12-11). Mapear N y NMISS con campos simples
+
+- Se traduce `N` y `NMISS` con una a tres referencias simples en sumas de `If(IsNull(...), ...)`; `N` suma presentes y `NMISS` suma faltantes. No usa agregaciones entre filas. `OF`, más de tres argumentos, constantes y expresiones compuestas siguen pendientes.
+- Evidencia: SAS LEFUNCTIONSREF pp. 1244 y 1250 define el conteo de argumentos numéricos no missing/missing. Qlik documenta `If` e `IsNull` para campos calculados. Estado parcial por tipo numérico, missing especiales y conversión SAS missing→Qlik NULL no validados.
+- TDD: las pruebas nuevas fallaban antes del cambio; ahora comprueban fórmulas, rechazos y serialización de `l4_165_vec_n_sin_literales` y `l4_166_vec_nmiss_sin_literales`.
+- Medición diferencial: 173→175 de 388 `.dfw` estructuralmente serializables (44,59%→45,10%), +2 casos y +0,52 puntos, sin regresiones. Nuevos: `l4_165_vec_n_sin_literales`, `l4_166_vec_nmiss_sin_literales`.
+- Verificación integral: `uv run ruff check .` y `uv run python tools/ci.py` — Ruff OK; 7.331 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK. `git diff --check` OK.
+- No se usa OpenSpec ni se ejecuta SAS/Qlik o tenant; no se modifican `main` ni Talend y no se hace push.
+
 ## Hito 376 (2026-12-10). Mapear MIN y MAX fila a fila
 
 - Se traducen `MIN` y `MAX` con dos o tres referencias simples a una expresión anidada de `If`, `IsNull` y `Null`. No se usa `RangeMin`/`RangeMax`, que no aparecen en la lista de funciones de Qlik para campos calculados. Más de tres campos, literales y argumentos compuestos siguen pendientes.

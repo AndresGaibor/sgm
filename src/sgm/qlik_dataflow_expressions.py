@@ -6,6 +6,7 @@ import re
 from decimal import Decimal
 
 from sgm.qlik_dataflow_dates import qlik_date_expression
+from sgm.qlik_dataflow_expression_counts import numeric_count_expression
 from sgm.qlik_dataflow_expression_extrema import extrema_expression
 from sgm.qlik_dataflow_expression_numeric import int_expression
 from sgm.qlik_dataflow_expression_text import replacement_expression
@@ -84,6 +85,10 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     extrema = extrema_expression(expression)
     if extrema is not None:
         return extrema
+
+    numeric_count = numeric_count_expression(expression)
+    if numeric_count is not None:
+        return numeric_count
 
     scan = _SCAN_FUNCTION.fullmatch(expression)
     if scan is not None:
