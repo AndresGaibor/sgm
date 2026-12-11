@@ -1,4 +1,5 @@
 from sgm.compile import compile_project
+from sgm.ir.models import Column
 from sgm.qlik_dataflow import map_graph
 from sgm.qlik_dataflow_dfw import serialize_local_dfw
 
@@ -110,6 +111,79 @@ def test_scalar_count_star_uses_qlik_script_on_direct_source():
         f"Resident [LOCAL_ONLY_{source_id}]\n"
         f"Drop Table [LOCAL_ONLY_{source_id}];"
     )
+
+
+def test_count_star_matches_normalized_output_order_without_changing_alias_case():
+    source = (
+        "proc sql; create table work.out as select cliente_id, count(*) as TOTAL "
+        "from clientes group by cliente_id; quit;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    script = next(node for node in result.nodes if node.kind == "Script")
+    assert "Count(*) as [TOTAL]" in script.params["script"]
+
+
+def test_count_star_can_share_script_with_sum_when_input_types_are_proven():
+    source = (
+        "proc sql; create table work.out as "
+        "select region, count(*) as N_ROWS, sum(amount) as TOTAL, "
+        "avg(amount) as AVERAGE, mean(amount) as MEAN_VALUE "
+        "from sales group by region; quit;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+    graph = compiled["p.sas"].plan.graph
+    graph.operator("op00001").schema = [
+        Column("region", "String", source="catalog"),
+        Column("amount", "Double", source="catalog"),
+    ]
+
+    result = map_graph(graph)
+
+    script = next(node for node in result.nodes if node.kind == "Script")
+    assert script.status == "parcial"
+    assert "Count(*) as [N_ROWS]" in script.params["script"]
+    assert "Sum([amount]) as [TOTAL]" in script.params["script"]
+    assert "Avg([amount]) as [AVERAGE]" in script.params["script"]
+    assert "Avg([amount]) as [MEAN_VALUE]" in script.params["script"]
+    assert "Group By [region];" in script.params["script"]
+    serialized = serialize_local_dfw(result)["dataflow"]["graph"]["nodes"]
+    assert any(node["component"]["type"] == "script" for node in serialized)
+
+
+def test_count_star_with_sum_stays_pending_without_proven_input_types():
+    source = (
+        "proc sql; create table work.out as "
+        "select region, count(*) as rows, sum(amount) as total "
+        "from sales group by region; quit;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    aggregate = next(node for node in result.nodes if node.kind == "Pending:aggregate")
+    assert "requieren tipos de entrada demostrados" in aggregate.notes[0]
+
+
+def test_count_star_with_sum_rejects_a_proven_non_numeric_field():
+    source = (
+        "proc sql; create table work.out as "
+        "select region, count(*) as rows, sum(amount) as total "
+        "from sales group by region; quit;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+    graph = compiled["p.sas"].plan.graph
+    graph.operator("op00001").schema = [
+        Column("region", "String", source="catalog"),
+        Column("amount", "String", source="catalog"),
+    ]
+
+    result = map_graph(graph)
+
+    aggregate = next(node for node in result.nodes if node.kind == "Pending:aggregate")
+    assert "tipo numérico demostrado para amount" in aggregate.notes[0]
 
 
 def test_count_field_stays_pending_due_to_missing_semantics():

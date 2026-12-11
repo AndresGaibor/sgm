@@ -40,7 +40,7 @@ def aggregate_node(
     )
     if any(_COUNT_STAR.fullmatch(expression.strip()) for expression in expressions):
         return _count_star_script_node(
-            node_id, params, evidence, input_order, input_kind, aggregations
+            node_id, params, evidence, input_order, input_schema, input_kind, aggregations
         )
     if not input_schema:
         return _pending(
@@ -170,10 +170,11 @@ def _count_star_script_node(
     params: dict[str, Any],
     evidence: list[Evidence],
     input_order: list[str],
+    input_schema: list[Column] | None,
     input_kind: str | None,
     aggregations: object,
 ) -> DataFlowNode:
-    """Emite COUNT(*) escalar o agrupado sobre una fuente directa explícita."""
+    """Emite COUNT(*) con SUM/AVG/MEAN tipados sobre una fuente directa explícita."""
     if input_kind not in {"read", "read_file"}:
         return _pending(
             node_id,
@@ -186,26 +187,26 @@ def _count_star_script_node(
         return _pending(
             node_id, params, evidence, "El agregado requiere remezcla SAS no soportada."
         )
-    if (
-        not isinstance(aggregations, list)
-        or len(aggregations) != 1
-        or not isinstance(aggregations[0], dict)
-        or not isinstance(aggregations[0].get("expression"), str)
-        or not _COUNT_STAR.fullmatch(aggregations[0]["expression"].strip())
-    ):
+    if not isinstance(aggregations, list) or not aggregations:
         return _pending(
-            node_id,
-            params,
-            evidence,
-            "Qlik Script solo mapea COUNT(*) como única agregación; agregados mixtos siguen "
-            "pendientes.",
+            node_id, params, evidence, "La IR no declara agregaciones para COUNT(*)."
         )
-    alias = aggregations[0].get("alias")
+    star_items = [
+        item
+        for item in aggregations
+        if isinstance(item, dict)
+        and isinstance(item.get("expression"), str)
+        and _COUNT_STAR.fullmatch(item["expression"].strip())
+    ]
+    if len(star_items) != 1:
+        return _pending(node_id, params, evidence, "Se requiere una única expresión COUNT(*).")
+    star_item = star_items[0]
+    star_alias = star_item.get("alias")
     groups = params.get("group_by")
     outputs = params.get("group_outputs", [])
     if (
-        not isinstance(alias, str)
-        or not _SIMPLE_FIELD.fullmatch(alias)
+        not isinstance(star_alias, str)
+        or not _SIMPLE_FIELD.fullmatch(star_alias)
         or not isinstance(groups, list)
         or not all(isinstance(name, str) and _SIMPLE_FIELD.fullmatch(name) for name in groups)
         or len({name.casefold() for name in groups}) != len(groups)
@@ -216,7 +217,7 @@ def _count_star_script_node(
             node_id,
             params,
             evidence,
-            "COUNT(*) requiere claves de grupo y alias simples, explícitos y únicos.",
+            "COUNT(*) requiere claves de grupo simples y explícitas.",
         )
     for name, output in zip(groups, outputs, strict=True):
         if (
@@ -232,22 +233,98 @@ def _count_star_script_node(
                 evidence,
                 "Qlik Script solo conserva claves de grupo sin renombrar en este subconjunto.",
             )
-    if alias.casefold() in {name.casefold() for name in groups}:
+    group_names = {name.casefold() for name in groups}
+    if star_alias.casefold() in group_names:
         return _pending(node_id, params, evidence, "El alias COUNT(*) duplica una clave de grupo.")
+    schema = None
+    if input_schema:
+        if len({column.name.casefold() for column in input_schema}) != len(input_schema):
+            return _pending(
+                node_id, params, evidence, "El esquema de entrada tiene nombres ambiguos."
+            )
+        schema = {column.name.casefold(): column for column in input_schema}
+    rendered_aggregations: list[tuple[str, str]] = []
+    aliases = set(group_names)
+    for aggregation in aggregations:
+        if aggregation is star_item:
+            rendered_aggregations.append((star_alias, "Count(*)"))
+            aliases.add(star_alias.casefold())
+            continue
+        expression = aggregation.get("expression") if isinstance(aggregation, dict) else None
+        alias = aggregation.get("alias") if isinstance(aggregation, dict) else None
+        match = _AGGREGATE.fullmatch(expression) if isinstance(expression, str) else None
+        if not match or not isinstance(alias, str) or not _SIMPLE_FIELD.fullmatch(alias):
+            return _pending(
+                node_id,
+                params,
+                evidence,
+                "COUNT(*) solo se combina con SUM, AVG o MEAN de campos simples.",
+            )
+        if schema is None:
+            return _pending(
+                node_id,
+                params,
+                evidence,
+                "Los agregados combinados con COUNT(*) requieren tipos de entrada demostrados.",
+            )
+        field_name = match.group(2)
+        if not _typed_as(schema.get(field_name.casefold()), _NUMERIC_TYPES):
+            return _pending(
+                node_id,
+                params,
+                evidence,
+                f"COUNT(*) combinado requiere tipo numérico demostrado para {field_name}.",
+            )
+        if alias.casefold() in aliases:
+            return _pending(node_id, params, evidence, "Los alias del agregado deben ser únicos.")
+        aliases.add(alias.casefold())
+        qlik_function = "Sum" if match.group(1).upper() == "SUM" else "Avg"
+        rendered_aggregations.append((alias, f"{qlik_function}([{field_name}])"))
+    if len(aggregations) > 1:
+        if schema is None:
+            return _pending(
+                node_id,
+                params,
+                evidence,
+                "Los agregados combinados con COUNT(*) requieren esquema de entrada tipado.",
+            )
+        if any(not _typed_as(schema.get(name.casefold()), _GROUP_TYPES) for name in groups):
+            return _pending(
+                node_id,
+                params,
+                evidence,
+                "Las claves de grupo combinadas requieren tipos demostrados.",
+            )
     output_order = params.get("output_order")
-    expected_order = [*groups, alias]
-    if output_order != expected_order:
+    expected_order = [*groups, *[name for name, _ in rendered_aggregations]]
+    if (
+        not isinstance(output_order, list)
+        or not all(isinstance(name, str) for name in output_order)
+        or [name.casefold() for name in output_order]
+        != [name.casefold() for name in expected_order]
+    ):
         return _pending(
             node_id,
             params,
             evidence,
-            "El orden declarado no coincide con las claves y el alias COUNT(*).",
+            "El orden declarado no coincide con las claves y agregados emitidos.",
         )
 
     source_id = input_order[0]
     source_table = f"LOCAL_ONLY_{source_id}"
     output_table = f"LOCAL_ONLY_{node_id}"
-    fields = [*(f"    [{name}]" for name in groups), f"    Count(*) as [{alias}]"]
+    group_by_name = {name.casefold(): name for name in groups}
+    aggregation_by_alias = {
+        alias.casefold(): (alias, expression) for alias, expression in rendered_aggregations
+    }
+    fields = []
+    for name in output_order:
+        folded = name.casefold()
+        if folded in group_by_name:
+            fields.append(f"    [{group_by_name[folded]}]")
+        else:
+            alias, expression = aggregation_by_alias[folded]
+            fields.append(f"    {expression} as [{alias}]")
     fields_text = ",\n".join(fields)
     group_fields = ", ".join(f"[{name}]" for name in groups)
     group_by = f"Group By {group_fields};\n" if groups else ""
