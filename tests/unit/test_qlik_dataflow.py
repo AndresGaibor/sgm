@@ -6,6 +6,7 @@ import pytest
 from sgm.compile import compile_project
 from sgm.ir.models import Column, Edge, Graph, Operator
 from sgm.qlik_dataflow import map_graph
+from sgm.qlik_dataflow_boolean import simplify_to_flat_filter
 from sgm.qlik_dataflow_dfw import serialize_local_dfw
 
 
@@ -2620,6 +2621,46 @@ def test_branched_map_maps_homogeneous_or_and_keeps_mixed_logic_pending():
     )
     unsupported = map_graph(graph)
     assert next(node for node in unsupported.nodes if node.id == "map").kind == "Pending:map"
+
+
+def test_branched_map_reduces_else_if_boolean_absorption_to_or_filter():
+    graph = Graph()
+    graph.add_operator(Operator("source", "read", {"dataset": "WORK.input"}))
+    graph.add_operator(
+        Operator(
+            "mapped",
+            "map",
+            {
+                "steps": [],
+                "outputs": ["WORK.out"],
+                "branches": [
+                    {
+                        "expression": "((left = 1)) or (not (left = 1) and (right = 2))",
+                        "outputs": ["WORK.out"],
+                    }
+                ],
+            },
+        )
+    )
+    graph.add_operator(Operator("target", "write", {"dataset": "WORK.out"}))
+    graph.add_edge(Edge("source", "mapped", "WORK.input"))
+    graph.add_edge(Edge("mapped", "target", "WORK.out"))
+
+    result = map_graph(graph)
+
+    assert not any(node.kind == "Pending:map" for node in result.nodes)
+    predicate = next(node for node in result.nodes if node.kind == "Filter")
+    assert predicate.params["filter_config"]["logicalOpType"] == "ANY"
+    assert [item["columnName"] for item in predicate.params["filter_config"]["filters"]] == [
+        "left",
+        "right",
+    ]
+
+
+def test_boolean_reduction_preserves_case_sensitive_string_literals():
+    assert simplify_to_flat_filter(
+        "status = 'X' or (not (status = 'X') and code = 1)"
+    ) == "(code = 1) or (status = 'X')"
 
 
 def test_branched_map_supports_mixed_conditional_and_unconditional_routes():

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from sgm.ir.models import Evidence
+from sgm.qlik_dataflow_boolean import simplify_to_flat_filter
 from sgm.qlik_dataflow_conditionals import dataflow_filter_configuration
 from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowNode
 
@@ -117,6 +118,10 @@ def lower_branched_map(
         ):
             return None
         config = None if expression is None else dataflow_filter_configuration(expression)
+        if expression is not None and config is None:
+            simplified = simplify_to_flat_filter(expression)
+            if simplified is not None:
+                config = dataflow_filter_configuration(simplified)
         if expression is not None and config is None:
             return None
         lowered.append((index, expression, config, branch_outputs, False))
