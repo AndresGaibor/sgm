@@ -1,5 +1,15 @@
 # PROGRESS
 
+## Hito 381 (2026-12-11). Traducir agregados escalares con Qlik Script
+
+- Se añade traducción parcial de `SUM`, `AVG` y `MEAN` escalares de `PROC SQL` (sin `GROUP BY`) a un `Script` DataFlow. Solo se acepta una entrada fuente directa (`read`/`read_file`), campos simples con tipos numéricos demostrados, alias únicos y orden explícito. El `LOAD` agrega sobre `Resident` sin `Group By`, conserva `NoConcatenate` y `Drop Table`; `MEAN` emite `Avg`.
+- Quedan pendientes esquemas ausentes/ambiguos, expresiones compuestas, `COUNT(campo)`, `MIN/MAX`, fuentes transformadas y remezcla. La salida sigue parcial por missing/NULL, precisión, tipo de salida, nombres Resident y ejecución no comprobados en DataFlow.
+- Evidencia Qlik: [procesador Script](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-script.htm) exige `Resident`, `NoConcatenate` y `Drop Table`; Qlik documenta [`Sum`](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Scripting/AggregationFunctions/sum.htm) y [`Avg`](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Scripting/StatisticalAggregationFunctions/avg.htm) en scripts de carga. SAS SQLPROC describe agregados y missing en pp. 82–83.
+- TDD: la prueba del agregado escalar tipado falló inicialmente porque no se generaba `Script`; tras el cambio, las pruebas de agregados pasan (11) y las del serializador `.dfw` pasan (41). Ruff pasa en los tres archivos cambiados.
+- Cobertura estructural end-to-end del corpus de 388 programas: **202/388 (52,06%)** sin esquemas adicionales; **206/388 (53,09%)** al cargar los esquemas completos no pendientes declarados en `caso.yaml`. Sin cambio frente al hito 380: los escalares del corpus aparecen junto con filtros, remezclas u otras operaciones no serializables. La nueva capacidad está verificada a nivel de unidad, no aumenta la cifra integral ni demuestra equivalencia/ejecución en Qlik.
+- Verificación integral: 7.341 pruebas aprobadas, 655 omitidas y 145 xfailed; Ruff, cruces del corpus, oráculo y tablero OK. Se repetirá sobre el árbol staged antes del commit local.
+- No se usa OpenSpec ni se ejecuta SAS, Qlik o tenant; las pruebas locales de Python siguen el `AGENTS.md`. No se modifica `main` ni Talend y no se hace push.
+
 ## Hito 380 (2026-12-11). Combinar COUNT(*) con agregados tipados en Qlik Script
 
 - Qlik Script amplía `COUNT(*)` para combinarlo con `SUM`, `AVG` y `MEAN` cuando la entrada directa lleva esquema demostrado, cada campo de medida tiene tipo numérico, las claves simples tienen tipo permitido y la proyección conserva el orden declarado. `AVG` y `MEAN` emiten `Avg`; `SUM`, `Sum`. La comparación de `output_order` ignora mayúsculas/minúsculas de identificadores SAS, conservando el alias original en el script Qlik.

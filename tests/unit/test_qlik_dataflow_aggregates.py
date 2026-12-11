@@ -81,7 +81,7 @@ def test_aggregate_stays_pending_without_proven_types_or_supported_expressions()
         "select campo_inexistente, sum(saldo) as total from ejemplo_lz.clientes group by campo_inexistente",
         "select cliente_id, sum(nombre) as total from ejemplo_lz.clientes group by cliente_id",
         "select sum(saldo) as total, cliente_id from ejemplo_lz.clientes group by cliente_id",
-        "select sum(saldo) as total from ejemplo_lz.clientes",
+        "select sum(saldo + 1) as total from ejemplo_lz.clientes",
     )
     for query in queries:
         compiled, _ = compile_project(
@@ -184,6 +184,39 @@ def test_count_star_with_sum_rejects_a_proven_non_numeric_field():
 
     aggregate = next(node for node in result.nodes if node.kind == "Pending:aggregate")
     assert "tipo numérico demostrado para amount" in aggregate.notes[0]
+
+
+def test_scalar_sum_uses_qlik_script_without_group_by_when_input_type_is_proven():
+    source = (
+        "proc sql; create table work.out as "
+        "select sum(amount) as TOTAL, mean(amount) as AVERAGE from sales; quit;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+    graph = compiled["p.sas"].plan.graph
+    graph.operator("op00001").schema = [Column("amount", "Double", source="catalog")]
+
+    result = map_graph(graph)
+
+    script = next(node for node in result.nodes if node.kind == "Script")
+    assert script.status == "parcial"
+    assert "Sum([amount]) as [TOTAL]" in script.params["script"]
+    assert "Avg([amount]) as [AVERAGE]" in script.params["script"]
+    assert "Group By" not in script.params["script"]
+    serialized = serialize_local_dfw(result)["dataflow"]["graph"]["nodes"]
+    assert any(node["component"]["type"] == "script" for node in serialized)
+
+
+def test_scalar_sum_stays_pending_without_a_proven_input_schema():
+    source = (
+        "proc sql; create table work.out as "
+        "select sum(amount) as TOTAL from unknown_sales; quit;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    aggregate = next(node for node in result.nodes if node.kind == "Pending:aggregate")
+    assert "requiere esquema tipado" in aggregate.notes[0]
 
 
 def test_count_field_stays_pending_due_to_missing_semantics():
