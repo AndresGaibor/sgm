@@ -14,9 +14,18 @@ from sgm.qlik_dataflow_aggregate_script import (
 from sgm.qlik_dataflow_models import DataFlowNode
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-_AGGREGATE = re.compile(r"(?i)^(SUM|AVG|MEAN)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$")
+_AGGREGATE = re.compile(
+    r"(?i)^(SUM|AVG|MEAN|MIN|MAX)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$"
+)
 _COUNT_STAR = re.compile(r"(?i)^COUNT\s*\(\s*\*\s*\)$")
 _COUNT_FIELD = re.compile(r"(?i)^COUNT\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*\)$")
+_AGGREGATE_OPERATIONS = {
+    "SUM": "Sum",
+    "AVG": "Average",
+    "MEAN": "Average",
+    "MIN": "Minimum",
+    "MAX": "Maximum",
+}
 _NUMERIC_TYPES = {"integer", "long", "double", "bigdecimal"}
 _GROUP_TYPES = _NUMERIC_TYPES | {"string", "date", "boolean"}
 
@@ -29,7 +38,7 @@ def aggregate_node(
     input_schema: list[Column] | None,
     input_kind: str | None = None,
 ) -> DataFlowNode:
-    """Mapea SUM/AVG/MEAN sobre campos tipados y claves simples demostradas."""
+    """Mapea agregados numéricos sobre campos tipados y claves simples demostradas."""
     if len(input_order) != 1:
         return _pending(node_id, params, evidence, "El agregado requiere exactamente una entrada.")
     aggregations = params.get("aggregations")
@@ -120,7 +129,8 @@ def aggregate_node(
                 node_id,
                 params,
                 evidence,
-                "Solo se mapean SUM, AVG o MEAN sobre un campo simple con alias explícito.",
+                "Solo se mapean SUM, AVG, MEAN, MIN o MAX sobre un campo simple "
+                "con alias explícito.",
             )
         field = match.group(2)
         column = fields.get(field.casefold())
@@ -137,7 +147,7 @@ def aggregate_node(
         mapped.append(
             {
                 "field": field,
-                "operation": "Sum" if match.group(1).upper() == "SUM" else "Average",
+                "operation": _AGGREGATE_OPERATIONS[match.group(1).upper()],
                 "output": alias,
             }
         )

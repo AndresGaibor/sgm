@@ -1,5 +1,16 @@
 # PROGRESS
 
+## Hito 384 (2026-12-11). Ampliar MIN/MAX con tipos numéricos demostrados
+
+- `aggregate_node` acepta `MIN(campo)`/`MAX(campo)` simples solo con tipo numérico demostrado y alias simple. Para `GROUP BY`, genera operaciones Qlik Aggregate `Minimum`/`Maximum`; sin grupo, genera Qlik Script `Min`/`Max`.
+- `COUNT(*)` Script también puede combinarse con `MIN`/`MAX` cuando todos los campos tienen tipo numérico demostrado. Las ramas SQL correlacionadas conservan filtros y consumidores, y la prueba ahora cubre `COUNT(*) + SUM + MIN + MAX` en ambos scripts de rama.
+- El serializador `.dfw` emite los identificadores de operación `MIN`/`MAX`, observados en `DF_03_TRANSACCIONES.dfw` adjunto por el usuario y coherentes con las páginas oficiales de Qlik. SAS SQLPROC pp. 417–419 define MIN/MAX como valores menor/mayor; p. 83 documenta missing en agregados. La equivalencia permanece parcial: missing→NULL, grupos completamente missing, precisión, tipos de salida y ejecución DataFlow requieren validación externa.
+- Formas sin esquema o con tipo texto, expresiones compuestas, `COUNT(campo)`, `NODUP*` y agregados remezclados siguen pendientes con motivo.
+- TDD: las tres pruebas nuevas agrupada, scalar y de rechazo fallaban antes; luego el serializador bloqueó las operaciones nuevas, y al ajustar el mapeo `.dfw` las 16 pruebas de agregados pasaron. La suite focal DataFlow completa pasa (223); Ruff y `git diff --check` pasan.
+- Corpus fijo: **202/388 (52,06%)** sin esquemas y **207/388 (53,35%)** con esquemas completos declarados. No cambia frente a Hito 383 porque los usos de MIN/MAX del corpus coexisten con `COUNT(campo)`, `PROC SUMMARY` u otros procesadores pendientes. Sin pérdidas; la cobertura mide serialización estructural, no equivalencia o ejecución.
+- CI integral `uv run python tools/ci.py`: **todo verde**; suite (7.346 aprobadas, 655 omitidas, 145 xfailed), Ruff, cruces de corpus, oráculo y tablero informativo.
+- Sin OpenSpec ni ejecución de SAS, Qlik o tenant. Mantener cambios aislados en `feature/sgm-sas-to-qlik-dataflow`; no modificar `main` ni Talend ni hacer push.
+
 ## Hito 383 (2026-12-11). Traducir COUNT(*) filtrado como Count(1) en Qlik Script
 
 - Qlik Script traduce ahora `COUNT(*)` a `Count(1)` y acepta como entrada una fuente directa, un `Filter` simple o el `Filter` de una rama SQL correlacionada. En ramas, se conserva la combinación con `SUM`/`AVG`/`MEAN` cuando las medidas y la salida cumplen las restricciones ya existentes.

@@ -10,8 +10,11 @@ from sgm.ir.models import Column, Evidence
 from sgm.qlik_dataflow_models import DataFlowNode
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-_AGGREGATE = re.compile(r"(?i)^(SUM|AVG|MEAN)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$")
+_AGGREGATE = re.compile(
+    r"(?i)^(SUM|AVG|MEAN|MIN|MAX)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$"
+)
 _COUNT_STAR = re.compile(r"(?i)^COUNT\s*\(\s*\*\s*\)$")
+_SCRIPT_FUNCTIONS = {"SUM": "Sum", "AVG": "Avg", "MEAN": "Avg", "MIN": "Min", "MAX": "Max"}
 _NUMERIC_TYPES = {"integer", "long", "double", "bigdecimal"}
 _GROUP_TYPES = _NUMERIC_TYPES | {"string", "date", "boolean"}
 
@@ -94,7 +97,10 @@ def count_star_script_node(
         match = _AGGREGATE.fullmatch(expression) if isinstance(expression, str) else None
         if not match or not isinstance(alias, str) or not _SIMPLE_FIELD.fullmatch(alias):
             return _pending(
-                node_id, params, evidence, "COUNT(*) solo se combina con SUM, AVG o MEAN simples."
+                node_id,
+                params,
+                evidence,
+                "COUNT(*) solo se combina con SUM, AVG, MEAN, MIN o MAX simples.",
             )
         if schema is None:
             return _pending(
@@ -114,7 +120,7 @@ def count_star_script_node(
         if alias.casefold() in aliases:
             return _pending(node_id, params, evidence, "Los alias del agregado deben ser únicos.")
         aliases.add(alias.casefold())
-        function = "Sum" if match.group(1).upper() == "SUM" else "Avg"
+        function = _SCRIPT_FUNCTIONS[match.group(1).upper()]
         rendered.append((alias, f"{function}([{field_name}])"))
     if len(aggregations) > 1:
         if schema is None:
@@ -149,7 +155,7 @@ def scalar_aggregate_script_node(
     input_kind: str | None,
     aggregations: object,
 ) -> DataFlowNode:
-    """Emite SUM/AVG/MEAN escalar desde una fuente directa o un Filter mapeado."""
+    """Emite agregados escalares numéricos desde fuente directa o Filter mapeado."""
     if input_kind not in {"read", "read_file", "filter"}:
         return _pending(
             node_id,
@@ -179,7 +185,7 @@ def scalar_aggregate_script_node(
                 node_id,
                 params,
                 evidence,
-                "Solo se mapean SUM, AVG o MEAN escalares con alias simple.",
+                "Solo se mapean SUM, AVG, MEAN, MIN o MAX escalares con alias simple.",
             )
         field_name = match.group(2)
         if not _typed_as(schema.get(field_name.casefold()), _NUMERIC_TYPES):
@@ -189,7 +195,7 @@ def scalar_aggregate_script_node(
         if alias.casefold() in aliases:
             return _pending(node_id, params, evidence, "Los alias del agregado deben ser únicos.")
         aliases.add(alias.casefold())
-        function = "Sum" if match.group(1).upper() == "SUM" else "Avg"
+        function = _SCRIPT_FUNCTIONS[match.group(1).upper()]
         rendered.append((alias, f"{function}([{field_name}])"))
     output_order = params.get("output_order")
     if not _same_order(output_order, [alias for alias, _ in rendered]):

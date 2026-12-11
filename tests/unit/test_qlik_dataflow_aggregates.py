@@ -34,6 +34,78 @@ def test_sql_sum_and_average_map_only_with_typed_group_and_measure_fields():
     ]
 
 
+def test_grouped_min_max_map_with_demonstrated_numeric_measure():
+    source = (
+        "proc sql; create table work.out as "
+        "select cliente_id, min(saldo) as min_saldo, max(saldo) as max_saldo "
+        "from ejemplo_lz.clientes group by cliente_id; quit;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+    graph = compiled["p.sas"].plan.graph
+    graph.operator("op00001").schema = [
+        Column("cliente_id", "Integer", source="catalog"),
+        Column("saldo", "Double", source="catalog"),
+    ]
+
+    result = map_graph(graph)
+
+    aggregate = next(node for node in result.nodes if node.kind == "Aggregate")
+    assert aggregate.params["aggregations"] == [
+        {"field": "saldo", "operation": "Minimum", "output": "min_saldo"},
+        {"field": "saldo", "operation": "Maximum", "output": "max_saldo"},
+    ]
+    assert aggregate.params["input_types"] == {"cliente_id": "Integer", "saldo": "Double"}
+    assert aggregate.params["output_order"] == ["cliente_id", "min_saldo", "max_saldo"]
+    serialized = serialize_local_dfw(result)["dataflow"]["graph"]["nodes"]
+    aggregate_dfw = next(
+        node for node in serialized if node["component"]["type"] == "aggregate"
+    )
+    operations = aggregate_dfw["component"]["properties"]["configuration"]["operations"]
+    assert [operation["operation"] for operation in operations] == ["MIN", "MAX"]
+
+
+def test_min_max_reject_fields_without_demonstrated_numeric_types():
+    source = (
+        "proc sql; create table work.out as "
+        "select region, min(amount) as MIN_AMOUNT from sales group by region; quit;"
+    )
+    for amount_type, amount_source in (
+        (None, "catalog"),
+        ("String", "catalog"),
+        ("Double", "unknown"),
+    ):
+        compiled, _ = compile_project({"p.sas": source})
+        graph = compiled["p.sas"].plan.graph
+        graph.operator("op00001").schema = [
+            Column("region", "String", source="catalog"),
+            Column("amount", amount_type, source=amount_source),
+        ]
+
+        result = map_graph(graph)
+
+        aggregate = next(node for node in result.nodes if node.kind == "Pending:aggregate")
+        assert aggregate.status == "pendiente"
+        assert "tipo numérico demostrado" in aggregate.notes[0]
+
+
+def test_scalar_min_max_use_qlik_script_only_with_demonstrated_numeric_types():
+    source = (
+        "proc sql; create table work.out as "
+        "select min(amount) as MIN_AMOUNT, max(amount) as MAX_AMOUNT from sales; quit;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+    graph = compiled["p.sas"].plan.graph
+    graph.operator("op00001").schema = [Column("amount", "Double", source="catalog")]
+
+    result = map_graph(graph)
+
+    script = next(node for node in result.nodes if node.kind == "Script")
+    assert "Min([amount]) as [MIN_AMOUNT]" in script.params["script"]
+    assert "Max([amount]) as [MAX_AMOUNT]" in script.params["script"]
+    assert "Group By" not in script.params["script"]
+    serialize_local_dfw(result)
+
+
 def test_grouped_count_star_uses_qlik_script_only_for_direct_source():
     source = (
         "proc sql; create table work.out as "
@@ -247,10 +319,11 @@ def test_scalar_aggregates_route_correlated_sql_filters_into_qlik_script():
         "proc import datafile='sales.csv' out=work.sales dbms=csv replace; run; "
         "proc sql; "
         "create table work.web as select count(*) as WEB_ROWS, "
-        "sum(amount) as WEB_TOTAL from sales "
+        "sum(amount) as WEB_TOTAL, min(amount) as WEB_MIN, max(amount) as WEB_MAX from sales "
         "where region = 'WEST'; "
         "create table work.other as select count(*) as OTHER_ROWS, "
-        "sum(amount) as OTHER_TOTAL from sales "
+        "sum(amount) as OTHER_TOTAL, min(amount) as OTHER_MIN, "
+        "max(amount) as OTHER_MAX from sales "
         "where region <> 'WEST'; quit;"
     )
     compiled, _ = compile_project({"p.sas": source})
@@ -269,6 +342,8 @@ def test_scalar_aggregates_route_correlated_sql_filters_into_qlik_script():
     assert any("Count(1) as [WEB_ROWS]" in node.params["script"] for node in scripts)
     assert any("Count(1) as [OTHER_ROWS]" in node.params["script"] for node in scripts)
     assert all("Sum([amount])" in node.params["script"] for node in scripts)
+    assert all("Min([amount])" in node.params["script"] for node in scripts)
+    assert all("Max([amount])" in node.params["script"] for node in scripts)
     expected_tables = {
         f"LOCAL_ONLY_{branch_map.id}:branch:1",
         f"LOCAL_ONLY_{branch_map.id}:branch:2",
