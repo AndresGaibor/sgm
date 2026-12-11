@@ -52,7 +52,7 @@ def test_grouped_count_star_uses_qlik_script_only_for_direct_source():
         "NoConcatenate\n"
         "LOAD\n"
         "    [cliente_id],\n"
-        "    Count(*) as [cantidad]\n"
+        "    Count(1) as [cantidad]\n"
         f"Resident [LOCAL_ONLY_{source_id}]\n"
         "Group By [cliente_id];\n"
         f"Drop Table [LOCAL_ONLY_{source_id}];"
@@ -107,7 +107,7 @@ def test_scalar_count_star_uses_qlik_script_on_direct_source():
         f"LOCAL_ONLY_{script.id}:\n"
         "NoConcatenate\n"
         "LOAD\n"
-        "    Count(*) as [cantidad]\n"
+        "    Count(1) as [cantidad]\n"
         f"Resident [LOCAL_ONLY_{source_id}]\n"
         f"Drop Table [LOCAL_ONLY_{source_id}];"
     )
@@ -123,7 +123,7 @@ def test_count_star_matches_normalized_output_order_without_changing_alias_case(
     result = map_graph(compiled["p.sas"].plan.graph)
 
     script = next(node for node in result.nodes if node.kind == "Script")
-    assert "Count(*) as [TOTAL]" in script.params["script"]
+    assert "Count(1) as [TOTAL]" in script.params["script"]
 
 
 def test_count_star_can_share_script_with_sum_when_input_types_are_proven():
@@ -144,7 +144,7 @@ def test_count_star_can_share_script_with_sum_when_input_types_are_proven():
 
     script = next(node for node in result.nodes if node.kind == "Script")
     assert script.status == "parcial"
-    assert "Count(*) as [N_ROWS]" in script.params["script"]
+    assert "Count(1) as [N_ROWS]" in script.params["script"]
     assert "Sum([amount]) as [TOTAL]" in script.params["script"]
     assert "Avg([amount]) as [AVERAGE]" in script.params["script"]
     assert "Avg([amount]) as [MEAN_VALUE]" in script.params["script"]
@@ -246,9 +246,11 @@ def test_scalar_aggregates_route_correlated_sql_filters_into_qlik_script():
     source = (
         "proc import datafile='sales.csv' out=work.sales dbms=csv replace; run; "
         "proc sql; "
-        "create table work.web as select sum(amount) as WEB_TOTAL from sales "
+        "create table work.web as select count(*) as WEB_ROWS, "
+        "sum(amount) as WEB_TOTAL from sales "
         "where region = 'WEST'; "
-        "create table work.other as select sum(amount) as OTHER_TOTAL from sales "
+        "create table work.other as select count(*) as OTHER_ROWS, "
+        "sum(amount) as OTHER_TOTAL from sales "
         "where region <> 'WEST'; quit;"
     )
     compiled, _ = compile_project({"p.sas": source})
@@ -264,6 +266,9 @@ def test_scalar_aggregates_route_correlated_sql_filters_into_qlik_script():
 
     scripts = [node for node in result.nodes if node.kind == "Script"]
     assert len(scripts) == 2
+    assert any("Count(1) as [WEB_ROWS]" in node.params["script"] for node in scripts)
+    assert any("Count(1) as [OTHER_ROWS]" in node.params["script"] for node in scripts)
+    assert all("Sum([amount])" in node.params["script"] for node in scripts)
     expected_tables = {
         f"LOCAL_ONLY_{branch_map.id}:branch:1",
         f"LOCAL_ONLY_{branch_map.id}:branch:2",

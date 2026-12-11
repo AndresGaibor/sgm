@@ -25,14 +25,14 @@ def count_star_script_node(
     input_kind: str | None,
     aggregations: object,
 ) -> DataFlowNode:
-    """Emite COUNT(*) con agregados numéricos tipados desde una fuente directa."""
-    if input_kind not in {"read", "read_file"}:
+    """Emite COUNT(*) como Count(1) desde fuente directa o filtro mapeado."""
+    if input_kind not in {"read", "read_file", "filter"}:
         return _pending(
             node_id,
             params,
             evidence,
-            "COUNT(*) con Qlik Script requiere una fuente directa; entradas transformadas "
-            "requieren confirmar el nombre de tabla Resident.",
+            "COUNT(*) con Qlik Script requiere fuente directa o Filter mapeado; otros "
+            "procesadores requieren confirmar su tabla Resident.",
         )
     if params.get("pendiente"):
         return _pending(
@@ -84,7 +84,7 @@ def count_star_script_node(
     if input_schema and schema is None:
         return _pending(node_id, params, evidence, "El esquema de entrada tiene nombres ambiguos.")
 
-    rendered: list[tuple[str, str]] = [(star_alias, "Count(*)")]
+    rendered: list[tuple[str, str]] = [(star_alias, "Count(1)")]
     aliases = set(group_names) | {star_alias.casefold()}
     for aggregation in aggregations:
         if aggregation is star_item:

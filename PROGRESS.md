@@ -1,5 +1,13 @@
 # PROGRESS
 
+## Hito 383 (2026-12-11). Traducir COUNT(*) filtrado como Count(1) en Qlik Script
+
+- Qlik Script traduce ahora `COUNT(*)` a `Count(1)` y acepta como entrada una fuente directa, un `Filter` simple o el `Filter` de una rama SQL correlacionada. En ramas, se conserva la combinación con `SUM`/`AVG`/`MEAN` cuando las medidas y la salida cumplen las restricciones ya existentes.
+- Evidencia: SAS SQLPROC, `Counting All Rows`, p. 82; Qlik [`Count Script function`](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Scripting/CounterAggregationFunctions/count.htm) documenta `Count([distinct] expr)` y Qlik [explica que la agregación recorre los registros](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Scripting/AggregationFunctions/aggregation-functions.htm). La constante `1` evita depender de missing/NULL de campos fuente. `COUNT(campo)` permanece pendiente porque requiere saber cómo SAS missing se representa como NULL/vacío en la entrada Qlik. El `.dfw` se genera localmente, no se validó en Qlik.
+- TDD: cambié expectativas directas y extendí el caso de dos ramas para combinar `COUNT(*) + SUM`; la prueba falló primero en la forma de script y porque la entrada filtrada quedaba pendiente. Tras el cambio, pasan las 5 pruebas focales y las 13 pruebas de agregados.
+- Corpus de 388 casos medido tras el cambio: **202/388 (52,06%)** sin esquemas adicionales y **207/388 (53,35%)** con esquemas completos no pendientes de `caso.yaml`, sin cambio y sin pérdidas. Hay seis agregados `COUNT(*)` cuyo predecesor es Filter/map; sus proyectos siguen sin ser serializables por otros procesadores pendientes (joins, derive, fuentes/destinos o unsupported), así que no cuento casos adicionales por este paso.
+- Pruebas focales DataFlow: 220 aprobadas; Ruff limpio. CI integral `uv run python tools/ci.py`: **todo verde**; Ruff, suite (7.343 aprobadas, 655 omitidas, 145 xfailed), cruces de corpus, oráculo y tablero informativo. No se usa OpenSpec ni se ejecuta SAS, Qlik o tenant. Se mantiene esta rama aislada; no se modifica `main` ni Talend ni se hace push.
+
 ## Hito 382 (2026-12-11). Traducir agregados SQL tras ramas de filtros con Qlik Script
 
 - `p06_flow_fusion` conserva el consumidor agregado explícito de cada filtro SQL cuando varias lecturas del mismo origen se compactan en un `map`. El traductor acepta únicamente ramas filtradas con consumidor agregado escalar único, emite `Fork` y un `Filter` por rama, propaga el esquema acreditado de la lectura y enruta cada consumidor a su filtro correspondiente.
