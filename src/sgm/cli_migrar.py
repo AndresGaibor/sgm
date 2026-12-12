@@ -334,11 +334,12 @@ def migrar(
         tablas, de_esquema = esquemas_con_locales(plan, _catalogo(esquemas), muestra, locales)
         resultado.pendientes += de_esquema
         usa_contexto_conexion = dev is not None or bool(conexiones_de_plan(plan))
-        migracion = (
-            plan_a_jobs(plan, tablas, conexion_en_contexto=True)
-            if usa_contexto_conexion
-            else plan_a_jobs(plan, tablas)
-        )
+        # Sin el proyecto de Studio (SGM_TALEND_PROJECT) el Job de control queda pendiente.
+        proyecto = Path(os.environ.get("SGM_TALEND_PROJECT", "")).name
+        opciones = {"proyecto": proyecto} if proyecto else {}
+        if usa_contexto_conexion:
+            opciones["conexion_en_contexto"] = True
+        migracion = plan_a_jobs(plan, tablas, **opciones)
         resultado.jobs = migracion.jobs
         resultado.pendientes += migracion.pendientes
         resultado.traza = migracion.traza

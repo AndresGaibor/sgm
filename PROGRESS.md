@@ -9959,3 +9959,9 @@ Corpus real, 4.424 proyectos (últimas versiones), `--workers 8`, líneas ponder
   deja el componente pendiente.
 - `qlik-mixto` no tiene medición en `tools/medir_real.py`.
 - La biblioteca externa de macros no se aportó: todas las cifras son «sin biblioteca».
+
+## Hito 406q (2026-12-13). `migrar` pasa el proyecto de Talend al Job de control
+
+- `cli_migrar.py` toma el nombre del proyecto de `SGM_TALEND_PROJECT` (carpeta del proyecto de Studio) y
+  lo pasa a `plan_a_jobs`; sin esa variable el Job de control sigue pendiente (`P-CONTROL-PROYECTO`).
+- Quedan abiertos: 6.3 (197/320 del corpus), 7.4, 8.2, 8.3, 8.4 (ver hito 405q).
