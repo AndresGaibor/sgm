@@ -9800,3 +9800,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Decisión: la clave usa el texto exacto del bloque y no el normalizado del inventario. Normalizar (minúsculas, sin comentarios) cambiaría literales y números de línea del resultado. Los bloques duplicados literalmente siguen compartiendo entrada.
 - `tools/inventario_real_saneo.py` ya analiza cada bloque con `analizar`. `medir_real.py` analiza el programa completo (los bloques unidos), no cada bloque, así que no la usa.
 - Pruebas: `tests/unit/test_ingest_cache_bloques.py` (3): un solo `parse_steps` para dos usos del mismo bloque, bloque distinto sin reutilización y entrada corrupta.
+
+## Hito 393q (2026-12-12). Entrada única de `sgm migrar`
+
+- `sgm migrar` acepta varias entradas `.sas`, `.cpf`, carpetas y `.zip`, y nuevas opciones: `--destino talend|qlik-dataflow` (por omisión `talend`; `qlik-script` y `qlik-mixto` entran con sus fases 5 y 7), `--workers`, `--familias ultimas|todas` y `--externos <carpeta>`.
+- Un `.cpf` o `.zip` se migra a Talend escribiendo el SAS del CPF (`program_from_cpf`) en `<out>/.entradas/` y llamando a `migrar()`; un CPF ilegible se informa y se sigue. Con `ultimas` solo se migra la última versión de cada familia y se dice cuántas se omitieron.
+- `--externos` lee los `.sas` de la carpeta y los pasa a `analyze_program(external_files=…)` mediante el parámetro nuevo `migrar(..., externos=)`; una macro definida solo ahí deja de quedar sin expandir.
+- `--destino qlik-dataflow` usa `ingest.lote` (`translate_all`, informe y resumen) en `src/sgm/cli_migrar_dataflow.py`. Se elimina `sgm qlik` (`cli_qlik.py` y su registro); su prueba pasa a `migrar --destino qlik-dataflow`. Se pierde `--limit`, que nadie usaba.
+- Un solo `.sas` o una carpeta de `.sas` sigue por la ruta anterior, con la misma salida.
+- Pruebas: `tests/unit/test_cli_migrar_entradas.py` (5).

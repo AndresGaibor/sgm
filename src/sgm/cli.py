@@ -39,7 +39,6 @@ from sgm.cli_esquemas import esquemas_command  # noqa: E402
 from sgm.cli_flow import flujo_command  # noqa: E402
 from sgm.cli_migrar_comando import migrar_command  # noqa: E402
 from sgm.cli_proceso import proceso_command  # noqa: E402
-from sgm.cli_qlik import qlik_command  # noqa: E402
 from sgm.cli_secretos import secretos_command  # noqa: E402
 from sgm.cli_studio import studio_app  # noqa: E402
 from sgm.cli_talend import talend_command  # noqa: E402
@@ -59,7 +58,6 @@ app.command("diseno")(diseno_command)
 app.command("proceso")(proceso_command)
 app.command("talend")(talend_command)
 app.command("migrar")(migrar_command)
-app.command("qlik")(qlik_command)
 app.command("flujo")(flujo_command)
 app.command("conformidad")(conformidad_command)
 app.command("secretos")(secretos_command)

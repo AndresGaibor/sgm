@@ -150,10 +150,11 @@ def _plan(
     resultado: ResultadoMigrar,
     decisiones_libnames: dict[str, dict] | None = None,
     analysis_items: list | None = None,
+    externos: dict[str, str] | None = None,
 ) -> Plan | None:
     """Plan del programa. Una excepción del análisis no tumba la migración: queda anotada."""
     try:
-        analysis = analyze_program({f"{nombre}.sas": texto})
+        analysis = analyze_program({f"{nombre}.sas": texto}, external_files=externos)
         if analysis_items is not None:
             analysis_items.extend(analysis.items)
         return compile_file(
@@ -277,6 +278,7 @@ def migrar(
     tablas_locales: Path | None = None,
     contexto_dev: Path | None = None,
     libnames_decision: Path | None = None,
+    externos: dict[str, str] | None = None,
 ) -> ResultadoMigrar:
     """Migra un programa a `<out>/<programa>/`. No lanza: lo que falla queda en los informes."""
     locales = cargar_tablas_locales(tablas_locales, raiz_repositorio()) if tablas_locales else {}
@@ -300,7 +302,9 @@ def migrar(
         )
     analysis_items: list = []
     plan = (
-        _plan(texto, resultado.carpeta.name, resultado, decisiones_libnames, analysis_items)
+        _plan(
+            texto, resultado.carpeta.name, resultado, decisiones_libnames, analysis_items, externos
+        )
         if texto is not None
         else None
     )

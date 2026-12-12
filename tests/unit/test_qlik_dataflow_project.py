@@ -120,7 +120,9 @@ def test_cli_exit_code_is_zero_even_when_a_project_is_unreadable(tmp_path):
     archive = tmp_path / "P.zip"
     _zip_with_projects(archive)
 
-    result = CliRunner().invoke(app, ["qlik", str(archive), "--out", str(tmp_path / "o")])
+    result = CliRunner().invoke(
+        app, ["migrar", str(archive), "--destino", "qlik-dataflow", "--out", str(tmp_path / "o")]
+    )
 
     assert result.exit_code == 0, result.output
     assert "2/3 componentes con datos tienen .dfw" in result.output

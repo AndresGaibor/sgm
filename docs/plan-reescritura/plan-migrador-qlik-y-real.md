@@ -86,7 +86,7 @@ fixtures CPF.
 3. Crear modelo de Script con cargas, SQL, variables, control, subrutinas, includes y stores.
 4. Escribir `.qvs`, manifiesto, decisiones tomadas y pendientes en disco; nunca emitir credenciales.
 5. Conectar fuentes y destinos mediante parámetros de contexto, no rutas ni nombres codificados.
-6. Exponer `sgm qlik --destino qlik-script` junto a `qlik-dataflow`.
+6. Exponer `sgm migrar --destino qlik-script` junto a `qlik-dataflow` (el comando `sgm qlik` se retiró en el hito 393q).
 
 **Cierre:** una entrada CPF produce Script reproducible, revisable y sin dependencias de tenant.
 

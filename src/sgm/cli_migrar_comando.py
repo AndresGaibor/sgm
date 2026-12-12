@@ -8,6 +8,14 @@ from typing import Annotated
 import typer
 
 from sgm.cli_migrar import migrar, validate_backend
+from sgm.cli_migrar_dataflow import migrar_dataflow
+from sgm.cli_migrar_entradas import (
+    DESTINOS,
+    FAMILIAS,
+    entradas,
+    necesita_ingesta,
+    preparar_programa,
+)
 from sgm.ir.bibliotecas import cargar_decisiones_libnames
 from sgm.migrar.tablas_locales import cargar_tablas_locales, raiz_repositorio
 from sgm.talend_item.desde_plan_conexion import cargar_contexto_dev
@@ -53,8 +61,74 @@ def _sas_programs(source_dir: Path, output_dir: Path) -> list[Path]:
     )
 
 
+def _leer_externos(carpeta: Path | None) -> dict[str, str] | None:
+    """Archivos `.sas` de `--externos`, por nombre: aportan macros que el proyecto no define."""
+    if carpeta is None:
+        return None
+    return {
+        f"externo/{ruta.relative_to(carpeta).as_posix()}": ruta.read_text(
+            encoding="utf-8", errors="replace"
+        )
+        for ruta in sorted(carpeta.rglob("*.sas"))
+    }
+
+
+def _migrar_ingesta(fuentes, out, familias, externos, **opciones) -> None:
+    """Migra a Talend cada proyecto de `.cpf`, `.zip` o carpetas: el SAS sale del CPF."""
+    lista, omitidas = entradas(fuentes, familias)
+    if not lista:
+        typer.echo("No hay proyectos .cpf ni .sas en las entradas.")
+        raise typer.Exit(code=1)
+    resultados, ilegibles = [], 0
+    for entrada in lista:
+        try:
+            ruta, _ = preparar_programa(entrada, out / ".entradas")
+        except ValueError as error:
+            ilegibles += 1
+            typer.echo(f"{entrada.name}: no se pudo leer ({error})")
+            continue
+        resultados.append(migrar(ruta, out, externos=externos, **opciones))
+    typer.echo(
+        f"{len(resultados)} programa(s), {sum(len(r.jobs) for r in resultados)} Job(s), "
+        f"{sum(len(r.pendientes) for r in resultados)} pendiente(s). Informes en {out}."
+    )
+    if ilegibles:
+        typer.echo(f"{ilegibles} proyecto(s) ilegible(s).")
+    if omitidas:
+        typer.echo(f"{omitidas} versión(es) anterior(es) omitida(s); use --familias todas.")
+    bloqueados = [r for r in resultados if _seguridad_fallida(r)]
+    if bloqueados:
+        typer.echo(f"Compuerta de seguridad: {len(bloqueados)} paquete(s) no publicado(s).")
+        for resultado in bloqueados:
+            _informar_seguridad(resultado)
+        raise typer.Exit(code=1)
+
+
 def migrar_command(
-    source: Annotated[Path, typer.Argument(help="Programa SAS o carpeta de programas SAS.")],
+    fuentes: Annotated[
+        list[Path],
+        typer.Argument(help="Archivos .sas o .cpf, carpetas o .zip con proyectos."),
+    ],
+    destino: Annotated[
+        str, typer.Option("--destino", help=f"Destino: {', '.join(DESTINOS)}.")
+    ] = "talend",
+    workers: Annotated[
+        int, typer.Option("--workers", min=1, help="Procesos en paralelo (qlik-dataflow).")
+    ] = 1,
+    familias: Annotated[
+        str,
+        typer.Option(
+            "--familias",
+            help="'ultimas' migra la última versión de cada proyecto; 'todas', todas.",
+        ),
+    ] = "ultimas",
+    externos: Annotated[
+        Path | None,
+        typer.Option(
+            "--externos",
+            help="Carpeta con .sas que definen macros que el proyecto llama y no define.",
+        ),
+    ] = None,
     out: Annotated[Path, typer.Option("--out", help="Carpeta base de salida.")] = Path("out"),
     esquemas: Annotated[
         Path | None,
@@ -91,11 +165,20 @@ def migrar_command(
         ),
     ] = None,
 ) -> None:
-    """Migra un SAS o cada `.sas` de una carpeta, con un paquete separado por programa."""
-    if not source.is_file() and not source.is_dir():
-        raise typer.BadParameter(f"no existe el programa o la carpeta: {source}")
+    """Migra SAS, CPF, ZIP o carpetas al destino elegido, con un paquete por programa."""
+    faltan = [str(f) for f in fuentes if not f.is_file() and not f.is_dir()]
+    if faltan:
+        raise typer.BadParameter(f"no existe el programa o la carpeta: {', '.join(faltan)}")
+    if destino not in DESTINOS:
+        raise typer.BadParameter(f"destino desconocido: {destino}; use {', '.join(DESTINOS)}")
+    if familias not in FAMILIAS:
+        raise typer.BadParameter(f"--familias admite {', '.join(FAMILIAS)}")
+    if externos is not None and not externos.is_dir():
+        raise typer.BadParameter(f"no existe la carpeta de externos: {externos}")
+    lista_externos = _leer_externos(externos)
+    source = fuentes[0]
     if libnames_decision is not None:
-        if source.is_dir():
+        if len(fuentes) != 1 or source.is_dir():
             raise typer.BadParameter("--libnames se acepta al migrar un solo programa")
         if not libnames_decision.is_file():
             raise typer.BadParameter(f"no existe el archivo de decisiones: {libnames_decision}")
@@ -119,6 +202,25 @@ def migrar_command(
         except (ValueError, OSError) as error:
             raise typer.BadParameter(str(error), param_hint="--contexto-dev") from error
 
+    if destino == "qlik-dataflow":
+        lista, omitidas = entradas(fuentes, familias)
+        if not lista:
+            typer.echo("No hay proyectos .cpf ni .sas en las entradas.")
+            raise typer.Exit(code=1)
+        migrar_dataflow(lista, out, workers, omitidas)
+        return
+
+    opciones = {
+        "esquemas": esquemas,
+        "muestra": muestra,
+        "backend": backend,
+        "tablas_locales": tablas_locales,
+        "contexto_dev": contexto_dev,
+    }
+    if necesita_ingesta(fuentes):
+        _migrar_ingesta(fuentes, out, familias, lista_externos, **opciones)
+        return
+
     if source.is_file():
         resultado = migrar(
             source,
@@ -129,6 +231,7 @@ def migrar_command(
             tablas_locales=tablas_locales,
             contexto_dev=contexto_dev,
             libnames_decision=libnames_decision,
+            externos=lista_externos,
         )
         salida = (
             "paquete no publicado por seguridad"
@@ -161,6 +264,7 @@ def migrar_command(
             backend=backend,
             tablas_locales=tablas_locales,
             contexto_dev=contexto_dev,
+            externos=lista_externos,
         )
         for program in programs
     ]
