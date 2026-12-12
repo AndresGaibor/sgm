@@ -62,6 +62,7 @@ def componentes(programa: Path) -> dict[str, int]:
         return conteo
 
 
+@lru_cache(maxsize=1)
 def conformidad() -> dict[str, int]:
     """Filas y secciones de la referencia manual que el diseño emitido ya cumple.
 
@@ -107,7 +108,8 @@ def pendientes(programa: Path) -> list[tuple[str, str]]:
     return documento.pendientes
 
 
-def corpus(carpeta: Path) -> dict[str, object]:
+@lru_cache(maxsize=4)
+def corpus(carpeta: Path):
     """Casos del corpus por nivel, por estado y construcciones del SAS que cubren."""
     from corpus_lib.caso import todos_los_casos
 

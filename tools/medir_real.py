@@ -250,15 +250,22 @@ def _iniciar(
     _CACHE = cache
 
 
-def _measure_task(task: tuple[str, str, str]) -> dict[str, Any]:
+def _ruta_cache(task: tuple[str, str, str]) -> Path | None:
     if _CACHE is None:
-        return _project_metric(*task)
+        return None
     carpeta, digest_externos = _CACHE
     text, destino, name = task
     clave = hashlib.sha256(
         "\0".join((digest_externos, destino, name, text)).encode("utf-8", "replace")
     ).hexdigest()
-    archivo = Path(carpeta) / clave[:2] / f"{clave}.json"
+    return Path(carpeta) / clave[:2] / f"{clave}.json"
+
+
+def _measure_task(task: tuple[str, str, str]) -> dict[str, Any]:
+    if _CACHE is None:
+        return _project_metric(*task)
+    archivo = _ruta_cache(task)
+    assert archivo is not None
     try:
         return json.loads(archivo.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
@@ -339,9 +346,18 @@ def main(argv: list[str] | None = None) -> int:
         cache = (str(base / huella[:16]), digest_externos)
     _iniciar(externos, cache)
     entries, omitidas = _select_entries(discover(args.inputs), args.familias)
-    texts = [entry.read() for entry in entries]
+    # Leer cada entrada una vez: para ZIPs evita abrir y descomprimir el mismo archivo
+    # repetidamente en el proceso principal y luego en cada worker.
+    entries = [
+        Entry(entry.name, entry.path, entry.member, entry.read())
+        for entry in entries
+    ]
+    texts = [entry.texto or "" for entry in entries]
     tasks = [(text, args.destino, entry.name) for text, entry in zip(texts, entries, strict=True)]
-    if args.workers > 1:
+    cache_completa = cache is not None and all(_ruta_cache(task).is_file() for task in tasks)
+    if cache_completa:
+        details = [_measure_task(task) for task in tasks]
+    elif args.workers > 1:
         with ProcessPoolExecutor(
             max_workers=args.workers, initializer=_iniciar, initargs=(externos, cache)
         ) as pool:
