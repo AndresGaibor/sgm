@@ -30,6 +30,7 @@ class ProgramItem:
         None  # invocación de macro más interna de la que sale el paso, "línea:nombre"
     )
     outer_call: str | None = None  # invocación más externa (la del código que escribió el usuario)
+    control: tuple = ()  # `ControlFrame` de los bloques dinámicos que lo rodean (`%if`, `%do`)
 
 
 @dataclass
@@ -76,11 +77,12 @@ def _collect(path: str, nodes: list[Node], expanded: list[object], result: Progr
     pending_outer: str | None = None
 
     def flush_pending(call: str | None, outer: str | None) -> None:
+        control = getattr(pending[0], "control", ()) if pending else ()
         steps, _ = parse_steps(pending)
         for step in steps:
             line = getattr(step, "line", 1)
             result.items.append(
-                ProgramItem(path, _label_at(nodes, line), step, line, call, outer)
+                ProgramItem(path, _label_at(nodes, line), step, line, call, outer, control)
             )
         pending.clear()
 
@@ -88,12 +90,19 @@ def _collect(path: str, nodes: list[Node], expanded: list[object], result: Progr
         if isinstance(item, MacroDynamic):
             flush_pending(pending_call, pending_outer)
             result.items.append(
-                ProgramItem(path, _label_at(nodes, item.line), item, item.line, call, outer)
+                ProgramItem(
+                    path, _label_at(nodes, item.line), item, item.line, call, outer, item.control
+                )
             )
             pending_call = None
             pending_outer = None
             continue
-        if pending and (call != pending_call or outer != pending_outer):
+        control = getattr(item, "control", ())
+        if pending and (
+            call != pending_call
+            or outer != pending_outer
+            or control != getattr(pending[0], "control", ())
+        ):
             flush_pending(pending_call, pending_outer)
         pending_call = call
         pending_outer = outer

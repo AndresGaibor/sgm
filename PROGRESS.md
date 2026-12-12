@@ -9757,3 +9757,10 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - `Builder.op` guarda `params["macro_refs"]` (ordenado) cuando el operador lleva `&x`; la firma no cambia.
 - Decisión: el SQL y el DATA step con `&x` ya bajaban a operadores por el mecanismo `mv_` de `sql_normalize`, así que no se cambió `lower_sql` ni `lower_data`; `protect` queda para el expansor de control (2.3) y las expresiones de macro (2.5).
 - Pruebas: `tests/unit/test_macro_refs.py` (4). `macro_refs` entra en `CAMPOS_ADITIVOS`; se regeneró el golden `client__client_poc` y se actualizó su huella estructural.
+
+## Hito 387q (2026-12-12). El expansor etiqueta el control dinámico
+
+- `macros_modelo.ControlFrame(kind, ident, rama, datos)`; `Stmt`, `MacroDynamic` y `ProgramItem` ganan `control` (tupla de frames, el más externo primero).
+- `%if` no constante etiqueta sus ramas `then`/`else`; `%do` con límites no constantes y `%do %while|%until` etiquetan el cuerpo (expandido una sola vez) como `repetir`. Los estáticos no dejan marca.
+- Decisión: en lugar de marcadores `ControlAbre/Sino/Cierra` en `items` (que habrían roto `facts`, `flow` y `lower`), cada paso lleva su ruta de bloques; `control/lift.py` (2.4) agrupa por ruta. `MacroDynamic` sigue como apertura visible, así que el lowering no cambia. `VarDesdeDatos` (`symput`, `into :`) se deduce de los pasos en 2.4, no del expansor.
+- Pruebas: `tests/unit/test_control_expansor.py` (3).

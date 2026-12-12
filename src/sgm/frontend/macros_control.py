@@ -14,9 +14,26 @@ from sgm.frontend.macros_modelo import (  # noqa: E402
     _DO_TO,
     _IF,
     MAX_ITERATIONS,
+    ControlFrame,
+    Expanded,
+    MacroDynamic,
     _int,
     _unquote,
 )
+
+
+def _etiquetar(items: list[object], frame: ControlFrame) -> list[object]:
+    """Antepone `frame` al control de cada fragmento; los más internos ya traen el suyo."""
+    salida: list[object] = []
+    for item in items:
+        if isinstance(item, Expanded):
+            item.items = _etiquetar(item.items, frame)
+        elif isinstance(item, MacroDynamic):
+            item.control = (frame, *item.control)
+        elif isinstance(item, Stmt):
+            item = replace(item, control=(frame, *item.control))
+        salida.append(item)
+    return salida
 
 
 class ControlMixin:
@@ -96,6 +113,10 @@ class ControlMixin:
                 if then_env.get(key) != env.get(key) or else_env.get(key) != env.get(key):
                     env[key] = None
             dyn = self._dynamic(s, f"condición no constante: {cond.strip()}")
+            ident = str(s.line)
+            datos = (cond.strip(),)
+            then_items = _etiquetar(then_items, ControlFrame("si", ident, "then", datos))
+            else_items = _etiquetar(else_items, ControlFrame("si", ident, "else", datos))
             return [dyn, *then_items, *else_items], j
         chosen_env = then_env if verdict else else_env
         env.update(chosen_env)
@@ -113,6 +134,10 @@ class ControlMixin:
         if not m:  # %do %while / %until: el cuerpo se muestra una vez
             items, end = self._block(stmts, i + 1, file, dict(env), depth, nested=True)
             dyn = self._dynamic(s, "%do con condición no constante: el cuerpo se muestra una vez")
+            mientras = re.match(r"(?is)^%do\s+%(while|until)\s*\((.*)\)\s*$", text)
+            if mientras:
+                datos = (mientras.group(1).lower(), mientras.group(2).strip())
+                items = _etiquetar(items, ControlFrame("repetir", str(s.line), "cuerpo", datos))
             return [dyn, *items], min(end + 1, len(stmts))
         var = m.group(1).lower()
         lo = _int(self._subst(m.group(2), env))
@@ -122,6 +147,11 @@ class ControlMixin:
             body_env = {**env, var: None}
             items, end = self._block(stmts, i + 1, file, body_env, depth, nested=True)
             dyn = self._dynamic(s, "%do con límites no constantes: el cuerpo se muestra una vez")
+            datos = tuple(
+                self._subst(m.group(g) or "1", env).strip() for g in (2, 3, 4)
+            )
+            datos = (var, *datos)
+            items = _etiquetar(items, ControlFrame("repetir", str(s.line), "cuerpo", datos))
             return [dyn, *items], min(end + 1, len(stmts))
         values = range(lo, hi + 1, step) if step > 0 else range(lo, hi - 1, step)
         if len(values) > MAX_ITERATIONS:

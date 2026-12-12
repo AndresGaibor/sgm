@@ -79,6 +79,7 @@ class Stmt:
     end_line: int
     rows: tuple[str, ...] = ()  # filas de un bloque `datalines`/`cards`, tal cual venían
     file: str | None = None
+    control: tuple = ()  # `ControlFrame` de los bloques dinámicos que lo rodean, el más externo primero
 
 
 def _skip_string(src: str, i: int) -> int:

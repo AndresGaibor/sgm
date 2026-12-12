@@ -45,6 +45,22 @@ class MacroDynamic:
     line: int
     end_line: int
     reason: str = REASON
+    control: tuple = ()  # `ControlFrame` que rodean al fragmento, el más externo primero
+
+
+@dataclass(frozen=True)
+class ControlFrame:
+    """Bloque de control que el expansor no pudo resolver (`%if` dinámico o `%do` no constante).
+
+    `ident` es `<línea>` del `%if`/`%do`; `rama` es `then`/`else` en `si` y `cuerpo` en `repetir`.
+    `datos` guarda el texto sin resolver: `(condición,)` en `si`; `(var, desde, hasta, paso)` en
+    `repetir` con `%to`, y `("while"|"until", condición)` en `%do %while|%until`.
+    """
+
+    kind: str
+    ident: str
+    rama: str
+    datos: tuple[str, ...]
 
 
 @dataclass
