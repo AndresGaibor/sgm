@@ -1,0 +1,219 @@
+<!-- url: https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Script/rename.htm -->
+<!-- descargado: 2026-12-12 -->
+
+# Rename
+
+- 
+
+ 
+
+
+ -->
+ 
+ 
+ Chat now 
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+
+ Rename | Qlik Cloud Help 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+
+ 
+
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+ 
+
+
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+
+ 
+
+ Skip to main content 
+ Skip to complementary content 
+
+ 
+
+ 
+ 
+ Close 
+ 
+ 
+ Loading SearchUnify's search 
+ 
+ If you need assistance with your product, please contact Qlik Support. 
+ Qlik Customer Portal 
+ 
+ 
+ 
+ 
+
+ 
+
+
+
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+ 
+
+
+
+ 
+ 
+
+ 
+
+ 
+ 
+ Leave your feedback here 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+ 
+ 
+
+ 
+
+ 
+ Qlik Cloud 
+
+ 
+- Analyzing data 
+ 
+- Loading and modeling analytics data 
+ 
+- Loading analytics data 
+ 
+- Script syntax and chart functions 
+ 
+- Script statements and keywords 
+ 
+- Script regular statements 
+ 
+ 
+
+
+
+ 
+ 
+ 
+ 
+1. 
+ Rename 
+ 
+ Last updated: 2026-12-11 
+ 
+The Rename script keyword can be used to rename tables or fields that are already loaded.
+
+ 
+2. Learn more
+
+ 
+ 
+- Rename field 
+ 
+ 
+- Rename table 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+
+ 
+ 
+ 
+2.

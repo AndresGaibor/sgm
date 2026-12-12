@@ -1,0 +1,241 @@
+<!-- url: https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Script/Set.htm -->
+<!-- descargado: 2026-12-12 -->
+
+# Set
+
+- 
+
+ 
+
+
+ -->
+ 
+ 
+ Chat now 
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+
+ Set | Qlik Cloud Help 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+
+ 
+
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+ 
+
+
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+
+ 
+
+ Skip to main content 
+ Skip to complementary content 
+
+ 
+
+ 
+ 
+ Close 
+ 
+ 
+ Loading SearchUnify's search 
+ 
+ If you need assistance with your product, please contact Qlik Support. 
+ Qlik Customer Portal 
+ 
+ 
+ 
+ 
+
+ 
+
+
+
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+ 
+
+
+
+ 
+ 
+
+ 
+
+ 
+ 
+ Leave your feedback here 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+ 
+ 
+
+ 
+
+ 
+ Qlik Cloud 
+
+ 
+- Analyzing data 
+ 
+- Loading and modeling analytics data 
+ 
+- Loading analytics data 
+ 
+- Script syntax and chart functions 
+ 
+- Script statements and keywords 
+ 
+- Script regular statements 
+ 
+ 
+
+
+
+ 
+ 
+ 
+ 
+1. 
+ Set
+ Last updated: 2026-12-11 
+ 
+The set statement is used for 
+ defining script variables. These can 
+ be used for substituting strings, paths, drives, and so on. 
+
+ 
+ Syntax:  
+
+ 
+ Set   variablename = string 
+
+ 
+ Example 1:  
+
+ 
+Set FileToUse=Data1.csv;
+
+ 
+ Example 2:  
+
+ 
+Set Constant="My 
+ string";
+
+ 
+ Example 3:  
+
+ 
+Set 
+ BudgetYear=2012;
+
+ 
+2. Learn more
+  
+- Let 
+- Working with variables in the data load editor 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+
+ 
+ 
+ 
+2.

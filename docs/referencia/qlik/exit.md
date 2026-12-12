@@ -1,0 +1,227 @@
+<!-- url: https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/ScriptControlStatements/Exit.htm -->
+<!-- descargado: 2026-12-12 -->
+
+# Exit
+
+- 
+
+ 
+
+
+ -->
+ 
+ 
+ Chat now 
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+
+ Exit | Qlik Cloud Help 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+
+ 
+
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+ 
+
+
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+
+ 
+
+ Skip to main content 
+
+ 
+
+ 
+ 
+ Close 
+ 
+ 
+ Loading SearchUnify's search 
+ 
+ If you need assistance with your product, please contact Qlik Support. 
+ Qlik Customer Portal 
+ 
+ 
+ 
+ 
+
+ 
+
+
+
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+ 
+
+
+
+ 
+ 
+
+ 
+
+ 
+ 
+ Leave your feedback here 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+ 
+ 
+
+ 
+
+ 
+ Qlik Cloud 
+
+ 
+- Analyzing data 
+ 
+- Loading and modeling analytics data 
+ 
+- Loading analytics data 
+ 
+- Script syntax and chart functions 
+ 
+- Script statements and keywords 
+ 
+- Script control statements 
+ 
+ 
+
+
+
+ 
+ 
+ 
+ 
+1. 
+ Exit 
+ 
+ Last updated: 2026-12-11 
+ 
+The Exit script keyword is part of the Exit Script and Exit Error statements, but can also be used to exit Do , For or Sub clauses.
+
+ 
+ 
+- Exit script 
+ 
+ 
+- Exit error 
+ 
+ 
+- Do..loop 
+ 
+ 
+- For..next
+ 
+ 
+ 
+- For each..next 
+ 
+ 
+- Sub..end sub 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+
+ 
+ 
+ 
+2.

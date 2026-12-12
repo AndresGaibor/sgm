@@ -9727,3 +9727,11 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Se actualiza el diseño DataFlow: Qlik Script queda fuera del adaptador inicial, pero autorizado como destino MG-Q6 por la instrucción del 11-dic-2026.
 - Verificación documental: enlaces, fases y límites presentes; el plan operativo queda en 132 líneas.
 - No se usa OpenSpec ni tenant; no se modifica Talend ni `main`, y no se hace push.
+
+## Hito 383q (2026-12-12). Referencia Qlik versionada
+
+- Se añaden `tools/referencia/qlik_fuentes.py` y `tools/referencia/qlik_descargar.py` con 38 fuentes oficiales de Qlik Cloud, saneamiento HTML, URL y fecha.
+- Se versionan `docs/referencia/qlik/README.md`, `INDEX.md` y las 38 páginas descargadas; el índice conserva el contexto `script` o `dataflow`.
+- La prueba cubre slugs únicos, URLs oficiales, eliminación de navegación y generación reproducible del índice.
+- Verificación focal: tres pruebas pasan, Ruff pasa, 40 archivos Markdown no vacíos y cada fuente tiene página local.
+- No se usa OpenSpec ni tenant; no se modifica Talend ni `main`, y no se hace push.

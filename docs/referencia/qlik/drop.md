@@ -1,0 +1,242 @@
+<!-- url: https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Script/drop.htm -->
+<!-- descargado: 2026-12-12 -->
+
+# Drop
+
+- 
+
+ 
+
+
+ -->
+ 
+ 
+ Chat now 
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+
+ Drop | Qlik Cloud Help 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+
+ 
+
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+ 
+
+
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+
+ 
+
+ Skip to main content 
+
+ 
+
+ 
+ 
+ Close 
+ 
+ 
+ Loading SearchUnify's search 
+ 
+ If you need assistance with your product, please contact Qlik Support. 
+ Qlik Customer Portal 
+ 
+ 
+ 
+ 
+
+ 
+
+
+
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+ 
+
+
+
+ 
+ 
+
+ 
+
+ 
+ 
+ Leave your feedback here 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+ 
+ 
+
+ 
+
+ 
+ Qlik Cloud 
+
+ 
+- Analyzing data 
+ 
+- Loading and modeling analytics data 
+ 
+- Loading analytics data 
+ 
+- Script syntax and chart functions 
+ 
+- Script statements and keywords 
+ 
+- Script regular statements 
+ 
+ 
+
+
+
+ 
+ 
+ 
+ 
+1. 
+ Drop 
+ 
+ Last updated: 2026-12-11 
+ 
+The Drop script keyword can be used to drop content during script execution. The following Drop statements are available:
+
+ 
+ 
+- 
+ 
+With Drop field and Drop table , you can drop tables or fields from memory.
+
+ 
+ Drop field 
+ 
+
+ 
+ Drop table 
+ 
+
+ 
+ 
+- 
+ 
+With Drop relationship , you can drop relationships between tables in Direct Query application data models.
+
+ 
+ Drop relationship 
+ 
+
+ 
+ 
+- 
+ 
+With Drop variable , you can drop script variables.
+
+ 
+ Drop variable 
+ 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+
+ 
+ 
+ 
+2.
