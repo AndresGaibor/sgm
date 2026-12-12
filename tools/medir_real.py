@@ -18,7 +18,7 @@ from sgm.frontend.steps import parse_steps
 from sgm.ingest.cpf_programa import program_from_cpf
 from sgm.ingest.familias import agrupar
 from sgm.ingest.lote import Entry, discover
-from sgm.qlik_dataflow_project import translate_cpf_text, translate_program
+from sgm.qlik.dataflow.project import translate_cpf_text, translate_program
 
 DESTINOS = ("talend", "qlik-script", "qlik-dataflow")
 _EXTERNOS: dict[str, str] | None = None  # biblioteca de macros del cliente (--externos)

@@ -1,5 +1,5 @@
 from sgm.compile import compile_project
-from sgm.qlik_dataflow import map_graph
+from sgm.qlik.dataflow.traduccion import map_graph
 
 
 def test_sql_sum_and_average_map_only_with_typed_group_and_measure_fields():

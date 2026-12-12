@@ -1,6 +1,6 @@
 from sgm.compile import compile_project
 from sgm.ir.models import Edge, Graph, Operator
-from sgm.qlik_dataflow import map_graph
+from sgm.qlik.dataflow.traduccion import map_graph
 
 
 def test_sql_distinct_projects_explicit_simple_columns_and_keeps_sort_dedup_pending():

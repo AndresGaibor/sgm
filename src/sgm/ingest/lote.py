@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from sgm.qlik_dataflow_project import ProjectResult, translate_cpf_text, translate_program
+from sgm.qlik.dataflow.project import ProjectResult, translate_cpf_text, translate_program
 
 SUFFIXES = {".cpf", ".sas"}
 

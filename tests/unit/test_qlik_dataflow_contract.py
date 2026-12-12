@@ -3,9 +3,9 @@ import json
 import pytest
 
 from sgm.compile import compile_project
-from sgm.qlik_dataflow import map_graph
-from sgm.qlik_dataflow_contract import serialize_translation
-from sgm.qlik_dataflow_models import DataFlowGraph, DataFlowNode
+from sgm.qlik.dataflow.contract import serialize_translation
+from sgm.qlik.dataflow.models import DataFlowGraph, DataFlowNode
+from sgm.qlik.dataflow.traduccion import map_graph
 
 
 def test_validator_contract_serializes_nodes_connections_evidence_and_pending_issues():

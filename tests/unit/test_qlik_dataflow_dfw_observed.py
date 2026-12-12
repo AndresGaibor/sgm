@@ -1,7 +1,7 @@
 import pytest
 
-from sgm.qlik_dataflow_dfw_processors import component_for_node
-from sgm.qlik_dataflow_models import DataFlowNode
+from sgm.qlik.dataflow.dfw_processors import component_for_node
+from sgm.qlik.dataflow.models import DataFlowNode
 
 
 @pytest.mark.parametrize(

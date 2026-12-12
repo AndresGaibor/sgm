@@ -9903,3 +9903,11 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
   `qlik_pendientes.yaml`: funciones sin equivalente documentado (`reverse`, `compress` con
   modificadores, `intnx` de año), época de fechas SAS/Qlik, `LOAD *` con campo repetido, ORDER BY
   posicional, celdas vacías en aritmética y MERGE con claves duplicadas.
+
+## Hito 403q (2026-12-13). DataFlow en `src/sgm/qlik/dataflow/` y control dinámico fuera (pasos 7.1 y 7.2)
+
+- Los 21 módulos `qlik_dataflow*.py` pasan a `src/sgm/qlik/dataflow/` sin el prefijo
+  (`qlik_dataflow.py` → `traduccion.py`); imports actualizados en `src/`, `tests/` y `tools/`.
+- `qlik/dataflow/control.py`: los pasos de datos bajo `Si`, `Repetir` o `RepetirMientras` del
+  `ControlIR`, o con `macro_refs`, se quitan del grafo DataFlow y se cuentan como
+  `QDF-REQUIERE-SCRIPT` (`ProjectResult.requiere_script`); la salida es `qlik-script`.

@@ -1,4 +1,4 @@
-from sgm.qlik_dataflow_passthrough import unwrap_impala_execute
+from sgm.qlik.dataflow.passthrough import unwrap_impala_execute
 
 
 def test_create_table_as_select_is_unwrapped_without_storage_clause():

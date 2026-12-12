@@ -2,9 +2,9 @@ import pytest
 
 from sgm.compile import compile_project
 from sgm.ir.models import Column, Edge, Graph, Operator
-from sgm.qlik_dataflow import map_graph
-from sgm.qlik_dataflow_dfw import serialize_local_dfw, write_local_dfw
-from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowGraph, DataFlowNode
+from sgm.qlik.dataflow.dfw import serialize_local_dfw, write_local_dfw
+from sgm.qlik.dataflow.models import DataFlowEdge, DataFlowGraph, DataFlowNode
+from sgm.qlik.dataflow.traduccion import map_graph
 
 
 def _translated(source):
