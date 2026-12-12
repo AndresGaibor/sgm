@@ -395,8 +395,8 @@ def map_graph(graph: Graph) -> DataFlowGraph:
             endpoint = branch_maps[op_id].outputs.get(dataset.casefold())
             if endpoint is None and dataset == "(interno)":
                 endpoint = branch_maps[op_id].continuation
-            if endpoint is None:
-                raise ValueError(f"Map {op_id}: no se pudo resolver la salida {dataset}.")
+            if endpoint is None:  # el Map no produce esa salida: sin arista, queda pendiente
+                return ()
             return ((node_by_id[endpoint[0]], endpoint[1]),)
         if by_operator[op_id]:
             return ((by_operator[op_id][-1], "DEFAULT"),)

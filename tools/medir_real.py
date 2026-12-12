@@ -20,6 +20,7 @@ if str(REPO / "tools") not in sys.path:
     sys.path.insert(0, str(REPO / "tools"))
 
 import impacto_huellas  # noqa: E402
+
 from sgm.cli_migrar import migrar  # noqa: E402
 from sgm.frontend.lexer import split_statements  # noqa: E402
 from sgm.frontend.steps import parse_steps  # noqa: E402
@@ -159,7 +160,10 @@ def _project_metric(text: str, destino: str, name: str) -> dict[str, Any]:
                 else translate_program(name, text, [(1, "archivo")], "sas")
             )
             states = [_qlik_state(result, step) for step in steps]
-            if result.error is not None:
+            if result.error is not None and result.origin == "invalido":
+                # El CPF no cumple el formato: no hay traducción posible (no es un fallo).
+                states = [("pendiente", "P-QDF-ENTRADA-INVALIDA") for _ in steps]
+            elif result.error is not None:
                 states = [("error", _error_type(result.error)) for _ in steps]
         elif destino == "qlik-script":
             from sgm.qlik.script.migrar import compilar_script

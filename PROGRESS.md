@@ -9943,3 +9943,19 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Determinismo (C5) probado para talend, qlik-script y qlik-dataflow.
 - Versión 0.3.0, `CHANGELOG.md`, `README.md`, `docs/puesta-en-marcha.md`, `.gitignore` de `env/externals/`.
 - Se borra `src/sgm/qlik_dataflow.py` (ya movido en 403q).
+
+## Hito 405q (2026-12-13). Medición final de los tres destinos medibles
+
+Corpus real, 4.424 proyectos (últimas versiones), `--workers 8`, líneas ponderadas. `qlik-script` tardó
+19 min (meta < 30 min). Sin errores ni fallas de conservación en ninguno.
+
+| Destino | traducido | parcial | pendiente | meta C8 |
+|---|---:|---:|---:|---|
+| `qlik-script` | 73,8 % | 16,3 % | 9,9 % | ≥ 95 % traducido + parcial (hoy 90,1 %) |
+| `talend` | 0,4 % | 22,9 % | 76,7 % | ≥ 90 % (no se cumple) |
+| `qlik-dataflow` | 19,9 % | 4,9 % | 75,2 % | sin meta propia: el control va a `qlik-script` |
+
+- `qlik-dataflow`: un `Map` cuya salida no se puede resolver ya no lanza `ValueError` (3 proyectos);
+  deja el componente pendiente.
+- `qlik-mixto` no tiene medición en `tools/medir_real.py`.
+- La biblioteca externa de macros no se aportó: todas las cifras son «sin biblioteca».
