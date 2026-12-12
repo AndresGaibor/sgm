@@ -1,0 +1,256 @@
+<!-- url: https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Scripting/NullFunctions/null-functions.htm -->
+<!-- descargado: 2026-12-12 -->
+
+# NULL functions
+
+- 
+
+ 
+
+
+ -->
+ 
+ 
+ Chat now 
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+
+ NULL functions | Qlik Cloud Help 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+
+ 
+
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+ 
+
+
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+
+ 
+
+ Skip to main content 
+
+ 
+
+ 
+ 
+ Close 
+ 
+ 
+ Loading SearchUnify's search 
+ 
+ If you need assistance with your product, please contact Qlik Support. 
+ Qlik Customer Portal 
+ 
+ 
+ 
+ 
+
+ 
+
+
+
+ 
+ 
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+ 
+
+
+
+ 
+ 
+
+ 
+
+ 
+ 
+ Leave your feedback here 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+ 
+ 
+
+ 
+
+ 
+ Qlik Cloud 
+
+ 
+- Analyzing data 
+ 
+- Loading and modeling analytics data 
+ 
+- Loading analytics data 
+ 
+- Script syntax and chart functions 
+ 
+- Script and chart functions 
+ 
+ 
+
+
+
+ 
+ 
+ 
+ Expand/Collapse all 
+1. 
+ 
+ NULL functions
+ Last updated: 2026-12-11 
+ 
+This section describes functions for returning or detecting NULL values.
+
+ 
+All functions can be used in both the data load script and in chart expressions.
+
+ 
+
+ Use the drop-down on each function to see a brief description and the syntax of each function. Click the function name in the syntax description for further details. 
+ 
+
+ EmptyIsNull 
+ 
+
+ The EmptyIsNull function converts empty strings to NULL . Hence, it returns NULL if the parameter is an empty string, otherwise it returns the parameter.
+ 
+
+ 
+ EmptyIsNull ( expr 
+ ) 
+ 
+
+ 
+ IsNull 
+ 
+The IsNull function tests if the value of an expression is NULL and if so, returns -1 ( True ), otherwise 0 ( False ). 
+
+ 
+ IsNull ( expr 
+ ) 
+ 
+
+ 
+ Null 
+ 
+The Null function returns a null value.
+
+ 
+ Null ( ) 
+ 
+
+ 
+ 
+ 
+ 
+2. Load script
+
+ 
+The load script is a sequence of statements that defines what data to load and how to link the different loaded tables. It can be generated with the Data manager , or with the Data load editor , where it also can be viewed and edited.
+
+ 
+ Similar terms : Script
+
+ 
+ See : Loading and transforming data with scripting 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+
+ 
+ 
+ 
+2.
