@@ -9764,3 +9764,11 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - `%if` no constante etiqueta sus ramas `then`/`else`; `%do` con límites no constantes y `%do %while|%until` etiquetan el cuerpo (expandido una sola vez) como `repetir`. Los estáticos no dejan marca.
 - Decisión: en lugar de marcadores `ControlAbre/Sino/Cierra` en `items` (que habrían roto `facts`, `flow` y `lower`), cada paso lleva su ruta de bloques; `control/lift.py` (2.4) agrupa por ruta. `MacroDynamic` sigue como apertura visible, así que el lowering no cambia. `VarDesdeDatos` (`symput`, `into :`) se deduce de los pasos en 2.4, no del expansor.
 - Pruebas: `tests/unit/test_control_expansor.py` (3).
+
+## Hito 388q (2026-12-12). Árbol ControlIR y expresiones de macro (pasos 2.4 y 2.5)
+
+- `src/sgm/control/expr_macro.py`: `parse_macro_expr(texto, ev) -> (Expr, Pendiente | None)` para `%if`, `%eval`, `%sysfunc`, `in`, `and/or/not` y comparaciones (mcrolref, `%EVAL` p. 344 y `%SYSFUNC` p. 372). Lo que no entiende da `Lit(texto)` y `P-MACRO-EXPR`.
+- `src/sgm/control/lift.py` y `lift_pasos.py`: `construir(items, ops_por_item, ev)` agrupa los pasos por su ruta de `ControlFrame` en `Si`/`Repetir`/`RepetirMientras` y convierte `Let`, pass-through, `INTO :`, `CALL SYMPUT`, `%include`, llamadas de macro no expandidas, `X`, `FILENAME EMAIL|PIPE`, `PROC UPLOAD|DOWNLOAD`, abortos y configuración.
+- `lower_items` deja `Builder.ops_por_item` (índice del paso → `Operator`s) sin cambiar su retorno; `compile_file` asigna `plan.control`.
+- Decisiones: `ops_por_item` lleva objetos `Operator` y no solo ids, para separar los operadores de pass-through de los de datos. Los ids de `PasoDatos` son los previos a las pasadas; un destino los resuelve por `origin`/evidencia. No se movió la lectura de opciones de `PROC UPLOAD/DOWNLOAD` a `ir/rutas.py`: el lifter solo usa `options` de la sentencia. `rsubmit`/`signon` y `run;`/`quit;` no generan nodo.
+- Pruebas: `tests/unit/test_control_expr_macro.py` (6) y `tests/unit/test_control_lift.py` (6).

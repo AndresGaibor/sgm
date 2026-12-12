@@ -12,6 +12,7 @@ from pathlib import Path
 from sgm.catalog.config import Env
 from sgm.catalog.schemas import load_schemas
 from sgm.catalog.talend import component_names
+from sgm.control.lift import construir
 from sgm.emit.conventions.naming import DEFAULT_NAME_TEMPLATE, render_job_name
 from sgm.frontend.program import ProgramAnalysis, analyze_program
 from sgm.frontend.selectors import SelectorUse
@@ -102,6 +103,9 @@ def compile_file(
     items = [item for item in analysis.items if item.file == program]
     builder = lower_items(items, plan.graph, ctx_base["externals"], libname_decisions)
     plan.formatos = list(builder.formatos)
+    plan.control = construir(
+        items, builder.ops_por_item, Evidence(program, 1, 1, None)
+    )
     job = Job(name=render_job_name(DEFAULT_NAME_TEMPLATE, project="proyecto", program=program))
     plan.jobs = [job]
     _declared_contexts(plan, job)

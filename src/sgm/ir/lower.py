@@ -212,10 +212,11 @@ def lower_items(
     """Lowering de todo un programa. Devuelve el constructor para seguir numerando operadores."""
     builder = Builder(graph, decisiones_libnames)
     format_counts: list[int] = []
-    for item in items:
+    for index, item in enumerate(items):
         start = len(builder.created)
         visible = len(builder.formatos)
         lower_item(item, builder, externals)
+        builder.ops_por_item[index] = list(builder.created[start:])
         format_counts.extend([visible] * (len(builder.created) - start))
     if builder.formatos:
         for op, visible in zip(builder.created, format_counts, strict=True):

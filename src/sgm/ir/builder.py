@@ -41,6 +41,7 @@ class Builder:
             for nombre, decision in (decisiones_libnames or {}).items()
         }
         self.created: list[Operator] = []  # en orden de creación; el lowering marca su origen
+        self.ops_por_item: dict[int, list[Operator]] = {}  # índice del paso -> sus operadores
         self._count = max(
             (int(m.group(1)) for m in (_ID.match(o.id) for o in graph.operators()) if m), default=0
         )
