@@ -16,7 +16,7 @@ Agregar en una rama separada una primera salida lógica del migrador SAS hacia Q
 
 - Crear o editar nodos DataFlow en Qlik Cloud, importar o generar `.dfw`, o ejecutar flujos.
 - Usar formatos privados, endpoints no documentados o automatización de interfaz.
-- Generar Qlik Script como sustituto de DataFlow. Solo se reconsidera con una instrucción posterior.
+- Emitir Qlik Script queda fuera del adaptador DataFlow inicial, pero está autorizado y se desarrolla en MG-Q6; se valida junto con DataFlow en MG-Q7 y MG-Q8.
 - Cambiar el destino Talend, agregar frontend/MCP, instalar dependencias o usar datos bancarios reales.
 
 ## Enfoques considerados

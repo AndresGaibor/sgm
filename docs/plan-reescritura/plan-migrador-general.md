@@ -108,8 +108,27 @@ estadísticos, código generado en tiempo de ejecución). Lo que sí se puede ex
 | C5 Reproducible | La misma entrada da exactamente los mismos bytes | prueba de determinismo | 100 % |
 | C6 Operable | Instalable en una máquina limpia, con CLI estable, versión, registro de cambios, guía y soporte | paquete, guía y prueba en máquina limpia | cumplido |
 | C7 Producción | Piloto con programas reales del cliente, corrida paralela con SAS, corte firmado | protocolo de la fase P14 | firmado por Negocio y Tecnología |
+| C8 Corpus real | Medición reproducible de las familias de versión más reciente con clasificación por destino y conservación C2 | `tools/medir_real.py ... --familias ultimas` sobre el corpus real; métricas saneadas y versionadas | C2 = 100 % sin `error:*`; Qlik Script ≥ 95 % con biblioteca externa y Talend ≥ 90 % de sentencias ponderadas `traducido` + `parcial`; todo `pendiente` tiene código cerrado |
 
-**Definición de "listo para producción":** C1 a C6 cumplidos por la máquina y C7 firmado por personas.
+**Definición de "listo para producción":** C1 a C6 y C8 cumplidos por la máquina; C7 firmado por personas.
+
+### 1.1 Hoja de ruta Qlik y corpus real (MG-Q1…MG-Q9)
+
+La ejecución detallada está en [`plan-migrador-qlik-y-real.md`](plan-migrador-qlik-y-real.md). Sus nueve fases
+extienden este plan sin crear una arquitectura paralela:
+
+| Fase | Alcance | Evidencia de cierre |
+|---|---|---|
+| MG-Q1 | Referencia Qlik versionada | Fuentes descargadas, índice y README reproducibles |
+| MG-Q2 | Catálogo Qlik de sentencias, prefijos, funciones y DataFlow | Esquema y prueba de fuentes/IDs |
+| MG-Q3 | ControlIR para macros, control, conexiones y transferencias | Modelo con `Evidence`, lowering y conservación |
+| MG-Q4 | Entrada CPF común, lotes, familias y caché | Un único ingest; familias `ultimas`; caché por bloque |
+| MG-Q5 | SQL del motor y construcciones frecuentes | Reglas sustentadas por documentación y casos del corpus |
+| MG-Q6 | Emisor Qlik Script | `--destino qlik-script`, salida en disco y conexiones parametrizadas |
+| MG-Q7 | Verificación sin tenant e integración del corpus | Validador, simulador y cero errores C2 en los casos medidos |
+| MG-Q8 | DataFlow y modo mixto | Particionador ControlIR/DataFlow con brechas explícitas |
+| MG-Q9 | Talend, seguridad, rendimiento, determinismo y entrega | Cierre C1–C8 y medición final reproducible |
+
 
 ## 2. Estado actual medido (5 de noviembre de 2026)
 

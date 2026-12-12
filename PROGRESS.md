@@ -9719,3 +9719,11 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Los JSON solo contienen hashes de proyecto, conteos y códigos; no contienen nombres, rutas ni texto del cliente.
 - Verificación previa al cierre: pruebas focales, Ruff, dos ejecuciones reales con ocho workers y comprobaciones de conservación/saneamiento.
 - No se usa OpenSpec ni tenant; no se modifica Talend ni `main`, y no se hace push.
+
+## Hito 382q (2026-12-12). Redefinir el 100 % para corpus real y destinos Qlik
+
+- Se añade el criterio C8 «Corpus real» al plan maestro: familias más recientes, conservación C2, metas por destino y pendientes con códigos cerrados.
+- Se incorporan las fases MG-Q1 a MG-Q9 y el enlace a `docs/plan-reescritura/plan-migrador-qlik-y-real.md`, que conserva el orden operativo de referencia, catálogo, ControlIR, CPF, emisores, validación, DataFlow, Talend y entrega.
+- Se actualiza el diseño DataFlow: Qlik Script queda fuera del adaptador inicial, pero autorizado como destino MG-Q6 por la instrucción del 11-dic-2026.
+- Verificación documental: enlaces, fases y límites presentes; el plan operativo queda en 132 líneas.
+- No se usa OpenSpec ni tenant; no se modifica Talend ni `main`, y no se hace push.
