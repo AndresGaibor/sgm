@@ -5,11 +5,11 @@ from __future__ import annotations
 import re
 from decimal import Decimal
 
-from sgm.qlik_dataflow_dates import qlik_date_expression
-from sgm.qlik_dataflow_expression_counts import numeric_count_expression
-from sgm.qlik_dataflow_expression_extrema import extrema_expression
-from sgm.qlik_dataflow_expression_numeric import int_expression
-from sgm.qlik_dataflow_expression_text import replacement_expression
+from sgm.qlik.dataflow.dates import qlik_date_expression
+from sgm.qlik.dataflow.expression_counts import numeric_count_expression
+from sgm.qlik.dataflow.expression_extrema import extrema_expression
+from sgm.qlik.dataflow.expression_numeric import int_expression
+from sgm.qlik.dataflow.expression_text import replacement_expression
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _INTEGER = re.compile(r"^\d+$")

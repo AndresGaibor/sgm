@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from sgm.qlik_dataflow_expressions import (
+from sgm.qlik.dataflow.expressions import (
     _SIGNED_INTEGER,
     _qlik_expression,
     _qlik_text_literal,

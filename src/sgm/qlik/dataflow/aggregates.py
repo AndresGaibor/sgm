@@ -7,7 +7,7 @@ from copy import deepcopy
 from typing import Any
 
 from sgm.ir.models import Column, Evidence
-from sgm.qlik_dataflow_models import DataFlowNode
+from sgm.qlik.dataflow.models import DataFlowNode
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _AGGREGATE = re.compile(r"(?i)^(SUM|AVG|MEAN)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$")

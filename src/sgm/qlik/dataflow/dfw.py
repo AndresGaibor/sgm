@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
-from sgm.qlik_dataflow_dfw_processors import _require, component_for_node
-from sgm.qlik_dataflow_models import DataFlowGraph
+from sgm.qlik.dataflow.dfw_processors import _require, component_for_node
+from sgm.qlik.dataflow.models import DataFlowGraph
 
 _NAMESPACE = "sgm.qlik-dataflow.local-dfw.v1"
 

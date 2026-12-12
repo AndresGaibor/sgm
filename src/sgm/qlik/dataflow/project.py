@@ -14,10 +14,11 @@ from typing import Any
 
 from sgm.compile import compile_project
 from sgm.ingest.cpf_programa import program_from_cpf
-from sgm.qlik_dataflow import map_graph
-from sgm.qlik_dataflow_dfw import serialize_local_dfw
-from sgm.qlik_dataflow_models import DataFlowGraph
-from sgm.qlik_dataflow_passthrough import unwrap_impala_execute
+from sgm.qlik.dataflow.control import CODIGO, operadores_que_requieren_script
+from sgm.qlik.dataflow.dfw import serialize_local_dfw
+from sgm.qlik.dataflow.models import DataFlowGraph
+from sgm.qlik.dataflow.passthrough import unwrap_impala_execute
+from sgm.qlik.dataflow.traduccion import map_graph
 
 
 @dataclass
@@ -46,6 +47,7 @@ class ProjectResult:
     blocks: int = 0
     lines: int = 0
     gaps: int = 0
+    requiere_script: int = 0  # operadores fuera por control dinámico o macros (QDF-REQUIERE-SCRIPT)
     error: str | None = None
     components: list[ComponentResult] = field(default_factory=list)
     pending_kinds: Counter[str] = field(default_factory=Counter)
@@ -94,6 +96,15 @@ def translate_program(
         compiled, _ = compile_project({name: unwrap_impala_execute(source)})
         plan = compiled[name].plan
         graph = map_graph(plan.graph)
+        fuera = operadores_que_requieren_script(plan)
+        if fuera:
+            quitar = {n.id for n in graph.nodes if n.id.split(".")[0] in fuera}
+            result.requiere_script = len(quitar)
+            result.pending_kinds[CODIGO] += len(quitar)
+            graph = DataFlowGraph(
+                [n for n in graph.nodes if n.id not in quitar],
+                [e for e in graph.edges if e.src not in quitar and e.dst not in quitar],
+            )
     except Exception as error:  # el proyecto se degrada: queda el motivo, no se aborta
         result.error = f"{type(error).__name__}: {error}"[:300]
         return result

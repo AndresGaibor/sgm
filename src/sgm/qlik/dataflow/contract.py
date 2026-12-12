@@ -7,7 +7,7 @@ from copy import deepcopy
 from dataclasses import asdict
 from typing import Any
 
-from sgm.qlik_dataflow_models import DataFlowGraph, DataFlowNode
+from sgm.qlik.dataflow.models import DataFlowGraph, DataFlowNode
 
 CONTRACT = "sgm.qlik-dataflow.translation"
 CONTRACT_VERSION = "1.0.0"

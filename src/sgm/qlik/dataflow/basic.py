@@ -7,18 +7,18 @@ from copy import deepcopy
 from typing import Any
 
 from sgm.ir.models import Evidence
-from sgm.qlik_dataflow_conditionals import (
+from sgm.qlik.dataflow.conditionals import (
     conditional_qlik_expression,
     text_assignment_fits,
 )
-from sgm.qlik_dataflow_dates import date_expression_kind
-from sgm.qlik_dataflow_expressions import (
+from sgm.qlik.dataflow.dates import date_expression_kind
+from sgm.qlik.dataflow.expressions import (
     _NUMERIC_FUNCTION,
     _PUT_Z2,
     _SIMPLE_FIELD,
     _qlik_expression,
 )
-from sgm.qlik_dataflow_models import DataFlowNode
+from sgm.qlik.dataflow.models import DataFlowNode
 
 _MAPPED_KINDS = {
     "read": "Source",

@@ -7,7 +7,7 @@ from copy import deepcopy
 from typing import Any
 
 from sgm.ir.models import Evidence
-from sgm.qlik_dataflow_models import DataFlowNode
+from sgm.qlik.dataflow.models import DataFlowNode
 
 _FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 

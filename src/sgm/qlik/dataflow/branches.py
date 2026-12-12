@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from sgm.ir.models import Evidence
-from sgm.qlik_dataflow_boolean import simplify_to_flat_filter
-from sgm.qlik_dataflow_conditionals import dataflow_filter_configuration
-from sgm.qlik_dataflow_models import DataFlowEdge, DataFlowNode
+from sgm.qlik.dataflow.boolean import simplify_to_flat_filter
+from sgm.qlik.dataflow.conditionals import dataflow_filter_configuration
+from sgm.qlik.dataflow.models import DataFlowEdge, DataFlowNode
 
 
 @dataclass

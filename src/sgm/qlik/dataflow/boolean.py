@@ -5,7 +5,7 @@ from __future__ import annotations
 import itertools
 import re
 
-from sgm.qlik_dataflow_conditionals import _split_boolean, _strip_outer_parentheses
+from sgm.qlik.dataflow.conditionals import _split_boolean, _strip_outer_parentheses
 
 _COMPARISON = re.compile(
     r'''(?i)^([A-Za-z_][A-Za-z0-9_]*)\s*(<>|<=|>=|=|<|>)\s*'''

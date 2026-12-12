@@ -1,0 +1,430 @@
+"""Mapeo local de la IR SAS a un grafo lógico Qlik DataFlow."""
+
+from __future__ import annotations
+
+import re
+from copy import deepcopy
+from functools import lru_cache
+
+from sgm.ir.models import Column, Graph, Operator
+from sgm.qlik.dataflow.aggregates import aggregate_node
+from sgm.qlik.dataflow.basic import _SIMPLE_FIELD, _derive_nodes, _node
+from sgm.qlik.dataflow.branches import lower_branched_map
+from sgm.qlik.dataflow.conditionals import dataflow_filter_configuration
+from sgm.qlik.dataflow.models import DataFlowEdge, DataFlowGraph, DataFlowNode
+from sgm.qlik.dataflow.processors import distinct_node, join_node, sort_node, union_node
+from sgm.qlik.dataflow.select import node_with_schema, output_fields, remove_fields_node
+
+
+def _projection_field(expression: object, input_dataset: object) -> str | None:
+    if not isinstance(expression, str):
+        return None
+    if _SIMPLE_FIELD.fullmatch(expression):
+        return expression
+    match = re.fullmatch(r"([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)", expression)
+    if (
+        match is not None
+        and isinstance(input_dataset, str)
+        and input_dataset.rsplit(".", 1)[-1].casefold() == match.group(1).casefold()
+    ):
+        return match.group(2)
+    return None
+
+
+def _input_order(graph: Graph, operator_id: str) -> list[str]:
+    """Colapsa operadores `read` internos que el grafo DataFlow no emite."""
+    result = []
+    for predecessor in graph.predecessors(operator_id):
+        current = predecessor
+        while graph.operator(current).kind == "read":
+            parents = graph.predecessors(current)
+            if len(parents) != 1:
+                break
+            current = parents[0]
+        if current not in result:
+            result.append(current)
+    return result
+
+
+def _projected_fields(graph: Graph, input_order: list[str]) -> list[str] | None:
+    if len(input_order) != 1:
+        return None
+    producer = graph.operator(input_order[0])
+    assignments = producer.params.get("assignments") if producer.kind == "derive" else None
+    if not isinstance(assignments, list) or not assignments:
+        return None
+    fields = []
+    for assignment in assignments:
+        if not isinstance(assignment, dict):
+            return None
+        target, expression = assignment.get("target"), assignment.get("expression")
+        if (
+            assignment.get("origin") != "columna"
+            or not isinstance(target, str)
+            or not _SIMPLE_FIELD.fullmatch(target)
+            or not isinstance(expression, str)
+            or not _SIMPLE_FIELD.fullmatch(expression)
+        ):
+            return None
+        fields.append(target)
+    schema = producer.schema
+    if not schema or [column.name for column in schema] != fields:
+        return None
+    return fields
+
+
+def _nodes_for(
+    operator: Operator,
+    input_order: list[str],
+    distinct_projection: list[str] | None = None,
+    input_schema: list[Column] | None = None,
+    positional_fields: list[str] | None = None,
+    input_kind: str | None = None,
+    input_dataset: str | None = None,
+) -> list[DataFlowNode]:
+    steps = operator.params.get("steps")
+    if operator.kind != "map":
+        if operator.kind == "split":
+            destinations = operator.params.get("targets")
+            target = operator.params.get("target")
+            if not destinations and isinstance(target, str) and target:
+                destinations = [target]
+            if isinstance(destinations, list) and len(destinations) == 1:
+                condition = operator.params.get("condition")
+                if not condition:
+                    return []
+                config = (
+                    dataflow_filter_configuration(condition)
+                    if operator.params.get("branch") == "then"
+                    else None
+                )
+                if config is not None:
+                    return [
+                        DataFlowNode(
+                            id=operator.id,
+                            kind="Filter",
+                            params={"filter_config": config, "source_expression": condition},
+                            status="parcial",
+                            notes=[
+                                "La condición IF se convierte a comparaciones DataFlow; el "
+                                "tratamiento de missing/NULL requiere validación del motor."
+                            ],
+                            evidence=list(operator.evidence),
+                        )
+                    ]
+        if operator.kind == "read" and input_order:
+            if len(input_order) == 1:
+                return []
+            return [
+                DataFlowNode(
+                    id=operator.id,
+                    kind="Pending:read",
+                    params=deepcopy(operator.params),
+                    status="pendiente",
+                    notes=["La lectura interna tiene más de una entrada en la IR."],
+                    evidence=list(operator.evidence),
+                )
+            ]
+        if operator.kind in {"select", "rename"}:
+            fields = [column.name for column in input_schema] if input_schema else None
+            if operator.kind == "select" and operator.params.get("mode") == "drop" and not fields:
+                return [
+                    remove_fields_node(operator.id, operator.params, operator.evidence, input_order)
+                ]
+            mapped = node_with_schema(
+                operator.id, operator.kind, operator.params, operator.evidence, input_order, fields
+            )
+            return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
+        if operator.kind == "derive":
+            if distinct_projection:
+                return [
+                    DataFlowNode(
+                        id=operator.id,
+                        kind="Select fields",
+                        params={
+                            "mode": "keep",
+                            "names": list(distinct_projection),
+                            "input_order": list(input_order),
+                            "source_params": deepcopy(operator.params),
+                        },
+                        status="parcial",
+                        notes=[
+                            "La proyección explícita SQL requiere validar el esquema de entrada."
+                        ],
+                        evidence=list(operator.evidence),
+                    )
+                ]
+            assignments = operator.params.get("assignments")
+            if (
+                operator.origin == "proc_sql_work"
+                and input_kind == "read"
+                and len(input_order) == 1
+                and isinstance(assignments, list)
+                and assignments
+                and all(
+                    isinstance(item, dict)
+                    and item.get("origin") == "columna"
+                    and isinstance(item.get("target"), str)
+                    and _SIMPLE_FIELD.fullmatch(item["target"])
+                    and _projection_field(item.get("expression"), input_dataset) is not None
+                    for item in assignments
+                )
+            ):
+                names = [
+                    _projection_field(item["expression"], input_dataset) for item in assignments
+                ]
+                outputs = [item["target"] for item in assignments]
+                if (
+                    len({name.casefold() for name in names}) == len(names)
+                    and len({name.casefold() for name in outputs}) == len(outputs)
+                ):
+                    pairs = [
+                        [source, target]
+                        for source, target in zip(names, outputs, strict=True)
+                        if source != target
+                    ]
+                    return [
+                        DataFlowNode(
+                            id=operator.id,
+                            kind="Select fields",
+                            params={
+                                "mode": "keep",
+                                "names": names,
+                                "pairs": pairs,
+                                "input_order": list(input_order),
+                                "source_params": deepcopy(operator.params),
+                            },
+                            status="parcial",
+                            notes=[
+                                "La proyección SQL resuelve campos simples de una entrada; falta "
+                                "validar el esquema y su configuración en Qlik DataFlow."
+                            ],
+                            evidence=list(operator.evidence),
+                        )
+                    ]
+            return _derive_nodes(operator.id, operator.params, operator.evidence)
+        if operator.kind == "join":
+            mapped = join_node(operator.id, operator.params, operator.evidence, input_order)
+            return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
+        if operator.kind == "union":
+            mapped = union_node(operator.id, operator.params, operator.evidence, input_order)
+            return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
+        if operator.kind == "sort":
+            mapped = sort_node(
+                operator.id,
+                operator.params,
+                operator.evidence,
+                input_order,
+                positional_fields,
+            )
+            return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
+        if operator.kind == "dedup":
+            params = deepcopy(operator.params)
+            if distinct_projection:
+                params["sql_distinct_projection"] = True
+            mapped = distinct_node(operator.id, params, operator.evidence, input_order)
+            return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
+        if operator.kind == "aggregate":
+            return [
+                aggregate_node(
+                    operator.id, operator.params, operator.evidence, input_order, input_schema
+                )
+            ]
+        return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
+    if "branches" in operator.params:
+        return [
+            DataFlowNode(
+                id=operator.id,
+                kind="Pending:map",
+                params=deepcopy(operator.params),
+                status="pendiente",
+                notes=[
+                    "El map conserva salidas SAS separadas; el contrato lógico no representa "
+                    "puertos de salida por arista para conectar Fork y filtros sin mezclar ramas."
+                ],
+                evidence=list(operator.evidence),
+            )
+        ]
+    if not isinstance(steps, list) or not steps:
+        return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
+
+    nodes = []
+    schema_fields = [column.name for column in input_schema] if input_schema else None
+    for index, step in enumerate(steps, 1):
+        step_id = f"{operator.id}:step:{index}"
+        kind = str(step.get("kind", "unknown"))
+        step_params = step.get("params") if isinstance(step.get("params"), dict) else {}
+        if kind == "derive":
+            if step_params.get("assignments") == [] and set(step_params).issubset(
+                {"assignments", "outputs"}
+            ):
+                continue
+            nodes.extend(_derive_nodes(step_id, step_params, operator.evidence))
+            schema_fields = None
+        elif kind == "join":
+            mapped = join_node(
+                step_id,
+                step_params,
+                operator.evidence,
+                input_order if index == 1 else [],
+            )
+            nodes.append(mapped or _node(step_id, kind, step_params, operator.evidence))
+            schema_fields = None
+        elif kind in {"select", "rename"}:
+            if kind == "select" and step_params.get("mode") == "drop" and schema_fields is None:
+                nodes.append(
+                    remove_fields_node(
+                        step_id,
+                        step_params,
+                        operator.evidence,
+                        input_order if index == 1 else [],
+                    )
+                )
+                continue
+            mapped = node_with_schema(
+                step_id,
+                kind,
+                step_params,
+                operator.evidence,
+                input_order if index == 1 else [],
+                schema_fields,
+            )
+            if mapped is None:
+                mapped = _node(step_id, kind, step_params, operator.evidence)
+                schema_fields = None
+            else:
+                schema_fields = output_fields(mapped)
+            nodes.append(mapped)
+        else:
+            nodes.append(_node(step_id, kind, step_params, operator.evidence))
+            if kind not in {"filter", "sort"}:
+                schema_fields = None
+    return nodes or [_node(operator.id, operator.kind, operator.params, operator.evidence)]
+
+
+def map_graph(graph: Graph) -> DataFlowGraph:
+    """Representa la IR sin certificar equivalencias ni crear recursos Qlik."""
+
+    def continuation_reaches_write(op_id: str) -> bool:
+        pending = [
+            edge.dst
+            for edge in graph.out_edges(op_id)
+            if edge.dataset == "(interno)"
+        ]
+        visited = set()
+        while pending:
+            current = pending.pop()
+            if current in visited:
+                continue
+            visited.add(current)
+            if graph.operator(current).kind in {"write", "write_file"}:
+                return True
+            pending.extend(graph.successors(current))
+        return False
+
+    distinct_projections = {}
+    for op_id in graph.topological():
+        operator = graph.operator(op_id)
+        if operator.kind != "dedup" or operator.origin != "proc_sql_work":
+            continue
+        predecessors = graph.predecessors(op_id)
+        if len(predecessors) != 1:
+            continue
+        projection = graph.operator(predecessors[0])
+        assignments = projection.params.get("assignments")
+        names = operator.params.get("by")
+        if (
+            projection.kind == "derive"
+            and isinstance(assignments, list)
+            and assignments
+            and isinstance(names, list)
+            and [item.get("target") for item in assignments if isinstance(item, dict)] == names
+            and all(
+                isinstance(item, dict)
+                and item.get("target") == item.get("expression")
+                and item.get("origin") == "columna"
+                for item in assignments
+            )
+        ):
+            distinct_projections[op_id] = names
+            distinct_projections[projection.id] = names
+    by_operator = {}
+    branch_maps = {}
+    for op_id in graph.topological():
+        input_order = _input_order(graph, op_id)
+        predecessors = graph.predecessors(op_id)
+        input_schema = graph.operator(input_order[0]).schema if len(input_order) == 1 else None
+        operator = graph.operator(op_id)
+        if operator.kind == "map" and "branches" in operator.params:
+            lowered = lower_branched_map(
+                operator.id, operator.params, operator.evidence, len(input_order)
+            )
+            if lowered is not None and lowered.continuation is not None:
+                if not continuation_reaches_write(op_id):
+                    lowered = None
+            if lowered is not None:
+                by_operator[op_id] = lowered.nodes
+                if lowered.entry is not None:
+                    branch_maps[op_id] = lowered
+                continue
+        by_operator[op_id] = _nodes_for(
+            operator,
+            input_order,
+            distinct_projections.get(op_id),
+            input_schema,
+            _projected_fields(graph, input_order),
+            graph.operator(predecessors[0]).kind if len(predecessors) == 1 else None,
+            graph.operator(predecessors[0]).params.get("dataset")
+            if len(predecessors) == 1
+            else None,
+        )
+    nodes = [node for group in by_operator.values() for node in group]
+    edges = []
+    for op_id, group in by_operator.items():
+        if op_id not in branch_maps:
+            edges.extend(
+                DataFlowEdge(left.id, right.id, "(interno)")
+                for left, right in zip(group, group[1:], strict=False)
+            )
+    edges.extend(edge for branch_map in branch_maps.values() for edge in branch_map.edges)
+    node_by_id = {node.id: node for node in nodes}
+
+    @lru_cache(maxsize=None)
+    def nearest_source(op_id: str, dataset: str) -> tuple[tuple[DataFlowNode, str], ...]:
+        if op_id in branch_maps:
+            endpoint = branch_maps[op_id].outputs.get(dataset.casefold())
+            if endpoint is None and dataset == "(interno)":
+                endpoint = branch_maps[op_id].continuation
+            if endpoint is None:
+                raise ValueError(f"Map {op_id}: no se pudo resolver la salida {dataset}.")
+            return ((node_by_id[endpoint[0]], endpoint[1]),)
+        if by_operator[op_id]:
+            return ((by_operator[op_id][-1], "DEFAULT"),)
+        return tuple(
+            endpoint
+            for predecessor in graph.predecessors(op_id)
+            for endpoint in nearest_source(predecessor, dataset)
+        )
+
+    @lru_cache(maxsize=None)
+    def nearest_target(op_id: str) -> tuple[DataFlowNode, ...]:
+        if op_id in branch_maps:
+            return (node_by_id[branch_maps[op_id].entry],)
+        if by_operator[op_id]:
+            return (by_operator[op_id][0],)
+        return tuple(
+            node for successor in graph.successors(op_id) for node in nearest_target(successor)
+        )
+
+    mapped_edges = {}
+    for edge in graph.edges():
+        for source, source_port in nearest_source(edge.src, edge.dataset):
+            for target in nearest_target(edge.dst):
+                mapped_edges.setdefault(
+                    (source.id, target.id, source_port),
+                    DataFlowEdge(source.id, target.id, edge.dataset, source_port),
+                )
+    edges.extend(mapped_edges.values())
+    node_order = {node.id: index for index, node in enumerate(nodes)}
+    edges.sort(key=lambda edge: node_order[edge.src])
+    return DataFlowGraph(nodes=nodes, edges=edges)
