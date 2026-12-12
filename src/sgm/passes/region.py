@@ -12,7 +12,7 @@ variables y los datasets que cada paso define y usa, en el orden del programa.
 from __future__ import annotations
 
 import re
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 
 from sgm.ir.models import Operator
@@ -149,12 +149,15 @@ class Flow:
     uses: dict[tuple[str, str], list[int]] = field(default_factory=dict)
     users: dict[tuple[str, str], list[str]] = field(default_factory=dict)
     defs: dict[tuple[str, str], list[int]] = field(default_factory=dict)
+    calls: dict[str, list[int]] = field(default_factory=dict)  # invocación -> posiciones
 
     def __post_init__(self) -> None:
         previous_call: str | None = None
         for i, op in enumerate(self.seq):
             self.pos[op.id] = i
             fact = self.facts.of(op)
+            if fact.call is not None:
+                self.calls.setdefault(fact.call, []).append(i)
             if fact.call is not None and fact.call != previous_call:
                 # Al empezar una invocación, sus parámetros toman el valor que les pasa el llamador.
                 callee = fact.call.rsplit(":", 1)[-1].lower()
@@ -167,6 +170,16 @@ class Flow:
             for key in fact.defs:
                 self.defs.setdefault(key, []).append(i)
 
+    def call_in(self, call: str | None, lo: int, hi: int) -> bool:
+        """Si alguna posición de `lo` a `hi` pertenece a la invocación `call`."""
+        if call is None:
+            return False
+        at = self.calls.get(call)
+        if not at:
+            return False
+        k = bisect_left(at, lo)
+        return k < len(at) and at[k] <= hi
+
     def live_users(self, key: tuple[str, str], index: int) -> set[str]:
         """Operadores que usan `key` entre la definición en `index` y la siguiente redefinición."""
         defs = self.defs.get(key, [])
@@ -178,14 +191,20 @@ class Flow:
         return set(self.users.get(key, [])[lo:hi])
 
 
-def absorbable(unit: list[Operator], region: list[Operator], flow: Flow) -> bool:
-    """Si la unidad puede entrar en la región (ver el docstring del módulo)."""
+def absorbable(
+    unit: list[Operator], region: tuple[int, int], inside: tuple[int, int], flow: Flow
+) -> bool:
+    """Si la unidad puede entrar en la región (ver el docstring del módulo).
+
+    `region` e `inside` son rangos de posiciones [inicio, fin] en `flow.seq`: la región
+    tentativa y la región junto con la unidad. Los rangos evitan armar conjuntos de ids.
+    """
     facts = flow.facts
     if any(facts.of(op).launch or facts.of(op).wait for op in unit):
         return False
-    inside = {o.id for o in region} | {op.id for op in unit}
-    region_ids = {o.id for o in region}
-    region_calls = {facts.of(o).call for o in region} - {None}
+    pos = flow.pos
+    r_lo, r_hi = region
+    i_lo, i_hi = inside
     fontaneria = all(facts.of(op).fontaneria for op in unit)
     macro_consumed = False  # una macro variable de preparación que la región lee
     data_consumed = False  # un dataset que la región lee: es la entrada de la carga, no entra
@@ -193,16 +212,17 @@ def absorbable(unit: list[Operator], region: list[Operator], flow: Flow) -> bool
         index = flow.pos[op.id]
         for key in facts.of(op).defs:
             live = flow.live_users(key, index)
-            if live - inside:  # alguien fuera de la región lee lo que esta unidad define
+            # alguien fuera de la región lee lo que esta unidad define
+            if any(not i_lo <= pos[u] <= i_hi for u in live):
                 return False
-            if live & region_ids:
+            if any(r_lo <= pos[u] <= r_hi for u in live):
                 if key[0] == "m":
                     macro_consumed = True
                 else:
                     data_consumed = True
     # Misma invocación de macro que la región: preparación o troceo de la propia carga (un paso
     # DATA partido en varios items, o una tabla auxiliar que nadie lee después).
-    same_call = any(facts.of(op).call in region_calls for op in unit)
+    same_call = any(flow.call_in(facts.of(op).call, r_lo, r_hi) for op in unit)
     if data_consumed and not (fontaneria or same_call):
         return False
     if fontaneria or same_call or macro_consumed:
@@ -214,7 +234,7 @@ def absorbable(unit: list[Operator], region: list[Operator], flow: Flow) -> bool
         return True  # macro variable de preparación que nadie lee
     # Sin definiciones: solo una sentencia de macro que usa algo que la región define.
     region_defs: set[tuple[str, str]] = set()
-    for other in region:
+    for other in flow.seq[r_lo : r_hi + 1]:
         region_defs |= facts.of(other).defs
     unit_uses: set[tuple[str, str]] = set()
     for op in unit:
@@ -251,9 +271,6 @@ def grow(seq, units, first: int, last: int, floor: int, ceiling: int, flow: Flow
         a, b = units[k]
         return seq[a : b + 1]
 
-    def span(a: int, b: int) -> list[Operator]:
-        return [op for k in range(a, b + 1) for op in ops_of(k)]
-
     # `absorbable` solo depende de la unidad y del rango de la región que la contiene: se memoiza
     # para no rehacer la región (miles de operadores) en cada iteración de `grow`.
     back_memo: dict[tuple[int, int], bool] = {}
@@ -264,19 +281,24 @@ def grow(seq, units, first: int, last: int, floor: int, ceiling: int, flow: Flow
             key = (j, last)
             verdict = back_memo.get(key)
             if verdict is None:
-                verdict = absorbable(ops_of(j), span(j + 1, last), flow)
+                verdict = absorbable(
+                    ops_of(j),
+                    (units[j + 1][0], units[last][1]),
+                    (units[j][0], units[last][1]),
+                    flow,
+                )
                 back_memo[key] = verdict
             if not verdict:
                 return False
         return True
 
     def forward_ok(k: int) -> bool:
-        group = span(first, k)
+        group = (units[first][0], units[k][1])
         for j in range(last + 1, k + 1):
             key = (j, first, k)
             verdict = forward_memo.get(key)
             if verdict is None:
-                verdict = absorbable(ops_of(j), group, flow)
+                verdict = absorbable(ops_of(j), group, group, flow)
                 forward_memo[key] = verdict
             if not verdict:
                 return False

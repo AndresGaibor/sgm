@@ -6,6 +6,7 @@ salta bloques `datalines`/`cards` y corta llamadas de macro `%nombre(...)` sin `
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
 # Palabras clave de macro que NO son llamadas a macros de usuario.
 MACRO_KEYWORDS = frozenset(
@@ -104,7 +105,21 @@ def _call_end(src: str, i: int) -> int:
     return i
 
 
+_ORDINARIOS = re.compile(r"[^;'\"%/*]+")
+
+
 def split_statements(src: str, *, file: str | None = None, line_start: int = 1) -> list[Stmt]:
+    """Parte el texto en sentencias. El resultado se memoiza: el texto de un proyecto se parte
+    varias veces (traducción, validación, métricas) y `Stmt` es inmutable."""
+    return list(_split_statements(src, file, line_start))
+
+
+@lru_cache(maxsize=16)
+def _split_statements(src: str, file: str | None, line_start: int) -> tuple[Stmt, ...]:
+    return tuple(_split(src, file, line_start))
+
+
+def _split(src: str, file: str | None, line_start: int) -> list[Stmt]:
     out: list[Stmt] = []
     buf: list[str] = []
     start = 0
@@ -199,6 +214,19 @@ def split_statements(src: str, *, file: str | None = None, line_start: int = 1) 
                         break
                     rows.append(row)
                 out.append(Stmt("<datalines>", first, line, tuple(rows), file))
+            continue
+        ordinarios = _ORDINARIOS.match(src, i)
+        if ordinarios:
+            # Tramo sin caracteres especiales: se agrega de una vez. El inicio de la sentencia
+            # es la línea de su primer carácter no blanco, como en el avance carácter a carácter.
+            chunk = ordinarios.group()
+            if not start:
+                visible = len(chunk) - len(chunk.lstrip())
+                if visible < len(chunk):
+                    start = line + chunk.count("\n", 0, visible)
+            buf.append(chunk)
+            line += chunk.count("\n")
+            i = ordinarios.end()
             continue
         add(c)
         i += 1

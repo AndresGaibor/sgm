@@ -19,8 +19,6 @@ import json
 import re
 from collections import defaultdict
 
-import networkx as nx
-
 from sgm.ir.builder import Builder
 from sgm.ir.models import Graph, Job, Operator
 from sgm.ir.signature import signature
@@ -191,13 +189,22 @@ def _acyclic_after(graph: Graph, members: list[str]) -> bool:
     operador común: en ese caso colapsarlas crearía un ciclo.
     """
     group = set(members)
-    contracted = nx.DiGraph()
-    for edge in graph.edges():
-        src = "grupo" if edge.src in group else edge.src
-        dst = "grupo" if edge.dst in group else edge.dst
-        if src != dst:
-            contracted.add_edge(src, dst)
-    return nx.is_directed_acyclic_graph(contracted)
+    # El grafo ya es acíclico: al contraer el grupo aparece un ciclo solo si un camino sale de un
+    # miembro, pasa por operadores de fuera y vuelve a un miembro. Basta buscar hacia delante
+    # desde los miembros, sin reconstruir el grafo contraído.
+    pila = [
+        nxt for member in group for nxt in graph.successors(member) if nxt not in group
+    ]
+    visto = set(pila)
+    while pila:
+        actual = pila.pop()
+        for nxt in graph.successors(actual):
+            if nxt in group:
+                return False
+            if nxt not in visto:
+                visto.add(nxt)
+                pila.append(nxt)
+    return True
 
 
 def _replace_with_iterate(

@@ -329,6 +329,39 @@ def main(argv: list[str] | None = None) -> int:
          for p in sorted(args.externos.rglob("*.sas"))}
         if args.externos else None
     )
+    digest_externos = (
+        hashlib.sha256(
+            "\n".join(f"{n}:{t}" for n, t in sorted(externos.items())).encode()
+        ).hexdigest()
+        if externos else ""
+    )
+    run_cache = None
+    if not args.sin_cache:
+        entradas = []
+        for entrada in args.inputs:
+            stat = entrada.stat()
+            entradas.append(f"{entrada.resolve()}:{stat.st_size}:{stat.st_mtime_ns}")
+        run_key = hashlib.sha256(
+            "\n".join(
+                [
+                    "medir-real-aggregate-v2", _huella_destino(args.destino), digest_externos,
+                    args.destino,
+                    args.familias, *sorted(entradas),
+                ]
+            ).encode()
+        ).hexdigest()
+        run_cache = args.cache_dir / "_runs" / f"{run_key}.json"
+        try:
+            resultado = json.loads(run_cache.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            pass
+        else:
+            args.salida.parent.mkdir(parents=True, exist_ok=True)
+            args.salida.write_text(
+                json.dumps(resultado, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+            return 0
     cache = None
     if not args.sin_cache:
         huella = _huella_destino(args.destino)
@@ -337,12 +370,6 @@ def main(argv: list[str] | None = None) -> int:
             for vieja in base.iterdir():
                 if vieja.name != huella[:16]:
                     shutil.rmtree(vieja, ignore_errors=True)
-        digest_externos = (
-            hashlib.sha256(
-                "\n".join(f"{n}:{t}" for n, t in sorted(externos.items())).encode()
-            ).hexdigest()
-            if externos else ""
-        )
         cache = (str(base / huella[:16]), digest_externos)
     _iniciar(externos, cache)
     entries, omitidas = _select_entries(discover(args.inputs), args.familias)
@@ -366,9 +393,13 @@ def main(argv: list[str] | None = None) -> int:
         details = [_measure_task(task) for task in tasks]
     result = _aggregate(details, args.destino, omitidas)
     args.salida.parent.mkdir(parents=True, exist_ok=True)
-    args.salida.write_text(
-        json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    salida_json = json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    args.salida.write_text(salida_json, encoding="utf-8")
+    if run_cache is not None:
+        run_cache.parent.mkdir(parents=True, exist_ok=True)
+        temporal = run_cache.with_name(f"{run_cache.name}.{os.getpid()}.tmp")
+        temporal.write_text(salida_json, encoding="utf-8")
+        temporal.replace(run_cache)
     return 0
 
 

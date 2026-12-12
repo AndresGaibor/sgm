@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from functools import lru_cache
 from typing import Any
 
 #: Palabras que describen la lógica y se conservan tal cual.
@@ -91,6 +92,7 @@ _TOKEN = re.compile(
 )
 
 
+@lru_cache(maxsize=65536)
 def normalize_text(text: str) -> str:
     """Texto con literales, números, macro variables e identificadores (no clave) sustituidos."""
 

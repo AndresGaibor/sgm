@@ -51,38 +51,23 @@ def _funciones_script() -> frozenset[str]:
     return frozenset(e["nombre"].lower() for e in entradas if "script" in e["contexto"])
 
 
+_LIMPIAR = re.compile(
+    r"//[^\n]*|/\*.*?(?:\*/|\Z)|'(?:[^']|'')*'?|\"(?:[^\"]|\"\")*\"?|\[[^\]]*\]?", re.DOTALL
+)
+
+
+def _limpio(m: re.Match[str]) -> str:
+    t = m.group()
+    if t[0] == "/":
+        return ""
+    if t[0] in "'\"":
+        return t[0] * 2
+    return t
+
+
 def limpiar(texto: str) -> str:
     """Quita comentarios y cambia el contenido de las cadenas por `''`; deja `[…]` y `$(…)`."""
-    salida: list[str] = []
-    i, n = 0, len(texto)
-    while i < n:
-        c = texto[i]
-        if texto.startswith("//", i):
-            i = texto.find("\n", i)
-            i = n if i < 0 else i
-        elif texto.startswith("/*", i):
-            fin = texto.find("*/", i + 2)
-            i = n if fin < 0 else fin + 2
-        elif c == "'" or c == '"':
-            j = i + 1
-            while j < n:
-                if texto[j] == c:
-                    if j + 1 < n and texto[j + 1] == c:
-                        j += 2
-                        continue
-                    break
-                j += 1
-            salida.append(f"{c}{c}")
-            i = j + 1
-        elif c == "[":
-            fin = texto.find("]", i)
-            fin = n - 1 if fin < 0 else fin
-            salida.append(texto[i : fin + 1])
-            i = fin + 1
-        else:
-            salida.append(c)
-            i += 1
-    return "".join(salida)
+    return _LIMPIAR.sub(_limpio, texto)
 
 
 def _sin_corchetes(texto: str) -> str:
