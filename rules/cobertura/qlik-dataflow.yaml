@@ -1,0 +1,18 @@
+id: cobertura-qlik-dataflow
+kind: cobertura
+version: 1
+description: >
+  Estado de cada construcción SAS en el destino qlik-dataflow. DataFlow no ejecuta control ni SQL de
+  motor: lo que no es tramo de datos puro queda pendiente con QDF-REQUIERE-SCRIPT. La página SAS la
+  da el catálogo.
+entries:
+- catalogo: procs-usados
+  id: sql
+  estado: parcial
+  nota: solo SQL de motor desenvuelto (passthrough) o tramos de datos puros; el resto queda pendiente.
+  evidencia: src/sgm/qlik/dataflow/passthrough.py
+- catalogo: procs-usados
+  id: sort
+  estado: parcial
+  nota: procesador de orden dentro de un tramo de datos puros.
+  evidencia: src/sgm/qlik/dataflow/traduccion.py

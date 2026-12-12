@@ -12,10 +12,12 @@ from pathlib import Path
 
 from sgm.compile import compile_file, project_base
 from sgm.frontend.program import analyze_program
+from sgm.ir.models import Plan
 from sgm.qlik.script import informes
 from sgm.qlik.script.emisor import emitir_plan
 from sgm.qlik.script.escritor import escribir_con_traza
 from sgm.qlik.script.modelo import Programa
+from sgm.qlik.script.puentes import Puente
 from sgm.redaction import redact
 from sgm.seguridad.compuerta_migracion import publicar_con_revision
 
@@ -33,6 +35,11 @@ class ResultadoScript:
 def _escribir(programa: Programa, script: str, traza: list[dict], carpeta: Path) -> None:
     carpeta.mkdir(parents=True, exist_ok=True)
     (carpeta / f"{programa.nombre}.qvs").write_text(script, encoding="utf-8", newline="\n")
+    escribir_informes(programa, traza, carpeta)
+
+
+def escribir_informes(programa: Programa, traza: list[dict], carpeta: Path) -> None:
+    """Entornos (`comun/`), informes de pendientes y decisiones, y la traza. Lo usan ambos modos."""
     comun = carpeta / "comun"
     comun.mkdir(exist_ok=True)
     for entorno in informes.ENTORNOS:
@@ -48,18 +55,24 @@ def _escribir(programa: Programa, script: str, traza: list[dict], carpeta: Path)
         (carpeta / nombre).write_text(texto, encoding="utf-8", newline="\n")
 
 
+def plan_de(texto: str, nombre: str, externos: dict[str, str] | None = None) -> tuple[Plan, str]:
+    """SAS a `Plan` y al texto SAS ya redactado. Una falla del análisis es una excepción."""
+    limpio = redact(texto, f"{nombre}.sas")
+    externos_limpios = {k: redact(v, k) for k, v in (externos or {}).items()}
+    analisis = analyze_program({f"{nombre}.sas": limpio}, externos_limpios or None)
+    return compile_file(analisis, f"{nombre}.sas", project_base(), perfil="qlik").plan, limpio
+
+
 def compilar_script(
     texto: str,
     nombre: str,
     externos: dict[str, str] | None = None,
     bloques: list[tuple[int, str]] | None = None,
+    puentes: list[Puente] | None = None,
 ) -> tuple[Programa, str, list[dict]]:
     """SAS a `Programa`, texto del `.qvs` y traza. Una falla del análisis es una excepción."""
-    limpio = redact(texto, f"{nombre}.sas")
-    externos_limpios = {k: redact(v, k) for k, v in (externos or {}).items()}
-    analisis = analyze_program({f"{nombre}.sas": limpio}, externos_limpios or None)
-    plan = compile_file(analisis, f"{nombre}.sas", project_base(), perfil="qlik").plan
-    programa = emitir_plan(plan, nombre, fuente=limpio, bloques=bloques)
+    plan, limpio = plan_de(texto, nombre, externos)
+    programa = emitir_plan(plan, nombre, fuente=limpio, bloques=bloques, puentes=puentes)
     script, traza = escribir_con_traza(programa)
     return programa, script, traza
 

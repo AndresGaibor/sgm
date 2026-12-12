@@ -10,7 +10,14 @@ from sgm.ir.models import Column, Evidence
 from sgm.qlik.dataflow.models import DataFlowNode
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-_AGGREGATE = re.compile(r"(?i)^(SUM|AVG|MEAN)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$")
+_AGGREGATE = re.compile(r"(?i)^(SUM|AVG|MEAN|MIN|MAX)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$")
+_OPERATION_BY_SAS = {
+    "SUM": "Sum",
+    "AVG": "Average",
+    "MEAN": "Average",
+    "MIN": "Minimum",
+    "MAX": "Maximum",
+}
 _COUNT_STAR = re.compile(r"(?i)^COUNT\s*\(\s*\*\s*\)$")
 _COUNT_FIELD = re.compile(r"(?i)^COUNT\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*\)$")
 _NUMERIC_TYPES = {"integer", "long", "double", "bigdecimal"}
@@ -24,7 +31,7 @@ def aggregate_node(
     input_order: list[str],
     input_schema: list[Column] | None,
 ) -> DataFlowNode:
-    """Mapea SUM/AVG/MEAN sobre campos tipados y claves simples demostradas."""
+    """Mapea SUM/AVG/MEAN/MIN/MAX sobre campos tipados y claves simples demostradas."""
     if len(input_order) != 1:
         return _pending(node_id, params, evidence, "El agregado requiere exactamente una entrada.")
     if not input_schema:
@@ -115,7 +122,8 @@ def aggregate_node(
                 node_id,
                 params,
                 evidence,
-                "Solo se mapean SUM, AVG o MEAN sobre un campo simple con alias explícito.",
+                "Solo se mapean SUM, AVG, MEAN, MIN o MAX sobre un campo simple "
+                "con alias explícito.",
             )
         field = match.group(2)
         column = fields.get(field.casefold())
@@ -132,7 +140,7 @@ def aggregate_node(
         mapped.append(
             {
                 "field": field,
-                "operation": "Sum" if match.group(1).upper() == "SUM" else "Average",
+                "operation": _OPERATION_BY_SAS[match.group(1).upper()],
                 "output": alias,
             }
         )
@@ -162,6 +170,7 @@ def aggregate_node(
         status="parcial",
         notes=[
             "Falta validar valores missing SAS frente a NULL Qlik, precisión y tipo de salida.",
+            "Minimum y Maximum: enum MIN/MAX sin observar en un .dfw de Qlik.",
             "El orden final de campos del procesador debe verificarse en DataFlow.",
         ],
         evidence=list(evidence),

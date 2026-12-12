@@ -74,3 +74,20 @@ def test_count_star_and_count_field_stay_pending_for_different_semantic_reasons(
 
         assert aggregate.status == "pendiente"
         assert reason in aggregate.notes[0]
+
+
+def test_min_and_max_map_to_qlik_minimum_and_maximum_operations():
+    source = (
+        "proc sql; create table work.out as "
+        "select cliente_id, min(saldo) as minimo, max(saldo) as maximo "
+        "from ejemplo_lz.clientes group by cliente_id; quit;"
+    )
+    compiled, _ = compile_project({"p.sas": source})
+
+    result = map_graph(compiled["p.sas"].plan.graph)
+
+    aggregate = next(node for node in result.nodes if node.kind == "Aggregate")
+    assert aggregate.params["aggregations"] == [
+        {"field": "saldo", "operation": "Minimum", "output": "minimo"},
+        {"field": "saldo", "operation": "Maximum", "output": "maximo"},
+    ]

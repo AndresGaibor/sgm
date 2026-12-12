@@ -35,6 +35,32 @@ del código la lee de ahí.
 - La comparación de la longitud de un arreglo con un literal no se confunde con una comparación de
   orden de SAS.
 
+## [0.3.0]
+
+Migrador general: un mismo programa SAS puede migrarse a Talend Studio 8.0.1 o a Qlik Cloud (script
+`.qvs` o Data Flow `.dfw`) con `sgm migrar --destino`.
+
+### Añadido
+
+- `sgm migrar --destino talend|qlik-script|qlik-dataflow`, con entradas `.sas`, `.cpf`, `.zip` o
+  carpetas, `--familias` (por omisión, solo la última versión de cada proyecto) y `--externos` para
+  la biblioteca de macros.
+- `sgm cobertura --destino <destino>`: escribe `docs/cobertura-<destino>.md`, con cada construcción
+  del catálogo SAS, su página y su estado en el destino (`soportada`, `parcial` o `sin equivalente`).
+- Pruebas de determinismo (dos migraciones, mismos bytes) y de seguridad (ningún `pwencode` ni
+  `password=` en la salida) para los tres destinos.
+- `docs/puesta-en-marcha.md` explica los destinos, `env/externals/` y el despliegue en Qlik.
+
+### Cambiado
+
+- `pyproject.toml`: versión `0.3.0`; la descripción nombra los dos destinos Qlik.
+- `qlik-mixto` no está implementado todavía. `sgm cobertura --destino qlik-mixto` lo declara.
+
+### Corregido
+
+- `sgm migrar --destino talend` enmascara las credenciales antes del análisis, como ya hacían los
+  destinos Qlik. Un `pwencode` o un `password=` ya no quedan en `pendientes.md`.
+
 ## [0.2.0]
 
 Primera versión etiquetada del compilador. Lo que hay en esta versión sale de `PROGRESS.md` y del

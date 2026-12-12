@@ -42,6 +42,7 @@ from sgm.migrar import informes
 from sgm.migrar.esquemas import PendienteMigracion
 from sgm.migrar.preparar_plan import esquemas_con_locales, preparar_plan
 from sgm.migrar.tablas_locales import cargar_tablas_locales, raiz_repositorio
+from sgm.redaction import redact
 from sgm.seguridad.compuerta_migracion import publicar_con_revision
 from sgm.seguridad.escaner_secretos import Hallazgo
 from sgm.talend_item.desde_plan import plan_a_jobs
@@ -103,13 +104,14 @@ def _catalogo(esquemas: Path | None) -> dict[str, list[Column]]:
 def _leer(source: Path, resultado: ResultadoMigrar) -> str | None:
     """Texto del programa, o `None` con el pendiente puesto si no se puede leer."""
     try:
-        return source.read_text(encoding="utf-8", errors="replace")
+        texto = source.read_text(encoding="utf-8", errors="replace")
     except OSError as error:
         resultado.pendientes.append(
             PendienteMigracion(ILLEGIBLE, f"{source.name}: no se pudo leer ({error})", None)
         )
         resultado.notas.append(f"{ILLEGIBLE} {source.name}: {type(error).__name__}: {error}")
         return None
+    return redact(texto, source.name)
 
 
 def _lee_biblioteca(texto: str, nombre: str) -> bool:
@@ -154,7 +156,10 @@ def _plan(
 ) -> Plan | None:
     """Plan del programa. Una excepción del análisis no tumba la migración: queda anotada."""
     try:
-        analysis = analyze_program({f"{nombre}.sas": texto}, external_files=externos)
+        clean_externos = {ruta: redact(t, ruta) for ruta, t in (externos or {}).items()}
+        analysis = analyze_program(
+            {f"{nombre}.sas": texto}, external_files=clean_externos or None
+        )
         if analysis_items is not None:
             analysis_items.extend(analysis.items)
         return compile_file(

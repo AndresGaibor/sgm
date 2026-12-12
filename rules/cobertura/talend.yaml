@@ -1,0 +1,32 @@
+id: cobertura-talend
+kind: cobertura
+version: 1
+description: >
+  Estado de cada construcción SAS en el destino talend. Solo lo que tiene regla de emisión en el
+  código aparece aquí; lo demás cuenta como sin equivalente. La página SAS la da el catálogo.
+entries:
+- catalogo: procs-usados
+  id: sql
+  estado: parcial
+  nota: PROC SQL sobre Impala se emite como operación de motor; el resto del SQL sigue el grafo de datos.
+  evidencia: src/sgm/talend_item/desde_plan.py
+- catalogo: procs-usados
+  id: sort
+  estado: parcial
+  nota: ordenación por componente de orden; el orden con faltantes requiere comprobación en Studio.
+  evidencia: src/sgm/talend_item/desde_plan_orden.py
+- catalogo: procs-usados
+  id: export
+  estado: parcial
+  nota: escritura Excel para los DBMS que lo activan; el resto de formatos no tiene componente propio.
+  evidencia: src/sgm/talend_item/desde_plan_nodos_escritura.py
+- catalogo: procs-usados
+  id: import
+  estado: parcial
+  nota: lectura de hojas Excel; la contraseña de Excel 2007 se trata como en Studio 8.0.1.
+  evidencia: src/sgm/talend_item/desde_plan_excel.py
+- catalogo: sentencias-proc-sql
+  id: execute-statement
+  estado: parcial
+  nota: EXECUTE sobre Impala como operación de motor, sin filas de salida.
+  evidencia: src/sgm/talend_item/desde_plan.py

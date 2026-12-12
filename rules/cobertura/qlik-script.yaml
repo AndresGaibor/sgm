@@ -1,0 +1,37 @@
+id: cobertura-qlik-script
+kind: cobertura
+version: 1
+description: >
+  Estado de cada construcción SAS en el destino qlik-script. Solo lo que tiene regla de emisión
+  en el código aparece aquí; lo demás cuenta como sin equivalente. La página SAS la da el catálogo.
+entries:
+- catalogo: procs-usados
+  id: sql
+  estado: parcial
+  nota: PROC SQL se lowera al grafo de datos; el SQL de motor pasa como sentencia SQL de Qlik.
+  evidencia: src/sgm/qlik/script/datos_lectura.py
+- catalogo: procs-usados
+  id: sort
+  estado: parcial
+  nota: ORDER BY en el LOAD RESIDENT que consume la tabla; el orden con faltantes no está verificado.
+  evidencia: src/sgm/qlik/script/datos_transformar.py
+- catalogo: procs-usados
+  id: export
+  estado: parcial
+  nota: xlsx se escribe como CSV (Q-EXCEL-COMO-CSV) porque STORE no escribe xlsx (Store.md).
+  evidencia: src/sgm/qlik/script/datos_lectura.py
+- catalogo: procs-usados
+  id: import
+  estado: parcial
+  nota: lectura de archivos con LOAD FROM (txt, ooxml), con delimitador y hoja.
+  evidencia: src/sgm/qlik/script/datos_lectura.py
+- catalogo: procs-usados
+  id: delete
+  estado: parcial
+  nota: PROC DELETE y DATASETS DELETE se emiten como DROP TABLE.
+  evidencia: src/sgm/qlik/script/datos_lectura.py
+- catalogo: sentencias-proc-sql
+  id: execute-statement
+  estado: parcial
+  nota: EXECUTE se emite como SQL con !EXECUTE_NON_SELECT_QUERY; exige activarlo en la conexión.
+  evidencia: src/sgm/qlik/script/datos_lectura.py

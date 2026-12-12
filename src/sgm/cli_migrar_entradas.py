@@ -9,7 +9,7 @@ from sgm.ingest.cpf_programa import program_from_cpf
 from sgm.ingest.familias import agrupar
 from sgm.ingest.lote import Entry, discover
 
-DESTINOS = ("talend", "qlik-script", "qlik-dataflow")
+DESTINOS = ("talend", "qlik-script", "qlik-dataflow", "qlik-mixto")
 FAMILIAS = ("ultimas", "todas")
 _NO_SAS = {".cpf", ".zip"}
 

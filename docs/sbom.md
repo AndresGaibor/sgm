@@ -1,11 +1,11 @@
 # SBOM de sgm
 
-- Versión del paquete: `0.2.0`.
+- Versión del paquete: `0.3.0`.
 - Variantes fijadas: 27 (incluye variantes por plataforma y paquete local).
 - Artefactos de distribución con hash: 306.
 - Dependencias directas declaradas: 5 runtime y 4 de desarrollo.
-- SHA-256 de `uv.lock`: `80914991f5028751eae9465b2429a62b9601db5ff60649f0bdcd84b9484987c9`.
-- Fecha del inventario: `2026-11-10T20:18:25Z`.
+- SHA-256 de `uv.lock`: `fb3f0e1fc88241e2028b98d93b94c4fd5d983d7f20be5c1fa8e5e24a938f2223`.
+- Fecha del inventario: `2026-12-12T18:03:50Z`.
 - Formato interoperable: [SPDX 2.3](sbom.spdx.json).
 - Mapeo exacto de archivo, URL y hash: [manifest de distribuciones](sbom.distribuciones.json).
 
@@ -39,7 +39,7 @@ Las licencias usan identificadores SPDX cuando la metadata o una fuente del publ
 | rich@15.0.0 | sin marcadores | runtime | transitiva | MIT | 2 | [rich-15.0.0.tar.gz](https://files.pythonhosted.org/packages/c0/8f/0722ca900cc807c13a6a0c696dacf35430f72e0ec571c4275d2371fca3e9/rich-15.0.0.tar.gz) |
 | rpds-py@2026.9.1 | sin marcadores | runtime | transitiva | MIT | 101 | [rpds_py-2026.9.1.tar.gz](https://files.pythonhosted.org/packages/42/68/3bd46b8a5e01d3c2ebdf9c5e9497912e3fe0cde02bac21a7130ca866e403/rpds_py-2026.9.1.tar.gz) |
 | ruff@0.17.3 | sin marcadores | desarrollo | directa | MIT | 18 | [ruff-0.17.3.tar.gz](https://files.pythonhosted.org/packages/59/73/81f140c4edd9cc323de5478e6bbd3bbcfae9a82692df1a258de8cec6a6d2/ruff-0.17.3.tar.gz) |
-| sgm@0.2.0 | sin marcadores | aplicación | propio | NOASSERTION | 0 | NOASSERTION |
+| sgm@0.3.0 | sin marcadores | aplicación | propio | NOASSERTION | 0 | NOASSERTION |
 | shellingham@1.5.4 | sin marcadores | runtime | transitiva | ISC | 2 | [shellingham-1.5.4.tar.gz](https://files.pythonhosted.org/packages/58/15/8b3609fd3830ef7b27b655beb4b4e9c62313a4e8da8c676e142cc210d58e/shellingham-1.5.4.tar.gz) |
 | sqlglot@30.27.0 | sin marcadores | runtime | directa | MIT | 2 | [sqlglot-30.27.0.tar.gz](https://files.pythonhosted.org/packages/5b/d8/322dee46e3fd283a3b249a22e4f369693f9aad9fdc714df66b815882e99e/sqlglot-30.27.0.tar.gz) |
 | typer@0.27.3 | sin marcadores | runtime | directa | MIT | 2 | [typer-0.27.3.tar.gz](https://files.pythonhosted.org/packages/03/51/d33db42cc72ffd8c30777547b42d01f0cbf9d95a770457698d0174b3ed71/typer-0.27.3.tar.gz) |

@@ -410,3 +410,27 @@ def test_schema_less_drop_uses_observed_field_remover_configuration():
         "selectors": [{"$path_name": "secret", "path": "secret", "selected": True}],
         "$state": "CONFIGURED",
     }
+
+
+def test_local_dfw_serializes_minimum_and_maximum_aggregations():
+    params = {
+        "group_by": ["city"],
+        "aggregations": [
+            {"field": "amount", "operation": "Minimum", "output": "minimo"},
+            {"field": "amount", "operation": "Maximum", "output": "maximo"},
+        ],
+    }
+    sources = [DataFlowNode("source0", "Source", {}, "pendiente")]
+    processor = DataFlowNode("processor", "Aggregate", params, "parcial")
+    target = DataFlowNode("target", "Target", {}, "pendiente")
+    edges = [
+        DataFlowEdge("source0", "processor", "internal"),
+        DataFlowEdge("processor", "target", "output"),
+    ]
+
+    result = serialize_local_dfw(DataFlowGraph([*sources, processor, target], edges))
+
+    nodes = result["dataflow"]["graph"]["nodes"]
+    mapped = next(node for node in nodes if node["id"] != nodes[0]["id"] and node["type"] == "processor")
+    operations = mapped["component"]["properties"]["configuration"]["operations"]
+    assert [item["operation"] for item in operations] == ["MIN", "MAX"]

@@ -134,7 +134,3 @@ ejecución, exportar `TALEND_PROJECT` y correr `tools/corpus_studio.py validar` 
 - Las tablas de Impala reales: en pruebas se usa el contenedor con tablas `sgmtest_`
   (`tools/contenedores/`), nunca una base del banco.
 - La corrida paralela contra el SAS (R9-12) necesita el SAS y los insumos reales.
-
-## 5. Validar en Studio
-## 6. Problemas conocidos
-## 7. Lo que no se reproduce sin el entorno del banco

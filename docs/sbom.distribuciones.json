@@ -1,6 +1,6 @@
 {
   "format": "sgm-distribution-artifacts-1",
-  "lockSha256": "80914991f5028751eae9465b2429a62b9601db5ff60649f0bdcd84b9484987c9",
+  "lockSha256": "fb3f0e1fc88241e2028b98d93b94c4fd5d983d7f20be5c1fa8e5e24a938f2223",
   "name": "sgm",
   "packages": [
     {
@@ -2292,8 +2292,8 @@
       "name": "sgm",
       "resolutionMarkers": [],
       "sourceFingerprint": "78d6629f802cb368c5f28702666484eec8fd4e516c0631e7cffcd56e094d6359",
-      "spdxId": "SPDXRef-Package-sgm-968d3e09551c121ddd4f4ac1eeed1379840e9aad46f549de48f749e91e7ad130",
-      "version": "0.2.0"
+      "spdxId": "SPDXRef-Package-sgm-4cc05c0a042629e07973b371193b8b8700df2427e510cce4de888166bf3c06d1",
+      "version": "0.3.0"
     },
     {
       "artifacts": [
@@ -2388,5 +2388,5 @@
       "version": "4.16.0"
     }
   ],
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

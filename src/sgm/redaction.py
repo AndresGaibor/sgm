@@ -20,7 +20,7 @@ _LET = re.compile(r"(?i)(%let\s+\w*(?:pass|pwd|secret|token|apikey|api_key|key)\
 _NAME_VALUE = re.compile(
     rf"(?i)\b(\w*(?:password|passwd|pwd|secret|token|apikey|api_key)\w*)(\s*=\s*){_VALUE}"
 )
-_FLAG = re.compile(r"(?i)(\s-{1,2}(?:password|passwd|pw|pwd|token)\s+)(\S+)")
+_FLAG = re.compile(r"(?i)(\s-{1,2}(?:password|passwd|pw|pwd|token)\s+)([^\s'\x22;]+)")
 
 
 def _sub_opt(m: re.Match[str]) -> str:

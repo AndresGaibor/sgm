@@ -212,7 +212,7 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
         _require(
             all(
                 isinstance(item, dict)
-                and item.get("operation") in {"Sum", "Average"}
+                and item.get("operation") in {"Sum", "Average", "Minimum", "Maximum"}
                 and isinstance(item.get("field"), str)
                 and _FIELD.fullmatch(item["field"])
                 and isinstance(item.get("output"), str)
@@ -222,7 +222,7 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
             node,
             "Aggregate tiene una operación no representable.",
         )
-        operation_names = {"Sum": "SUM", "Average": "AVG"}
+        operation_names = {"Sum": "SUM", "Average": "AVG", "Minimum": "MIN", "Maximum": "MAX"}
         return "aggregate", {
             "groupBy": [{"fieldPath": field} for field in group_by],
             "operations": [

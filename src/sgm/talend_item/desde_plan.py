@@ -30,6 +30,7 @@ from sgm.migrar.esquemas import PendienteMigracion
 from sgm.optimizar import Decision, optimizar
 from sgm.talend_item.componentes import log_row
 from sgm.talend_item.conexiones import lookup
+from sgm.talend_item.desde_control import control_a_job
 from sgm.talend_item.desde_plan_agregado import nodo_agregado
 from sgm.talend_item.desde_plan_conexion import parametros_conexion
 from sgm.talend_item.desde_plan_conexiones import conexiones_de_plan
@@ -1101,13 +1102,35 @@ class _Job:
             )
 
 
+def _mapa_jobs(plan: Plan, absorbidos: dict[str, str]) -> dict[str, str]:
+    """Operador -> Job que lo emite.
+
+    Lo emite el Job que lo lista en sus subjobs; un operador que ningún subjob lista va al primer
+    Job. Un id que el optimizador absorbió (`absorbidos`: absorbido -> conservado) toma el Job de
+    su conservado.
+    """
+    mapa = {op: job.name for job in plan.jobs for sub in job.subjobs for op in sub}
+    if plan.jobs:
+        for op in plan.graph.operators():
+            mapa.setdefault(op.id, plan.jobs[0].name)
+    for sobra, queda in absorbidos.items():
+        if queda in mapa:
+            mapa.setdefault(sobra, mapa[queda])
+    return mapa
+
+
 def plan_a_jobs(
     plan: Plan,
     esquemas: dict[str, list[Column]],
     ruta_java: str | None = None,
     conexion_en_contexto: bool = False,
+    proyecto: str = "",
 ) -> ResultadoMigracion:
-    """Un Job de Talend por cada Job del plan, con sus nodos, conexiones y pendientes."""
+    """Un Job de Talend por cada Job del plan, con sus nodos, conexiones y pendientes.
+
+    `proyecto` es el proyecto de Talend donde viven los Jobs; lo necesita el Job de control
+    (`plan.control`) para llamar a los de datos con `tRunJob`.
+    """
     resultado = ResultadoMigracion()
     for gap in plan.gaps:
         if gap.text.startswith("Pendiente: P-FORMATO-USUARIO-SIN-EMISOR;"):
@@ -1157,6 +1180,13 @@ def plan_a_jobs(
         resultado.traza.update(armado.traza)
         resultado.visitados |= armado.visitados
         resultado.plegados |= armado.plegados
+    base = plan.jobs[0].name if plan.jobs else "control"
+    control = control_a_job(
+        plan.control, f"{base}_control", _mapa_jobs(plan, informe.absorbidos), proyecto, ruta_java
+    )
+    resultado.pendientes += control.pendientes
+    if control.job is not None:
+        resultado.jobs.append(control.job)
     return resultado
 
 

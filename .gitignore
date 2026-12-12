@@ -29,3 +29,7 @@ build-*/
 # Local o generado por herramientas: no se versiona.
 /.agents/
 /.claude/scheduled_tasks.lock
+
+# Biblioteca de macros del cliente: contenido del cliente, nunca se versiona (salvo el ejemplo).
+/env/externals/*.sas
+!/env/externals/helpers_ejemplo.sas

@@ -140,6 +140,3 @@ y las condiciones humanas están en `docs/produccion.md`.
 - La conexión con Talend Studio es opcional y vive en `src/sgm/backend_talend/`: `sgm studio` y
   `--backend mcp` usan el servidor de `talend-mcp`, y `--backend talend` su CLI; sin ninguno, el
   resultado se revisa a mano en Studio.
-
-Compila programas SAS a una especificación revisable para construir Jobs en Talend.
-No ejecuta nada: lee el texto, extrae hechos, aplica reglas y produce guías y planes.

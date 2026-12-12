@@ -1,17 +1,17 @@
 {
   "SPDXID": "SPDXRef-DOCUMENT",
   "creationInfo": {
-    "created": "2026-11-10T20:18:25Z",
+    "created": "2026-12-12T18:03:50Z",
     "creators": [
       "Tool: sgm-sbom-audit 0.1"
     ]
   },
   "dataLicense": "CC0-1.0",
   "documentDescribes": [
-    "SPDXRef-Package-sgm-968d3e09551c121ddd4f4ac1eeed1379840e9aad46f549de48f749e91e7ad130"
+    "SPDXRef-Package-sgm-4cc05c0a042629e07973b371193b8b8700df2427e510cce4de888166bf3c06d1"
   ],
-  "documentNamespace": "https://spdx.org/spdxdocs/sgm-0.2.0-3d86c59f0a016bb368551c4f3f6d31d80359674afaa1118c7b6c2df1752b02ee",
-  "name": "sgm-0.2.0",
+  "documentNamespace": "https://spdx.org/spdxdocs/sgm-0.3.0-be5ab05ce68524f3be4f3429390a054ce7430cb93913e66ecc23e60cbe835d86",
+  "name": "sgm-0.3.0",
   "packages": [
     {
       "SPDXID": "SPDXRef-Package-annotated-doc-6db2ae8e2ebda3db85f4e74e06c14ce711d81cbb1fceae4eab722ae038d242d2",
@@ -608,7 +608,7 @@
       "versionInfo": "0.17.3"
     },
     {
-      "SPDXID": "SPDXRef-Package-sgm-968d3e09551c121ddd4f4ac1eeed1379840e9aad46f549de48f749e91e7ad130",
+      "SPDXID": "SPDXRef-Package-sgm-4cc05c0a042629e07973b371193b8b8700df2427e510cce4de888166bf3c06d1",
       "checksums": [],
       "comment": "Alcance: aplicación; relación: propio. El proyecto no declara una licencia; requiere decisión legal.",
       "copyrightText": "NOASSERTION",
@@ -619,7 +619,7 @@
       "name": "sgm",
       "primaryPackagePurpose": "APPLICATION",
       "sourceInfo": "Versión fijada en uv.lock; todos los artefactos se detallan en docs/sbom.distribuciones.json.",
-      "versionInfo": "0.2.0"
+      "versionInfo": "0.3.0"
     },
     {
       "SPDXID": "SPDXRef-Package-shellingham-6bdd5e330fdcf70136c87147cc23653aad65a265397ee712fc2eb2214f9b64b9",
@@ -836,51 +836,51 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-jsonschema-2aeab52745339c3052b397e76009b674327f300486b62eea6b7db65e9aa0f99e",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-sgm-968d3e09551c121ddd4f4ac1eeed1379840e9aad46f549de48f749e91e7ad130"
+      "spdxElementId": "SPDXRef-Package-sgm-4cc05c0a042629e07973b371193b8b8700df2427e510cce4de888166bf3c06d1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-networkx-5cef639d89dffc50968705306124873742d917f658e68ca8bc31a72f46b5efc6",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-sgm-968d3e09551c121ddd4f4ac1eeed1379840e9aad46f549de48f749e91e7ad130"
+      "spdxElementId": "SPDXRef-Package-sgm-4cc05c0a042629e07973b371193b8b8700df2427e510cce4de888166bf3c06d1"
     },
     {
       "comment": "Dependencia del grupo de desarrollo fijada en uv.lock.",
       "relatedSpdxElement": "SPDXRef-Package-pytest-349ac9598bbe61dcb37dd886e9a87f8c3a779fec963c476e4f9fa04c43278ea5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-sgm-968d3e09551c121ddd4f4ac1eeed1379840e9aad46f549de48f749e91e7ad130"
+      "spdxElementId": "SPDXRef-Package-sgm-4cc05c0a042629e07973b371193b8b8700df2427e510cce4de888166bf3c06d1"
     },
     {
       "comment": "Dependencia del grupo de desarrollo fijada en uv.lock.",
       "relatedSpdxElement": "SPDXRef-Package-pytest-testmon-e4a959c319c4481dfb959701b964947fc64627fe969571968ead17b5b8e163ea",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-sgm-968d3e09551c121ddd4f4ac1eeed1379840e9aad46f549de48f749e91e7ad130"
+      "spdxElementId": "SPDXRef-Package-sgm-4cc05c0a042629e07973b371193b8b8700df2427e510cce4de888166bf3c06d1"
     },
     {
       "comment": "Dependencia del grupo de desarrollo fijada en uv.lock.",
       "relatedSpdxElement": "SPDXRef-Package-pytest-xdist-167a06aaeeba6c7db0c0c2fa651ac01c553e01ca60f5d4289b2d59fd8f43aa16",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-sgm-968d3e09551c121ddd4f4ac1eeed1379840e9aad46f549de48f749e91e7ad130"
+      "spdxElementId": "SPDXRef-Package-sgm-4cc05c0a042629e07973b371193b8b8700df2427e510cce4de888166bf3c06d1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-pyyaml-218701e39a750937d970adbd40d1319d8f75b894651fc10208edbd11a3ce0bbf",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-sgm-968d3e09551c121ddd4f4ac1eeed1379840e9aad46f549de48f749e91e7ad130"
+      "spdxElementId": "SPDXRef-Package-sgm-4cc05c0a042629e07973b371193b8b8700df2427e510cce4de888166bf3c06d1"
     },
     {
       "comment": "Dependencia del grupo de desarrollo fijada en uv.lock.",
       "relatedSpdxElement": "SPDXRef-Package-ruff-a8e320bc68d9a9818eae9ff9745f94312264ca32576ee04d4a1a23a0b11254cd",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-sgm-968d3e09551c121ddd4f4ac1eeed1379840e9aad46f549de48f749e91e7ad130"
+      "spdxElementId": "SPDXRef-Package-sgm-4cc05c0a042629e07973b371193b8b8700df2427e510cce4de888166bf3c06d1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-sqlglot-1cfebd08e22c0c441d8d1ed7576a84446c72d4342da76de4c3796732643a8594",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-sgm-968d3e09551c121ddd4f4ac1eeed1379840e9aad46f549de48f749e91e7ad130"
+      "spdxElementId": "SPDXRef-Package-sgm-4cc05c0a042629e07973b371193b8b8700df2427e510cce4de888166bf3c06d1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-typer-c58057245fe91199fb186c6ec42ed660fbbf749752481a03c50b9865ba4a86a7",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-sgm-968d3e09551c121ddd4f4ac1eeed1379840e9aad46f549de48f749e91e7ad130"
+      "spdxElementId": "SPDXRef-Package-sgm-4cc05c0a042629e07973b371193b8b8700df2427e510cce4de888166bf3c06d1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-annotated-doc-6db2ae8e2ebda3db85f4e74e06c14ce711d81cbb1fceae4eab722ae038d242d2",

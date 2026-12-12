@@ -13,6 +13,7 @@ from sgm.qlik.script.contexto import Contexto
 from sgm.qlik.script.control import traducir_bloque
 from sgm.qlik.script.datos import traducir_operador
 from sgm.qlik.script.modelo import Programa, Seccion, Sentencia
+from sgm.qlik.script.puentes import DESCRIPCION_RUTA, VARIABLE_RUTA, Cortes, Puente
 from sgm.qlik.script.validar import validar_programa
 
 ENTORNO = "$(Must_Include=lib://sgm_config/entorno.qvs);"
@@ -109,14 +110,18 @@ def emitir_plan(
     nombre: str | None = None,
     fuente: str | None = None,
     bloques: list[tuple[int, str]] | None = None,
+    puentes: list[Puente] | None = None,
 ) -> Programa:
     """Traduce el plan. Nunca lanza: lo que falla queda como sentencia pendiente.
 
     `fuente` es el texto SAS del programa: con él, cada pendiente deja comentado el SAS original.
     `bloques` son los inicios (línea, etiqueta) de los bloques de un CPF: cada uno es una pestaña.
+    `puentes` son los tramos que ejecuta DataFlow en el modo mixto: el script los sustituye por
+    su intercambio en QVD (ver `puentes.py`).
     """
     programa = Programa(nombre or plan.program.rsplit(".", 1)[0])
     ctx = Contexto(plan, programa, fuente)
+    cortes = Cortes(puentes, plan, ctx) if puentes else None
     control = plan.control or m.Bloque((), Evidence(plan.program, 1, 1, None))
     propios = _ids_en_control(control)
     # La pasada 1 es la única que crea operadores fuera del lowering: las escrituras finales `w…`.
@@ -128,6 +133,8 @@ def emitir_plan(
     def emitir_op(op_id: str) -> list[Sentencia]:
         if op_id in ctx.emitidos or op_id not in plan.graph:
             return []
+        if cortes is not None and cortes.cubre(op_id):
+            return cortes.pasar(op_id, emitir_op)
         salida: list[Sentencia] = []
         for src, _ in ctx.preds[op_id]:
             if src in extras and src not in ctx.emitidos:
@@ -151,5 +158,8 @@ def emitir_plan(
     cuerpo += [s for op_id in sorted(extras - ctx.emitidos) for s in emitir_op(op_id)]
     cabecera = [Sentencia("SET ErrorMode = 1;"), Sentencia(ENTORNO)]
     programa.secciones = _dividir(programa.nombre, [*cabecera, *cuerpo], bloques)
+    if cortes is not None:
+        programa.puentes = cortes.registro_ordenado()
+        programa.rutas[VARIABLE_RUTA] = DESCRIPCION_RUTA
     programa.validacion = [f"{h.codigo}: {h.motivo}" for h in validar_programa(programa)]
     return programa

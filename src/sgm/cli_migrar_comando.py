@@ -16,6 +16,7 @@ from sgm.cli_migrar_entradas import (
     necesita_ingesta,
     preparar_programa,
 )
+from sgm.cli_migrar_mixto import migrar_qlik_mixto
 from sgm.cli_migrar_script import migrar_qlik_script
 from sgm.ir.bibliotecas import cargar_decisiones_libnames
 from sgm.migrar.tablas_locales import cargar_tablas_locales, raiz_repositorio
@@ -203,20 +204,17 @@ def migrar_command(
         except (ValueError, OSError) as error:
             raise typer.BadParameter(str(error), param_hint="--contexto-dev") from error
 
-    if destino == "qlik-script":
+    if destino in ("qlik-script", "qlik-dataflow", "qlik-mixto"):
         lista, omitidas = entradas(fuentes, familias)
         if not lista:
             typer.echo("No hay proyectos .cpf ni .sas en las entradas.")
             raise typer.Exit(code=1)
-        migrar_qlik_script(lista, out, lista_externos, omitidas)
-        return
-
-    if destino == "qlik-dataflow":
-        lista, omitidas = entradas(fuentes, familias)
-        if not lista:
-            typer.echo("No hay proyectos .cpf ni .sas en las entradas.")
-            raise typer.Exit(code=1)
-        migrar_dataflow(lista, out, workers, omitidas)
+        if destino == "qlik-script":
+            migrar_qlik_script(lista, out, lista_externos, omitidas)
+        elif destino == "qlik-dataflow":
+            migrar_dataflow(lista, out, workers, omitidas)
+        else:
+            migrar_qlik_mixto(lista, out, lista_externos, omitidas)
         return
 
     opciones = {
