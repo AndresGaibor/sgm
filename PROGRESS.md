@@ -9786,3 +9786,10 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Los nodos `import` traen siempre `code` (184 de 184 en la muestra), así que gana el código y no se reconstruye desde `fileType`/`fileSheet`; la verificación cruzada con los parámetros estructurados queda fuera: el código ya describe archivo, hoja y opciones. `server`, `target` y `serializedData` siguen sin copiarse.
 - Fixtures sintéticos en `tests/fixtures/cpf/` (dependencias cruzadas, subflujo, import CSV e import Excel) y 4 pruebas nuevas en `tests/unit/test_ingest_cpf.py`.
 - `tools/ci.py`: si la suite falla, repite una vez en serie solo las pruebas fallidas (`--lf --lfnf=none`); una prueba que vuelve a fallar deja el cierre en rojo. Motivo: `test_measure_command_captures_wall_time_and_child_peak_memory` fallaba de forma intermitente (límite de 5 s superado o salida 1 del hijo) cuando el sistema se frenaba durante la suite, aunque pasa sola en 1,7 s. Prueba en `tests/unit/test_tools_ci.py`.
+
+## Hito 391q (2026-12-12). Familias de versiones
+
+- `src/sgm/ingest/familias.py`: `clave_familia` (ruta sin sufijos `_vN`, «versión anterior» y `_aut`, sin acentos ni mayúsculas; la carpeta de versiones anteriores desaparece de la clave), `modificado` (campo `modified` de la raíz del CPF) y `agrupar`, que da una `Familia(clave, ultima, omitidas)` por proyecto. Gana el `modified` mayor; con empate, la ruta que no cuelga de una carpeta de versiones anteriores; sin `modified`, el nombre mayor.
+- `Entry` acepta `texto` ya leído (entradas en memoria).
+- `tools/medir_real.py` usa `agrupar` en lugar de su heurística local, así que `--familias ultimas` ya elige por `modified`. Hay que re-medir antes de comparar con `metrics/real/traduccion-*.json` (la selección puede cambiar); se hará en la medición final.
+- Pruebas: `tests/unit/test_ingest_familias.py` (4).

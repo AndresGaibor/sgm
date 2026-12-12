@@ -7,7 +7,6 @@ import hashlib
 import json
 import re
 import tempfile
-import unicodedata
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -17,14 +16,11 @@ from sgm.cli_migrar import migrar
 from sgm.frontend.lexer import split_statements
 from sgm.frontend.steps import parse_steps
 from sgm.ingest.cpf_programa import program_from_cpf
+from sgm.ingest.familias import agrupar
 from sgm.ingest.lote import Entry, discover
 from sgm.qlik_dataflow_project import translate_cpf_text, translate_program
 
 DESTINOS = ("talend", "qlik-dataflow")
-_VERSION_SUFFIX = re.compile(
-    r"(?i)(?:[_ -]?v\d+|versi\w*\s*anterior\w*|_aut)$"
-)
-
 
 def _weight(step: object) -> int:
     line = getattr(step, "line", None)
@@ -214,27 +210,10 @@ def _aggregate(details: list[dict[str, Any]], destino: str, omitidas: int) -> di
     }
 
 
-def _family_key(name: str) -> str:
-    parts = []
-    for part in Path(name).parts:
-        stem = Path(part).stem
-        stem = _VERSION_SUFFIX.sub("", stem)
-        plain = unicodedata.normalize("NFKD", stem)
-        plain = "".join(char for char in plain if not unicodedata.combining(char))
-        parts.append(re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-"))
-    return "/".join(parts)
-
-
 def _select_entries(entries: list[Entry], familias: str) -> tuple[list[Entry], int]:
     if familias == "todas":
         return entries, 0
-    latest: dict[str, Entry] = {}
-    for entry in entries:
-        key = _family_key(entry.name)
-        previous = latest.get(key)
-        if previous is None or entry.name.casefold() > previous.name.casefold():
-            latest[key] = entry
-    selected = sorted(latest.values(), key=lambda entry: entry.name.casefold())
+    selected = [familia.ultima for familia in agrupar(entries)]
     return selected, len(entries) - len(selected)
 
 

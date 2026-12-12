@@ -29,8 +29,11 @@ class Entry:
     name: str
     path: str
     member: str | None = None
+    texto: str | None = None  # contenido ya leído (pruebas y entradas en memoria)
 
     def read(self) -> str:
+        if self.texto is not None:
+            return self.texto
         if self.member is None:
             raw = Path(self.path).read_bytes()
         else:
