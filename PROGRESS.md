@@ -9743,3 +9743,10 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - `tests/unit/test_catalogo_qlik.py` valida IDs únicos, fuentes presentes, estados y contextos.
 - Verificación focal: tres pruebas pasan, Ruff pasa y todos los archivos del catálogo quedan por debajo de 100 líneas.
 - No se usa OpenSpec ni tenant; no se modifica Talend ni `main`, y no se hace push.
+
+## Hito 385q (2026-12-12). Modelo ControlIR
+
+- `src/sgm/control/modelo.py`: dataclasses congeladas para expresiones (`Lit`, `Var`, `Call`, `Bin`, `Not`), `Plantilla` y nodos de control (`Bloque`, `AsignarVar`, `VarDesdeDatos`, `Si`, `Repetir`, `RepetirMientras`, `PasoDatos`, `SqlMotor`, `Llamar`, `Incluir`, `ComandoSistema`, `Notificar`, `Transferir`, `Abortar`, `EjecucionDinamica`, `Configuracion`, `Pendiente`), todos con `evidence`.
+- `Plan` gana `control: Bloque | None = None`; el grafo de datos no cambia.
+- `tests/unit/test_control_modelo.py`: inmutabilidad y evidencia, operador binario desconocido rechazado, `Plan` transporta `control`.
+- No se usa OpenSpec ni tenant; no se modifica Talend.

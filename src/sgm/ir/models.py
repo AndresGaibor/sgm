@@ -12,9 +12,12 @@ from __future__ import annotations
 import copy
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import networkx as nx
+
+if TYPE_CHECKING:
+    from sgm.control.modelo import Bloque
 
 from sgm.ir.formatos_usuario import FormatoUsuario
 
@@ -347,3 +350,4 @@ class Plan:
     # permite desplegar la plantilla de nuevo cuando el emisor escribe cada instancia en línea.
     iteraciones: dict[str, dict[str, Any]] = field(default_factory=dict)
     formatos: list[FormatoUsuario] = field(default_factory=list)
+    control: Bloque | None = None
