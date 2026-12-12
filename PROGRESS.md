@@ -9877,3 +9877,17 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
   datasets de otro programa se cargan como fuente; asignación fallida de un DATA step deja solo esa
   columna fuera (`Q-ASIGNACION-PENDIENTE`).
 - Pendiente: cascadas (`Q-OPERADOR-SIN-ENTRADA`, `Q-VALIDACION-TABLA`), simulador (6.2) y corpus (6.3).
+
+## Hito 401q (2026-12-13). Simulador de Qlik Script y anillo B del corpus (pasos 6.2 y 6.3)
+
+- `src/sgm/qlik/script/simulador/`: intérprete independiente del `.qvs` (LOAD CSV/RESIDENT/INLINE/
+  AUTOGENERATE, WHERE, GROUP BY, ORDER BY, JOIN, Concatenate, DROP, STORE, SET/LET, IF, FOR) que no
+  importa código del emisor; lo no soportado lanza `SimuladorNoSoporta`. 21 pruebas.
+- `tools/corpus.py qlik <nivel|todos> [--verificar]` (`tools/corpus_lib/qlik.py`) migra, simula y compara
+  los casos `traducible`; `tests/corpus/qlik_pendientes.yaml` lista los que aún no coinciden y
+  `tools/ci.py` gana el paso `qlik-script` (un fallo nuevo, o uno resuelto sin quitar, rompe el cierre).
+- Resultado: **57 de 320** casos coinciden (18 %); la meta del plan es 90 %. Causas: 96 casos con
+  `Q-VALIDACION-TABLA` en cascada (sobre todo DATA step con varios `OUTPUT`: el `split` se emite dos
+  veces y su condición queda vacía), 66 que el simulador aún no soporta (`rowno()`, `year()`, `makedate()`…)
+  y 35 que difieren (p. ej. `Count` con celdas vacías, subconsultas `IN`).
+- Los niveles L7 y L9 del corpus siguen sin crearse.

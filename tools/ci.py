@@ -96,6 +96,11 @@ def pasos(con_suite: bool, con_tablero: bool) -> list[Paso]:
             (python, "tools/corpus.py", "oraculo", "todos", "--verificar"),
             limite=900,
         ),
+        Paso(
+            "qlik-script",
+            (python, "tools/corpus.py", "qlik", "todos", "--verificar"),
+            limite=900,
+        ),
     ]
     if con_suite:
         # En Windows, los benchmarks que lanzan procesos hijos compiten con ocho workers por CPU

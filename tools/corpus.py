@@ -37,6 +37,27 @@ def _oraculo(args: argparse.Namespace) -> int:
     return 1 if fallos else 0
 
 
+def _qlik(args: argparse.Namespace) -> int:
+    from corpus_lib.qlik import cargar_pendientes, ejecutar_qlik
+
+    casos = [c for c in resolver(args.corpus, args.objetivo) if c.estado == "traducible"]
+    listados = cargar_pendientes(args.corpus)
+    resultados = [ejecutar_qlik(c) for c in casos]
+    for r in resultados:
+        print(f"{r.estado.upper():13} {r.caso} {r.detalle}")
+    coinciden = sum(r.estado == "coincide" for r in resultados)
+    nuevos = [r for r in resultados if r.estado != "coincide" and r.caso not in listados]
+    resueltos = [r.caso for r in resultados if r.estado == "coincide" and r.caso in listados]
+    print(f"{len(resultados)} casos traducibles, {coinciden} coinciden, {len(nuevos)} sin listar")
+    if args.verificar:
+        for r in nuevos:
+            print(f"fallo nuevo: {r.caso} ({r.estado})")
+        for nombre in resueltos:
+            print(f"resuelto, quitar de qlik_pendientes.yaml: {nombre}")
+        return 1 if nuevos or resueltos else 0
+    return 0
+
+
 def _informe(args: argparse.Namespace) -> int:
     texto = generar_informe(args.corpus)
     if args.salida:
@@ -65,6 +86,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     oraculo.add_argument("--corpus", type=Path, default=CORPUS_DEFECTO, help="carpeta del corpus")
     oraculo.set_defaults(func=_oraculo)
+
+    qlik = subcomandos.add_parser("qlik", help="migra a Qlik Script, simula y compara")
+    qlik.add_argument("objetivo", help="nombre de un caso, un nivel (L0...L9) o 'todos'")
+    qlik.add_argument("--verificar", action="store_true", help="falla si hay casos sin listar")
+    qlik.add_argument("--corpus", type=Path, default=CORPUS_DEFECTO, help="carpeta del corpus")
+    qlik.set_defaults(func=_qlik)
 
     informe = subcomandos.add_parser("informe", help="tabla Markdown de casos por nivel")
     informe.add_argument("--corpus", type=Path, default=CORPUS_DEFECTO, help="carpeta del corpus")

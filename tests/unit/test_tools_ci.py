@@ -23,6 +23,7 @@ def test_los_pasos_incluyen_ruff_suite_cruces_oraculo_y_tablero():
         "suite",
         "cruces del corpus",
         "oráculo del corpus",
+        "qlik-script",
         "tablero",
     ]
     opcionales = [paso.nombre for paso in ci.pasos(True, True) if not paso.obligatorio]
@@ -31,7 +32,7 @@ def test_los_pasos_incluyen_ruff_suite_cruces_oraculo_y_tablero():
 
 def test_sin_suite_ni_tablero_quedan_las_comprobaciones_rapidas():
     nombres = [paso.nombre for paso in ci.pasos(con_suite=False, con_tablero=False)]
-    assert nombres == ["ruff", "cruces del corpus", "oráculo del corpus"]
+    assert nombres == ["ruff", "cruces del corpus", "oráculo del corpus", "qlik-script"]
 
 
 def test_un_paso_que_falla_marca_falla_y_rompe_el_cierre():
