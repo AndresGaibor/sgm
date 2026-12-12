@@ -314,3 +314,38 @@ entries:
     fuente: null-functions.md
     estado: usada
     contexto: [script]
+  - id: chr
+    nombre: Chr
+    fuente: chr.md
+    estado: usada
+    contexto: [script]
+  - id: hour
+    nombre: Hour
+    fuente: hour.md
+    estado: usada
+    contexto: [script]
+  - id: minute
+    nombre: Minute
+    fuente: minute.md
+    estado: usada
+    contexto: [script]
+  - id: now
+    nombre: Now
+    fuente: now.md
+    estado: usada
+    contexto: [script]
+  - id: rand
+    nombre: Rand
+    fuente: rand.md
+    estado: usada
+    contexto: [script]
+  - id: second
+    nombre: Second
+    fuente: second.md
+    estado: usada
+    contexto: [script]
+  - id: substringcount
+    nombre: SubStringCount
+    fuente: substringcount.md
+    estado: usada
+    contexto: [script]

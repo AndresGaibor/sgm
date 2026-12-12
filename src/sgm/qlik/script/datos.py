@@ -6,6 +6,7 @@ pendiente `Q-ERROR-INTERNO` con el tipo del error (plan maestro, §0.1b).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 
 from sgm.ir.models import Operator
@@ -42,6 +43,14 @@ def _no_soportado(op: Operator, ctx: Contexto) -> list[Sentencia]:
         return []
     codigo = str(op.params.get("pending_code") or f"Q-{razon or 'SIN-REGLA'}")
     motivo = "; ".join(op.notes) or razon or "operador sin equivalente"
+    if re.match(r"(?is)^\s*(put|putlog)\b", str(op.params.get("statement") or "")):
+        return [Sentencia("// PUT al log omitido: Qlik no escribe en el registro de SAS",
+                          ctx.evidencia(op), "reemplazado")]
+    if re.search(r"(?is)\binsert\s+into\s+&\w+\.?\s+values\s*\(\s*['\"]\s*(sh|bash|/)",
+                 str(op.params.get("statement") or "")):
+        return [ctx.pendiente(op, "Q-SIN-EJECUCION-SO",
+                              "comando del sistema encolado en una tabla de comandos: Qlik Cloud "
+                              "no ejecuta comandos del sistema; use una Automation")]
     return [ctx.pendiente(op, codigo, motivo)]
 
 
@@ -79,9 +88,16 @@ _REGLAS: dict[str, Callable[[Operator, Contexto], list[Sentencia]]] = {
 }
 
 
+_CON_ENTRADA = {"filter", "derive", "select", "rename", "sort", "dedup", "aggregate", "map"}
+
+
 def traducir_operador(op: Operator, ctx: Contexto) -> list[Sentencia]:
     regla = _REGLAS.get(op.kind, _sin_regla)
     try:
-        return regla(op, ctx)
+        previas: list[Sentencia] = []
+        if (op.kind in _CON_ENTRADA and not ctx.preds[op.id] and op.params.get("inputs")
+                and not ctx.entradas(op)):
+            ctx.entrada_o_fuente(op, previas)  # un dataset de otro programa: se carga como fuente
+        return [*previas, *regla(op, ctx)]
     except Exception as error:  # noqa: BLE001 — el emisor nunca lanza; la causa queda en el script
         return [ctx.pendiente(op, "Q-ERROR-INTERNO", f"{type(error).__name__}: {error}")]

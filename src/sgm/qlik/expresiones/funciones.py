@@ -28,7 +28,9 @@ _SIMPLES = {
     "trim": "RTrim", "left": "LTrim", "abs": "Fabs", "ceil": "Ceil", "floor": "Floor",
     "sqrt": "Sqrt", "log": "Log", "log10": "Log10", "exp": "Exp", "sign": "Sign",
     "year": "Year", "month": "Month", "day": "Day", "substr": "Mid", "substrn": "Mid",
-    "tranwrd": "Replace", "mean": "RangeAvg", "sum": "RangeSum", "min": "RangeMin",
+    "tranwrd": "Replace", "mean": "RangeAvg", "hour": "Hour", "minute": "Minute",
+    "second": "Second", "byte": "Chr", "datepart": "Floor", "substring": "Mid",
+    "sum": "RangeSum", "min": "RangeMin",
     "max": "RangeMax", "coalesce": "Coalesce", "coalescec": "Coalesce",
 }
 _ARIDAD = {
@@ -36,6 +38,8 @@ _ARIDAD = {
     "left": (1, 1), "abs": (1, 1), "ceil": (1, 1), "floor": (1, 1), "sqrt": (1, 1),
     "log": (1, 1), "log10": (1, 1), "exp": (1, 1), "sign": (1, 1), "year": (1, 1),
     "month": (1, 1), "day": (1, 1), "substr": (2, 3), "substrn": (2, 3), "tranwrd": (3, 3),
+    "hour": (1, 1), "minute": (1, 1), "second": (1, 1), "byte": (1, 1), "datepart": (1, 1),
+    "substring": (2, 3),
     "mean": (2, 99), "sum": (2, 99), "min": (2, 99), "max": (2, 99), "coalesce": (2, 99),
     "coalescec": (2, 99),
 }
@@ -187,7 +191,30 @@ def _monotonic(t: Traductor, args: tuple[a.Expr, ...]) -> str:
     return "RowNo()"
 
 
+def _datetime(t: Traductor, args: tuple[a.Expr, ...]) -> str:
+    t.parcial("Q-FECHA-EPOCA", "DATETIME cuenta segundos desde 1960 y Now() días desde 1899; "
+              "solo coinciden al formatear")
+    return t.fn("Now")
+
+
+def _ranuni(t: Traductor, args: tuple[a.Expr, ...]) -> str:
+    t.parcial("Q-ALEATORIO-SEMILLA", "RANUNI con semilla es reproducible; Rand() no lo es")
+    return t.fn("Rand")
+
+
+def _countw(t: Traductor, args: tuple[a.Expr, ...]) -> str:
+    if len(args) == 2 and isinstance(args[1], a.Cad) and len(args[1].valor) == 1:
+        sep = t.e(args[1])
+    elif len(args) == 1:
+        sep = "' '"
+    else:
+        raise Pendiente("Q-COUNTW-DELIMITADORES", "COUNTW con varios delimitadores")
+    t.parcial("Q-COUNTW-SEPARADORES", "COUNTW ignora delimitadores seguidos; SubStringCount no")
+    return f"({t.fn('SubStringCount', t.fn('Trim', t.e(args[0])), sep)} + 1)"
+
+
 _ESPECIALES: dict[str, Callable] = {
+    "datetime": _datetime, "ranuni": _ranuni, "countw": _countw,
     "put": _put, "input": _input, "intnx": _intnx, "mdy": _mdy, "round": _round, "mod": _mod,
     "int": _int, "compress": _compress, "scan": _scan, "ifn": _ifn, "ifc": _ifn,
     "repeat": _repeat, "today": _hoy, "date": _hoy, "monotonic": _monotonic,
@@ -197,6 +224,14 @@ _ESPECIALES: dict[str, Callable] = {
 
 def llamar(t: Traductor, nombre: str, args: tuple[a.Expr, ...]) -> str:
     """Texto Qlik de `nombre(args)`. Lanza `Pendiente` si no hay equivalencia demostrada."""
+    nombre = nombre.removeprefix("fn_")  # `%upcase(x)` normalizado por PROC SQL
+    try:
+        return _llamar(t, nombre, args)
+    except (IndexError, ValueError, TypeError):  # número de argumentos que la regla no admite
+        raise Pendiente("Q-ARIDAD", f"{nombre.upper()} con {len(args)} argumento(s)") from None
+
+
+def _llamar(t: Traductor, nombre: str, args: tuple[a.Expr, ...]) -> str:
     if nombre in _ESPECIALES:
         return _ESPECIALES[nombre](t, args)
     if nombre in {"cat", "cats", "catt"}:

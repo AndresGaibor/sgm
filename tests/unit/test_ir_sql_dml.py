@@ -42,7 +42,8 @@ def test_insert_values_lee_filas_en_linea() -> None:
         "insert into work.t values (1, 'x') values (2, 'y');\nquit;\n"
     )
 
-    [inline] = _de("read_inline", ops)
+    vacia, inline = _de("read_inline", ops)
+    assert vacia.params["rows"] == [] and vacia.params["columns"] == ["a", "b"]
     assert inline.params["rows"] == [["1", "'x'"], ["2", "'y'"]]
     assert "insert into work.t" in inline.params["statement"]
     assert [op for op in _de("union", ops) if op.params.get("append_to") == "WORK.t"]

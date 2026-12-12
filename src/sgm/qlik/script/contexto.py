@@ -86,7 +86,10 @@ class Contexto:
             previas.extend(sentencias)
         elif sentencias:
             return None
-        return self.tabla_de.get(sintetica.id)
+        tabla = self.tabla_de.get(sintetica.id)
+        if tabla is not None:
+            self.preds[op.id] = [(sintetica.id, "(interno)")]  # los demás lectores ya la ven
+        return tabla
 
     def enlazar(self, op: Operator, tabla: str) -> None:
         """`op` no crea tabla: sus consumidores leen la misma que su productor."""
@@ -143,6 +146,7 @@ class Contexto:
             self.tipos(op),
             columna=lambda tabla, nombre: self.campo(tabla, nombre, entrada),
             formatos={f.nombre: f for f in self.plan.formatos},
+            sql=(op.origin or "").startswith("proc_sql"),
         )
 
     def evidencia(self, op: Operator) -> Evidence | None:
@@ -158,7 +162,7 @@ class Contexto:
             "pendiente",
             codigo,
             motivo,
-            sas or self.sas_de(ev) or str(op.params.get("statement") or "") or None,
+            sas or str(op.params.get("statement") or "") or self.sas_de(ev) or None,
         )
 
     def sas_de(self, ev: Evidence | None) -> str | None:

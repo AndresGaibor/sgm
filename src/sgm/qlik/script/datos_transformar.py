@@ -144,18 +144,28 @@ def derivar(op: Operator, ctx: Contexto) -> list[Sentencia]:
     campos_nuevos: list[str] = []
     expresiones: dict[str, str] = {}
     estado, motivos = "soportado", []
+    fallidas: list[Sentencia] = []
     for a in op.params.get("assignments", []):
         if a.get("target") == "*" or str(a.get("expression", "")).endswith(".*"):
             expresiones["*"] = "*"
             continue
         objetivo, texto, est, motivo = _asignacion(op, ctx, entrada, a)
         if est == "pendiente":
-            return [ctx.pendiente(op, motivo.split(":")[0], motivo)]
+            if not agrega:  # un SELECT define todas sus columnas: sin una no hay tabla fiable
+                return [ctx.pendiente(op, motivo.split(":")[0], motivo)]
+            # En un DATA step la columna que falla queda fuera y la tabla sigue su curso.
+            fallidas.append(ctx.pendiente(op, motivo.split(":")[0],
+                                          f"{objetivo}: {motivo}", str(a.get("expression") or "")))
+            estado = _unir_estado(estado, "parcial")
+            continue
         estado, _ = _unir_estado(estado, est), None
         if motivo:
             motivos.append(motivo)
         expresiones[objetivo] = f"{texto} AS [{objetivo}]"
         campos_nuevos.append(objetivo)
+    if fallidas and not expresiones:  # ninguna asignación se tradujo: la tabla no cambia
+        ctx.enlazar(op, entrada)
+        return fallidas
     todas = "*" in expresiones
     propias = [e for k, e in expresiones.items() if k != "*"]
     campos_finales: list[str] | None
@@ -176,7 +186,11 @@ def derivar(op: Operator, ctx: Contexto) -> list[Sentencia]:
     salida = ctx.tabla_salida(op)
     texto = cargar_residente(salida, entrada, ", ".join(lista) if lista else "*")
     codigo = "Q-ESQUEMA-DESCONOCIDO" if estado == "parcial" and previos is None and agrega else None
-    sentencias = [Sentencia(texto, ctx.evidencia(op), estado, codigo, "; ".join(motivos) or None)]
+    if fallidas and codigo is None:
+        codigo = "Q-ASIGNACION-PENDIENTE"
+        motivos.append("alguna columna asignada quedó fuera: ver los pendientes de arriba")
+    sentencias = [*fallidas,
+                  Sentencia(texto, ctx.evidencia(op), estado, codigo, "; ".join(motivos) or None)]
     ctx.registrar(op, salida, campos_finales)
     return sentencias + ctx.consumir(entrada)
 

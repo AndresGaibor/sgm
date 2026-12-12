@@ -133,9 +133,13 @@ def leer_en_linea(op: Operator, ctx: Contexto) -> list[Sentencia]:
     columnas = [ctx.grafias(str(c)) for c in op.params.get("columns", [])]
     if not columnas:
         return [ctx.pendiente(op, "Q-INSERT-SIN-COLUMNAS", "INSERT … VALUES sin lista de columnas")]
-    tabla = ctx.temporal()
-    cuerpo = "\n".join(", ".join(str(v) for v in fila) for fila in filas)
+    salidas = op.params.get("outputs") or []
+    tabla = ctx.grafias(tabla_de_dataset(str(salidas[0]))) if salidas else ctx.temporal()
     ctx.registrar(op, tabla, columnas)
+    if not filas:  # tabla vacía de un CREATE TABLE con columnas
+        nulos = ", ".join(f"Null() AS [{c}]" for c in columnas)
+        return [Sentencia(f"[{tabla}]:\nNoConcatenate\nLOAD {nulos}\nAUTOGENERATE 0;", ev)]
+    cuerpo = "\n".join(", ".join(str(v) for v in fila) for fila in filas)
     texto = f"[{tabla}]:\nNoConcatenate\nLOAD * INLINE [\n{', '.join(columnas)}\n{cuerpo}\n];"
     return [Sentencia(texto, ev, "parcial", "Q-INLINE-COMILLAS",
                       "los valores de texto de INLINE llevan las comillas del SQL original")]

@@ -13,7 +13,10 @@ from dataclasses import dataclass, field
 from sgm.frontend.sql_fuentes import extract_sources
 from sgm.redaction import redact
 
-_CREATE = re.compile(r"(?is)^create\s+table\s+([\w.&]+)\s+as\s+(.+)$")
+# Entre el nombre y AS puede ir la lista de opciones del data set (`bulkload=YES …`): no es SQL.
+_CREATE = re.compile(
+    r"(?is)^create\s+table\s+([\w.&]+)\s*(?:\((?:[^()]|\([^()]*\))*\)\s*)?as\s+(.+)$"
+)
 _CREATE_LIKE = re.compile(r"(?is)^create\s+table\s+([\w.&]+)\s+like\s+([\w.&]+)")
 _INSERT = re.compile(r"(?is)^insert\s+into\s+([\w.&]+)")
 _DELETE = re.compile(r"(?is)^delete\s+from\s+([\w.&]+)")

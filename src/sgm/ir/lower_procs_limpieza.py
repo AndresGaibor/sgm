@@ -111,7 +111,7 @@ def _datasets(step: Proc, evidence: Evidence, builder: Builder) -> None:
     only_deletes = len(deletes) == len([line for line in step.body if line.strip()])
     kills_all = "kill" in step.flags and not step.body
     opciones_desconocidas = set(step.options) - {"library", "lib"}
-    banderas_desconocidas = set(step.flags) - {"nolist", "kill"}
+    banderas_desconocidas = set(step.flags) - {"nolist", "kill", "nodetails", "details"}
     literal_library = _literal_libref(library)
     if not library:
         _pending(

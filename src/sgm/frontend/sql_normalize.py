@@ -30,6 +30,9 @@ _INTO = re.compile(
     rf"(?:trimmed\b\s*)?(?:separated\s+by\s+({_QUOTED})\s*)?(?:trimmed\b\s*)?"
 )
 _INTO_NAME = re.compile(r":\s*(\w+)")
+_OPCIONES_CREATE = re.compile(
+    r"(?is)^(\s*create\s+table\s+[\w.&]+)\s*\((?:[^()]|\([^()]*\))*\)\s*(as\b)"
+)
 _MACRO_REF = re.compile(r"&(\w+)\.?")
 _MACRO_FN = re.compile(r"%(\w+)\s*\(")
 _CALCULATED = re.compile(r"(?i)\bcalculated\s+(\w+)")
@@ -309,6 +312,10 @@ def normalize(sql: str) -> NormalizedSql:
     """SQL de PROC SQL en forma estándar, con lo que se quitó anotado."""
     result = NormalizedSql(text=sql)
     text = sql
+    # Las opciones del data set de salida (`create table t (bulkload=YES …) as select`) no son SQL.
+    text, quitadas = _OPCIONES_CREATE.subn(r"\1 \2", text)
+    if quitadas:
+        result.notes.append("opciones del data set de salida retiradas (bulkload, etc.)")
 
     for match in _INTO.finditer(text):
         separator = match.group(2)
@@ -322,7 +329,7 @@ def normalize(sql: str) -> NormalizedSql:
     # Literal de fecha de SAS (`"01jan2024"d`): se queda como texto; el formato no se traduce.
     text = re.sub(r"(?i)(\"[^\"]*\"|'[^']*')d\b", r"\1", text)
     # Formatos e informatos de columnas en el SELECT (`format=dollar18.2`): solo presentación.
-    text = re.sub(r"(?i)\b(?:format|informat)\s*=\s*[\w.$]+", "", text)
+    text = re.sub(r"(?i)\b(?:format|informat|length)\s*=\s*[\w.$]+", "", text)
     if _LABEL.search(text):
         text = _LABEL.sub("", text)
         result.notes.append("LABEL=... retirado (solo presentación)")

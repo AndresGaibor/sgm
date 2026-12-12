@@ -194,17 +194,21 @@ def render(
     valores: Mapping[str, str] | None = None,
     banderas: Callable[[str, str], str] | None = None,
     formatos: Mapping[str, object] | None = None,
+    sql: bool = False,
 ) -> Traduccion:
     """Traduce `texto`; nunca lanza. `esquema` da el tipo (`num`/`char`) de cada columna y
     `columna` resuelve el nombre Qlik de un campo (grafía, alias de tabla, renombres de un join)."""
     t = Traductor(contexto, esquema or {}, no_nulas, columna, valores, banderas, formatos)
     try:
-        resultado = t.e(analizar(texto))
+        resultado = t.e(analizar(texto, sql))
     except ErrorAnalisis as error:
         return Traduccion(None, "pendiente", ("Q-EXPRESION-NO-ENTENDIDA",),
                           (f"Q-EXPRESION-NO-ENTENDIDA: {error}",))
     except Pendiente as pendiente:
         return Traduccion(None, "pendiente", (pendiente.codigo,),
                           (f"{pendiente.codigo}: {pendiente.motivo}",), tuple(t.columnas))
+    except Exception as error:  # noqa: BLE001 — `render` no lanza: la falla es un pendiente
+        return Traduccion(None, "pendiente", ("Q-EXPRESION-ERROR-INTERNO",),
+                          (f"Q-EXPRESION-ERROR-INTERNO: {type(error).__name__}",))
     estado = "parcial" if t.codigos else "soportado"
     return Traduccion(resultado, estado, tuple(t.codigos), tuple(t.notas), tuple(t.columnas))

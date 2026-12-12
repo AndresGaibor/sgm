@@ -9862,3 +9862,18 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Primera ronda sobre 120 programas reales del corpus (sin fallos del emisor): pendientes de 11.543 → 5.854 de 36.000 sentencias. Cambios que lo explican: `DATA step` sin `SET` → `AUTOGENERATE 1`; `CALL SYMPUT` con literal → `SET`/`LET`, y con expresión → carga auxiliar y `Peek`; las tablas que lee un `VarDesdeDatos` cuentan como consumidor (antes se liberaban antes de leerlas); `%let x = %upcase(...)`, `%length`, `%substr`, `%scan`, etc. como funciones de datos; `end`, `title/footnote` dinámicos y `%put` ya no son pendientes.
 - Lo que queda, en orden: operadores sin tabla de entrada por cascada de un paso anterior pendiente, `if … then do` dentro de un DATA step, `%scan`/`%sysfunc` con listas, macros externas (`P-MACRO-EXTERNA`, falta la biblioteca del cliente) y SQL no soportado.
 - Pruebas: `tests/unit/test_qlik_script_validar.py` (7).
+
+## Hito 400q (2026-12-13). Medición real de `qlik-script` y segunda ronda de cobertura (paso 6.2 parcial)
+
+- `tools/medir_real.py` mide el destino `qlik-script` (`--externos`); un CPF que no es JSON válido se
+  cuenta como `ilegible` (3 proyectos), no como error de traducción.
+- Primera medición (4.424 proyectos, 9,29 M líneas): traducido 73,6 %, parcial 17,0 %, pendiente 9,4 %
+  (traducido + parcial = 90,6 %; la meta C8 es 95 %). Sin errores ni fallas de conservación.
+- Mejoras: nombres SAS con espacios (`'a b'n`) se admiten en Qlik; `LIBNAME` dentro de PROC SQL;
+  `CREATE TABLE t (cols)` como tabla vacía; opciones de data set tras `CREATE TABLE t (…) AS`;
+  `length=` en columnas; `nodetails` en PROC DATASETS; `PUT` al log omitido; comando del sistema
+  encolado en tabla → `Q-SIN-EJECUCION-SO`; aridad inválida → `Q-ARIDAD` (antes `IndexError`);
+  funciones `DATETIME`, `HOUR/MINUTE/SECOND`, `RANUNI`, `COUNTW`, `BYTE`, `DATEPART`, `SUBSTRING`;
+  datasets de otro programa se cargan como fuente; asignación fallida de un DATA step deja solo esa
+  columna fuera (`Q-ASIGNACION-PENDIENTE`).
+- Pendiente: cascadas (`Q-OPERADOR-SIN-ENTRADA`, `Q-VALIDACION-TABLA`), simulador (6.2) y corpus (6.3).

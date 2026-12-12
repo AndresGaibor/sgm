@@ -105,7 +105,10 @@ def compile_file(
     """
     plan = Plan(program=program)
     items = [item for item in analysis.items if item.file == program]
-    builder = lower_items(items, plan.graph, ctx_base["externals"], libname_decisions)
+    builder = lower_items(
+        items, plan.graph, ctx_base["externals"], libname_decisions,
+        identificadores_portables=perfil != "qlik",
+    )
     plan.formatos = list(builder.formatos)
     plan.control = construir(
         items, builder.ops_por_item, Evidence(program, 1, 1, None)

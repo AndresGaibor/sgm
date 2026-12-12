@@ -20,7 +20,8 @@ from sgm.ingest.familias import agrupar
 from sgm.ingest.lote import Entry, discover
 from sgm.qlik_dataflow_project import translate_cpf_text, translate_program
 
-DESTINOS = ("talend", "qlik-dataflow")
+DESTINOS = ("talend", "qlik-script", "qlik-dataflow")
+_EXTERNOS: dict[str, str] | None = None  # biblioteca de macros del cliente (--externos)
 
 def _weight(step: object) -> int:
     line = getattr(step, "line", None)
@@ -118,6 +119,28 @@ def _talend_states(result: Any, steps: list[object]) -> list[tuple[str, str | No
     return states
 
 
+def _script_states(programa: Any, steps: list[object]) -> list[tuple[str, str | None]]:
+    """Estado de cada paso SAS según las sentencias Qlik que lo citan por su evidencia."""
+    emitidas = [s for s in programa.sentencias() if s.evidencia is not None and s.texto.strip()]
+    estados: list[tuple[str, str | None]] = []
+    for step in steps:
+        inicio = getattr(step, "line", 1)
+        fin = getattr(step, "end_line", inicio)
+        citan = [
+            s for s in emitidas
+            if s.evidencia.line_start <= fin and s.evidencia.line_end >= inicio
+        ]
+        pendientes = [s for s in citan if s.estado == "pendiente"]
+        resueltas = [s for s in citan if s.estado != "pendiente"]
+        if pendientes and not resueltas:
+            estados.append(("pendiente", pendientes[0].codigo))
+        elif pendientes or any(s.estado == "parcial" for s in citan):
+            estados.append(("parcial", None))
+        else:
+            estados.append(("traducido", None))
+    return estados
+
+
 def _project_metric(text: str, destino: str, name: str) -> dict[str, Any]:
     try:
         steps = _steps(text)
@@ -130,6 +153,12 @@ def _project_metric(text: str, destino: str, name: str) -> dict[str, Any]:
             states = [_qlik_state(result, step) for step in steps]
             if result.error is not None:
                 states = [("error", _error_type(result.error)) for _ in steps]
+        elif destino == "qlik-script":
+            from sgm.qlik.script.migrar import compilar_script
+
+            source, _, _ = program_from_cpf(text)
+            programa, _, _ = compilar_script(source, "programa", _EXTERNOS)
+            states = _script_states(programa, steps)
         else:
             source, _, _ = program_from_cpf(text)
             with tempfile.TemporaryDirectory(prefix="sgm-medida-") as folder:
@@ -137,6 +166,12 @@ def _project_metric(text: str, destino: str, name: str) -> dict[str, Any]:
                 source_path.write_text(source, encoding="utf-8")
                 result = migrar(source_path, Path(folder) / "out")
             states = _talend_states(result, steps)
+    except ValueError as error:  # un CPF que no es JSON válido no tiene pasos que contar
+        if "JSON" in str(error):
+            return {"proyecto": hashlib.sha1(name.encode("utf-8")).hexdigest()[:16], "origen": 0,
+                    "traducido": 0, "parcial": 0, "pendiente": 0, "pendiente_codigos": {},
+                    "errores": {}, "conservacion": True, "ilegible": True}
+        steps, states, error_type = [], [], "ValueError"
     except Exception as error:  # la métrica informa el fallo, no detiene el lote
         steps = []
         states = []
@@ -182,6 +217,11 @@ def medir_textos(texts: list[str], destino: str) -> dict[str, Any]:
     return _aggregate(details, destino, 0)
 
 
+def _iniciar(externos: dict[str, str] | None) -> None:
+    global _EXTERNOS
+    _EXTERNOS = externos
+
+
 def _measure_task(task: tuple[str, str, str]) -> dict[str, Any]:
     return _project_metric(*task)
 
@@ -199,6 +239,7 @@ def _aggregate(details: list[dict[str, Any]], destino: str, omitidas: int) -> di
         "version": 1,
         "destino": destino,
         "proyectos": len(details),
+        "ilegibles": sum(1 for item in details if item.get("ilegible")),
         "familias_omitidas": omitidas,
         "totales": dict(totals),
         "pendientes": dict(sorted(pending.items())),
@@ -224,12 +265,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--salida", required=True, type=Path)
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--familias", choices=("ultimas", "todas"), default="ultimas")
+    parser.add_argument("--externos", type=Path, help="carpeta con la biblioteca de macros (.sas)")
     args = parser.parse_args(argv)
+    externos = (
+        {f"externo/{p.name}": p.read_text(encoding="utf-8", errors="replace")
+         for p in sorted(args.externos.rglob("*.sas"))}
+        if args.externos else None
+    )
+    _iniciar(externos)
     entries, omitidas = _select_entries(discover(args.inputs), args.familias)
     texts = [entry.read() for entry in entries]
     tasks = [(text, args.destino, entry.name) for text, entry in zip(texts, entries, strict=True)]
     if args.workers > 1:
-        with ProcessPoolExecutor(max_workers=args.workers) as pool:
+        with ProcessPoolExecutor(
+            max_workers=args.workers, initializer=_iniciar, initargs=(externos,)
+        ) as pool:
             details = list(pool.map(_measure_task, tasks, chunksize=4))
     else:
         details = [_measure_task(task) for task in tasks]

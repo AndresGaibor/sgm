@@ -9,7 +9,7 @@ from sgm.frontend.sql_normalize import normalize
 from sgm.frontend.steps import ProcSql
 from sgm.ir.builder import Builder
 from sgm.ir.lower_sql_ddl import lower_create_like
-from sgm.ir.lower_sql_dml import lower_delete, lower_drop, lower_insert
+from sgm.ir.lower_sql_dml import lower_create_columnas, lower_delete, lower_drop, lower_insert
 from sgm.ir.lower_sql_flow import lower_query
 from sgm.ir.models import Evidence
 from sgm.ir.sql_outer_union import SqlOuterUnionError
@@ -107,6 +107,10 @@ def _lower_statement(
             status="hueco",
             notes=["conexión a motor: lo resuelve la pasada de particiones y de plomería"],
         )
+    elif kind == "other" and re.match(r"(?is)^\s*libname\b", st.text):
+        _lower_libname(st, ev, b)
+    elif kind == "other" and lower_create_columnas(st, ev, b):
+        pass
     elif st.text.lstrip().startswith("%"):  # llamada de macro dentro de PROC SQL, no un PROC
         b.op(
             "unsupported",
@@ -125,6 +129,24 @@ def _lower_statement(
         )
 
 
+def _lower_libname(st: SqlStatement, ev: Evidence, b: Builder) -> None:
+    """`LIBNAME` escrito dentro de un PROC SQL: se registra igual que el paso global."""
+    from sgm.frontend.libnames import info_libname
+    from sgm.frontend.steps import Libname
+
+    m = re.match(r"(?is)^\s*libname\s+(\w+)\s*(.*?)\s*;?\s*$", st.text)
+    if m:
+        b.registrar_libname(info_libname(Libname(m.group(1), m.group(2), ev.line_start,
+                                                 ev.line_end, st.text)))
+    b.op(
+        "unsupported",
+        {"statement": "libname", "reason": "CONFIGURACION"},
+        ev,
+        status="reemplazado",
+        notes=["LIBNAME dentro de PROC SQL: se resuelve en el contexto del Job"],
+    )
+
+
 def _anotar_conexion(params: dict, alias: str, motor: str, opciones: str) -> None:
     """Conserva alias y opciones seguras solo cuando aportan información al consumidor."""
     if alias and alias.casefold() != motor.casefold():
@@ -138,7 +160,8 @@ def _lower_query(st: SqlStatement, ev: Evidence, b: Builder) -> None:
     normalized = normalize(st.text)
     try:
         tree = build(normalized.text)
-        validate_portable_identifiers(tree)
+        if b.identificadores_portables:
+            validate_portable_identifiers(tree)
     except SqlOuterUnionError as error:
         b.op(
             "unsupported",

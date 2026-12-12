@@ -30,3 +30,13 @@ def test_medir_textos_talend_conserva_las_sentencias() -> None:
     assert project["origen"] == project["traducido"] + project["parcial"] + project["pendiente"]
     assert project["errores"] == {}
     assert project["conservacion"] is True
+
+
+def test_qlik_script_conserva_el_origen_y_cuenta_estados() -> None:
+    programa = "data work.a; set lib.s; x = 1; run;\nproc sql; create table work.b as select * from work.a; quit;\n"
+
+    resultado = medir_textos([programa], "qlik-script")
+
+    totales = resultado["totales"]
+    assert resultado["errores_conservacion"] == 0 and resultado["errores"] == {}
+    assert totales["origen"] == totales["traducido"] + totales["parcial"] + totales["pendiente"]

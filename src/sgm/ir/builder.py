@@ -42,6 +42,8 @@ class Builder:
         }
         self.created: list[Operator] = []  # en orden de creación; el lowering marca su origen
         self.ops_por_item: dict[int, list[Operator]] = {}  # índice del paso -> sus operadores
+        # Talend exige identificadores portables; Qlik admite nombres con espacios (`'a b'n`).
+        self.identificadores_portables = True
         self._count = max(
             (int(m.group(1)) for m in (_ID.match(o.id) for o in graph.operators()) if m), default=0
         )

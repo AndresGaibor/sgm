@@ -340,6 +340,48 @@ FUENTES: tuple[QlikFuente, ...] = (
         "Scripting/RangeFunctions/rangesum.htm",
         ("script",),
     ),
+    QlikFuente(
+        "now",
+        "Now",
+        "Scripting/DateAndTimeFunctions/now.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "hour",
+        "Hour",
+        "Scripting/DateAndTimeFunctions/hour.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "minute",
+        "Minute",
+        "Scripting/DateAndTimeFunctions/minute.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "second",
+        "Second",
+        "Scripting/DateAndTimeFunctions/second.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "rand",
+        "Rand",
+        "Scripting/MathematicalFunctions/rand.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "substringcount",
+        "SubStringCount",
+        "Scripting/StringFunctions/substringcount.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "chr",
+        "Chr",
+        "Scripting/StringFunctions/chr.htm",
+        ("script",),
+    ),
 )
 
 

@@ -60,6 +60,30 @@ def _union_append(
     b.link(nuevo, union)
 
 
+_CREATE_COLUMNAS = re.compile(r"(?is)^\s*create\s+table\s+([\w.]+)\s*\((.*)\)\s*$")
+
+
+def lower_create_columnas(st: SqlStatement, ev: Evidence, b: Builder) -> bool:
+    """`CREATE TABLE t (a num, b char(3))`: una tabla vacía con esas columnas (`read_inline`)."""
+    m = _CREATE_COLUMNAS.match(st.text)
+    if not m:
+        return False
+    columnas, tipos = [], {}
+    for definicion in _valores(m.group(2)):
+        partes = definicion.split(None, 1)
+        if not partes:
+            return False
+        columnas.append(partes[0].strip('"'))
+        tipos[partes[0].strip('"')] = partes[1].strip() if len(partes) > 1 else ""
+    b.op(
+        "read_inline",
+        {"rows": [], "columns": columnas, "types": tipos, "outputs": [qualify(m.group(1))],
+         "statement": st.text},
+        ev,
+    )
+    return True
+
+
 def lower_drop(st: SqlStatement, ev: Evidence, b: Builder) -> None:
     b.op("drop", {"tables": [qualify(st.target or "")]}, ev)
 

@@ -208,9 +208,11 @@ def lower_items(
     graph: Graph,
     externals: dict[str, External] | None = None,
     decisiones_libnames: dict[str, dict] | None = None,
+    identificadores_portables: bool = True,
 ) -> Builder:
     """Lowering de todo un programa. Devuelve el constructor para seguir numerando operadores."""
     builder = Builder(graph, decisiones_libnames)
+    builder.identificadores_portables = identificadores_portables
     format_counts: list[int] = []
     for index, item in enumerate(items):
         start = len(builder.created)

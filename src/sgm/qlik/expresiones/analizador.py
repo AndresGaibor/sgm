@@ -52,8 +52,9 @@ def _tokens(texto: str) -> list[tuple[str, str]]:
 
 
 class _Parser:
-    def __init__(self, tokens: list[tuple[str, str]]) -> None:
+    def __init__(self, tokens: list[tuple[str, str]], sql: bool = False) -> None:
         self.t, self.i = tokens, 0
+        self.sql = sql  # en PROC SQL normalizado, "a b" es un identificador y no un texto
 
     def _peek(self, k: int = 0) -> tuple[str, str]:
         j = self.i + k
@@ -188,6 +189,8 @@ class _Parser:
         if tipo == "num":
             return a.Num(valor)
         if tipo == "str":
+            if self.sql and valor[0] == '"':
+                return a.Col(valor[1:-1].replace('""', '"'))
             return a.Cad(valor[1:-1].replace(valor[0] * 2, valor[0]), valor[0] == '"')
         if tipo == "fecha":
             return a.Fecha(valor[1:-2])
@@ -246,6 +249,6 @@ class _Parser:
         return a.Caso(tuple(ramas), sino)
 
 
-def analizar(texto: str) -> a.Expr:
+def analizar(texto: str, sql: bool = False) -> a.Expr:
     """Árbol de `texto`; lanza `ErrorAnalisis` si no se entiende por completo."""
-    return _Parser(_tokens(texto)).parse()
+    return _Parser(_tokens(texto), sql).parse()

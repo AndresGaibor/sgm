@@ -22,6 +22,8 @@ PAGINAS: dict[str, str] = {
     "Today": "today", "Year": "year", "Month": "month", "Day": "day",
     "MakeDate": "makedate", "AddMonths": "addmonths",
     "MonthStart": "monthstart", "MonthEnd": "monthend",
+    "Now": "now", "Hour": "hour", "Minute": "minute", "Second": "second", "Rand": "rand",
+    "SubStringCount": "substringcount", "Chr": "chr",
     "Coalesce": "coalesce", "Null": "null-functions", "If": "conditional-functions",
     "Match": "match",
     "WildMatch": "wildmatch", "IsNull": "null-functions",
