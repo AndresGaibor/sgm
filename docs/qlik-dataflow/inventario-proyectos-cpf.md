@@ -34,7 +34,7 @@ tipos y missing antes de mapearse a `Unpivot` u otro componente.
 
 ## Lector CPF incorporado
 
-`sgm.qlik_dataflow_cpf.parse_cpf_json` valida CPF v2 y conserva en memoria el orden de los pasos,
+`sgm.ingest.cpf.parse_cpf_json` valida CPF v2 y conserva en memoria el orden de los pasos,
 la jerarquía de subflujos, los propietarios de puertos, las referencias de conectores y el texto de
 cada bloque `code`. Rechaza identificadores duplicados y referencias de puerto o padre inválidas.
 El lector no ejecuta, modifica ni persiste el proyecto o el SAS. No copia nombres de clientes,

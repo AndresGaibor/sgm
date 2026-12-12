@@ -16,8 +16,9 @@ from typing import Any
 from sgm.cli_migrar import migrar
 from sgm.frontend.lexer import split_statements
 from sgm.frontend.steps import parse_steps
-from sgm.qlik_dataflow_batch import Entry, discover
-from sgm.qlik_dataflow_project import program_from_cpf, translate_cpf_text, translate_program
+from sgm.ingest.cpf_programa import program_from_cpf
+from sgm.ingest.lote import Entry, discover
+from sgm.qlik_dataflow_project import translate_cpf_text, translate_program
 
 DESTINOS = ("talend", "qlik-dataflow")
 _VERSION_SUFFIX = re.compile(

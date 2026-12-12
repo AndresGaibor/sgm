@@ -7,7 +7,7 @@ from typing import Annotated
 
 import typer
 
-from sgm.qlik_dataflow_batch import discover, summarize, translate_all, write_report
+from sgm.ingest.lote import discover, summarize, translate_all, write_report
 
 
 def qlik_command(

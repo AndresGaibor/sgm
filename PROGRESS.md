@@ -9772,3 +9772,9 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - `lower_items` deja `Builder.ops_por_item` (índice del paso → `Operator`s) sin cambiar su retorno; `compile_file` asigna `plan.control`.
 - Decisiones: `ops_por_item` lleva objetos `Operator` y no solo ids, para separar los operadores de pass-through de los de datos. Los ids de `PasoDatos` son los previos a las pasadas; un destino los resuelve por `origin`/evidencia. No se movió la lectura de opciones de `PROC UPLOAD/DOWNLOAD` a `ir/rutas.py`: el lifter solo usa `options` de la sentencia. `rsubmit`/`signon` y `run;`/`quit;` no generan nodo.
 - Pruebas: `tests/unit/test_control_expr_macro.py` (6) y `tests/unit/test_control_lift.py` (6).
+
+## Hito 389q (2026-12-12). El CPF pasa a `ingest`
+
+- `git mv`: `qlik_dataflow_cpf.py` → `src/sgm/ingest/cpf.py`, `qlik_dataflow_batch.py` → `src/sgm/ingest/lote.py`; `program_from_cpf` sale de `qlik_dataflow_project.py` a `src/sgm/ingest/cpf_programa.py`. Imports actualizados en `src/`, `tests/` y `tools/`.
+- `tests/unit/test_qlik_dataflow_cpf.py` pasa a `tests/unit/test_ingest_cpf.py`. `test_qlik_dataflow_project.py` conserva su nombre porque también prueba `translate_cpf_text`.
+- Sin cambio de comportamiento: verificación con las pruebas de CPF, proyecto, pass-through, `medir_real` e inventario.

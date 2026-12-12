@@ -13,7 +13,7 @@ import yaml
 from sgm.frontend.lexer import MACRO_KEYWORDS, split_statements
 from sgm.frontend.steps import parse_steps
 from sgm.frontend.steps_tipos import Proc
-from sgm.qlik_dataflow_cpf import CpfFlow, CpfNode, parse_cpf_json
+from sgm.ingest.cpf import CpfFlow, CpfNode, parse_cpf_json
 
 ROOT = Path(__file__).resolve().parents[1]
 _FUNCTION_CATALOGS = (

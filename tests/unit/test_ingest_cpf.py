@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from sgm.qlik_dataflow_cpf import parse_cpf_json
+from sgm.ingest.cpf import parse_cpf_json
 
 
 def _cpf_document():

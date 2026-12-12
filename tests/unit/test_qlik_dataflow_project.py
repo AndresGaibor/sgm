@@ -4,7 +4,7 @@ import zipfile
 from typer.testing import CliRunner
 
 from sgm.cli import app
-from sgm.qlik_dataflow_batch import discover, summarize, translate_all, write_report
+from sgm.ingest.lote import discover, summarize, translate_all, write_report
 from sgm.qlik_dataflow_project import translate_cpf_text
 
 _CHAIN = "proc sql; create table work.out as select b, a as renamed from work.src; quit;"
