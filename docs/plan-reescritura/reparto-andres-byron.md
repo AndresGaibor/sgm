@@ -48,7 +48,7 @@ No está en las 895 h; hay que estimarla al verla.
 | `src/sgm/migrar/interprete.py` y `semantica.py` (anillo B) | Byron |
 | `tests/corpus/` casos L0 a L2 y L4 a L6 | Byron |
 | `tests/corpus/` casos L3 y L8 (SQL y totales) | Andres |
-| `tools/corpus_*`, `tools/studio_salud.py`, `tools/ciclo_rapido.py`, `tests/studio/` | Byron |
+| `tools/corpus_*`, `tools/studio_salud.py`, `tools/pruebas_incrementales.py`, `tests/studio/` | Byron |
 
 - **Fronteras entre los dos carriles** (los dos puntos donde de verdad se tocan):
   1. *El plan lógico.* Andres define los operadores (`Operator`, `Graph`, `Plan` de `ir/models.py`).

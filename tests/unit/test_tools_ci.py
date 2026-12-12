@@ -16,12 +16,11 @@ import ci  # noqa: E402
 import validacion  # noqa: E402
 
 
-def test_los_pasos_incluyen_ruff_suite_cruces_oraculo_y_tablero():
+def test_los_pasos_incluyen_ruff_suite_oraculo_qlik_y_tablero():
     nombres = [paso.nombre for paso in ci.pasos(con_suite=True, con_tablero=True)]
     assert nombres == [
         "ruff",
         "suite",
-        "cruces del corpus",
         "oráculo del corpus",
         "qlik-script",
         "tablero",
@@ -32,7 +31,7 @@ def test_los_pasos_incluyen_ruff_suite_cruces_oraculo_y_tablero():
 
 def test_sin_suite_ni_tablero_quedan_las_comprobaciones_rapidas():
     nombres = [paso.nombre for paso in ci.pasos(con_suite=False, con_tablero=False)]
-    assert nombres == ["ruff", "cruces del corpus", "oráculo del corpus", "qlik-script"]
+    assert nombres == ["ruff", "oráculo del corpus", "qlik-script"]
 
 
 def test_un_paso_que_falla_marca_falla_y_rompe_el_cierre():
@@ -82,8 +81,8 @@ def test_el_cierre_termina_en_cero_si_todo_pasa(monkeypatch, capsys):
         ci.Paso("uno", (sys.executable, "-c", "pass")),
         ci.Paso("dos", (sys.executable, "-c", "print('hola')")),
     ]
-    monkeypatch.setattr(ci, "pasos", lambda con_suite, con_tablero: triviales)
-    codigo = ci.main(["--sin-suite", "--sin-tablero", "--sin-registro"])
+    monkeypatch.setattr(ci, "pasos", lambda con_suite, con_tablero, completo=False: triviales)
+    codigo = ci.main(["--sin-suite", "--sin-registro"])
     salida = capsys.readouterr().out
     # El informe va en el mensaje: si un paso falla, el fallo tiene que decir cuál y por qué.
     assert codigo == 0, salida
@@ -95,7 +94,6 @@ def test_el_cierre_en_verde_deja_el_estado_para_el_commit(tmp_path):
     resultados = [
         ci.Resultado(ci.Paso("ruff", ()), 0, 0.1, "All checks passed"),
         ci.Resultado(ci.Paso("suite", ()), 0, 0.1, "3128 passed"),
-        ci.Resultado(ci.Paso("cruces del corpus", ()), 0, 0.1, ""),
         ci.Resultado(ci.Paso("oráculo del corpus", ()), 0, 0.1, ""),
     ]
 
@@ -110,7 +108,6 @@ def test_el_cierre_en_verde_deja_el_estado_para_el_commit(tmp_path):
 def test_un_cierre_sin_suite_no_autoriza_el_commit(tmp_path):
     resultados = [
         ci.Resultado(ci.Paso("ruff", ()), 0, 0.1, "All checks passed"),
-        ci.Resultado(ci.Paso("cruces del corpus", ()), 0, 0.1, ""),
     ]
 
     ci.registrar_cierre(resultados, con_suite=False, base=tmp_path, huella="prueba")
@@ -133,15 +130,8 @@ def test_un_paso_rojo_deja_el_cierre_en_falla(tmp_path):
     assert "suite" in estado["pasos"]["ci"]["resumen"]
 
 
-def test_el_reintento_solo_perdona_lo_que_pasa_en_serie(monkeypatch):
-    original = ci.Resultado(ci.Paso("suite", ("x",)), 1, 10.0, "1 failed")
-
-    def repetir(codigo):
-        return lambda paso: ci.Resultado(paso, codigo, 2.0, "")
-
-    monkeypatch.setattr(ci, "ejecutar", repetir(0))
-    perdonado = ci._reintentar_fallidos(original)
-    assert (perdonado.codigo, perdonado.segundos) == (0, 12.0)
-
-    monkeypatch.setattr(ci, "ejecutar", repetir(1))
-    assert ci._reintentar_fallidos(original) is original
+def test_completo_se_pasa_a_la_suite():
+    suite = next(p for p in ci.pasos(True, False, completo=True) if p.nombre == "suite")
+    assert suite.comando[-1] == "--completo"
+    suite = next(p for p in ci.pasos(True, False) if p.nombre == "suite")
+    assert "--completo" not in suite.comando

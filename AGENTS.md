@@ -129,18 +129,23 @@ en cada paso»: en las sesiones registradas, Studio y `talend-mcp` sumaron 5 112
 - Lee antes de escribir. Los archivos grandes (`client_large.sas`, unos 800 KB) no se leen enteros: usa búsqueda y lecturas por rango de líneas.
 - Archivos pequeños, una responsabilidad. Si un archivo pasa de 300 líneas, divídelo.
 - Código e identificadores en inglés. Comentarios, docstrings, mensajes de usuario y documentación en español.
-- Mientras trabajas corre solo lo que tocaste: `uv run python -m pytest -q tests/unit/test_x.py`
-  (`tests/conftest.py` lo pasa a serie solo, que es cuatro veces más rápido que `-n auto` para pocos
-  módulos). La suite completa cuesta minutos y es cosa del cierre, no de cada cambio; `--testmon`
-  está instalado pero no selecciona nada, no lo uses. `uv run ruff check .` en cada cambio.
-  Un hito termina solo con `uv run python tools/ci.py` en verde: ese comando corre `ruff`, la suite
-  completa, los cruces y el oráculo, y deja el estado que exige el gancho `pre-commit`. Cada paso
-  del cierre tiene su límite de tiempo: un test colgado se corta y el informe lo dice.
-- Para esperar a algo largo (la suite, `tools/ci.py`, Studio) usa `run_in_background` o `Monitor`;
-  no hagas bucles de `sleep`: en las sesiones registradas sumaron unas 10 h de espera.
+- Mientras iteras: `uv run python -m pytest -q tests/unit/test_x.py` para el archivo que editas, y
+  `uv run python tools/pruebas_incrementales.py` para todo lo afectado por tus cambios. `--listar`
+  dice cuáles sin correrlos. Nunca `pytest` sobre `tests` entera ni `-n 4 tests`: es la suite completa.
+- Ante una prueba roja: `uv run python -m pytest -q -n0 --lf`, no `tools/ci.py`. El cierre se corre
+  una vez, cuando lo rojo ya pasa.
+- Orden del cierre: primero la entrada de `PROGRESS.md`, después `uv run python tools/ci.py`, después
+  el commit. Editar algo después del cierre cambia la huella y obliga a repetirlo.
+- `tools/ci.py` corre `ruff`, la suite incremental, el oráculo y `qlik-script`; fuerza la suite
+  completa sin caché cada 24 h o si cambian `pyproject.toml`, `uv.lock` o las herramientas de caché.
+  `--completo` la fuerza a mano; `--tablero` añade la fotografía informativa.
+- `tools/medir_real.py` reutiliza la medida de cada proyecto mientras no cambie el código de su
+  destino (`out/.cache/medir_real/`); `--sin-cache` la ignora. No repitas una medida sin cambio de código.
+- Para esperar algo largo usa la espera en segundo plano de tu herramienta (`run_in_background` o
+  `Monitor` en Claude Code; `bash` en segundo plano y `wait` en omp); nunca bucles de `sleep`.
+
 - **El commit está bloqueado sin cierre verde.** `.githooks/pre-commit` compara la huella del árbol
-  con la que se validó y rechaza el commit si falta la suite completa, `ruff`, los cruces o el
-  oráculo, o si se editó algo después del cierre. Se instala una vez por copia con
+  con la que se validó y rechaza el commit si falta el cierre de `tools/ci.py` en verde, o si se editó algo después del cierre. Se instala una vez por copia con
   `uv run python tools/instalar_ganchos.py`. `uv run python tools/validacion.py estado` dice qué
   falta y `historial` muestra los intentos; el detalle queda en `.cache/validacion/`. No uses
   `git commit --no-verify`.
@@ -168,7 +173,7 @@ y las palabras SHALL/MUST quedan en inglés porque el validador los exige.
    que diseñar algo nuevo, `superpowers:writing-plans` para las tareas,
    `superpowers:test-driven-development` al implementar, `superpowers:systematic-debugging` ante un
    fallo y `superpowers:verification-before-completion` antes de declarar algo terminado.
-5. **Cierre**: `uv run ruff check .` y `uv run python tools/ci.py` en verde, luego el hito en
+5. **Cierre**: la entrada en `PROGRESS.md`, luego `uv run ruff check .` y `uv run python tools/ci.py` en verde, y el hito en
    `PROGRESS.md` y el commit `hito N: <resumen>`. Un change no sustituye al hito.
 
 No se commitean `openspec/changes/` ni `.claude/`/`.agents/` sin que el usuario lo pida.

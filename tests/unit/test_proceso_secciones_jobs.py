@@ -13,6 +13,7 @@ from sgm.proceso.secciones_jobs import (
     seccion_jobs,
 )
 from tests.conformidad.cargador import RAIZ
+from tests.support.compilado import memo
 
 PROGRAMA = RAIZ / "tests" / "fixtures" / "sas" / "client" / "client_large.sas"
 DECISIONES = RAIZ / "decisiones"
@@ -47,11 +48,15 @@ def test_titulo_de_la_seccion_3_dice_que_son_jobs() -> None:
 
 @lru_cache(maxsize=1)
 def _conteo() -> dict[str, int]:
-    return componentes_emitidos(
-        PROGRAMA,
-        DECISIONES / f"{PROGRAMA.stem}.agrupacion.yaml",
-        DECISIONES / f"{PROGRAMA.stem}.diseno.yaml",
-        DECISIONES / f"{PROGRAMA.stem}.jobs.yaml",
+    return memo(
+        "secciones-conteo",
+        PROGRAMA.name,
+        lambda: componentes_emitidos(
+            PROGRAMA,
+            DECISIONES / f"{PROGRAMA.stem}.agrupacion.yaml",
+            DECISIONES / f"{PROGRAMA.stem}.diseno.yaml",
+            DECISIONES / f"{PROGRAMA.stem}.jobs.yaml",
+        ),
     )
 
 

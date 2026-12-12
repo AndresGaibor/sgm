@@ -15,6 +15,7 @@ import sgm.seguridad.reglas_xml as reglas_xml
 from sgm.cli import app
 from sgm.seguridad.escaner_secretos import escanear_ruta, escanear_texto
 from sgm.seguridad.lista_blanca import LISTA_BLANCA
+from tests.support.compilado import carpeta
 
 RAIZ = Path(__file__).resolve().parents[2]
 FUENTE = RAIZ / "tests" / "fixtures" / "sas" / "client" / "client_large.sas"
@@ -115,8 +116,12 @@ def test_la_lista_blanca_es_la_unica_razon_del_silencio(emitidos: Path, monkeypa
 def emitidos(tmp_path_factory) -> Path:
     """Artefactos reales de `sgm talend` sobre client_large, emitidos por el mismo comando."""
     destino = tmp_path_factory.mktemp("secretos_emision")
-    resultado = CliRunner().invoke(app, ["talend", str(FUENTE), "--out", str(destino)])
-    assert resultado.exit_code == 0, resultado.output
+
+    def generar(d):
+        resultado = CliRunner().invoke(app, ["talend", str(FUENTE), "--out", str(d)])
+        assert resultado.exit_code == 0, resultado.output
+
+    carpeta("emision-talend", FUENTE.name, generar, destino)
     return destino / "client_large"
 
 

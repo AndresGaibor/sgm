@@ -1,18 +1,19 @@
-"""Un solo comando para cerrar un hito: `ruff`, suite, cruces del corpus y oráculo.
+"""Un solo comando para cerrar un hito: `ruff`, suite incremental, oráculo y `qlik-script`.
 
 Uso:
     uv run python tools/ci.py              todo
-    uv run python tools/ci.py --sin-suite  sin la suite completa (para iterar)
-    uv run python tools/ci.py --sin-tablero  sin la fotografía del tablero
+    uv run python tools/ci.py --sin-suite  sin la suite (para iterar)
+    uv run python tools/ci.py --completo   suite completa sin caché
+    uv run python tools/ci.py --tablero    añade la fotografía informativa del tablero
 
 Pasos, en orden:
 1. `ruff check .`
-2. `pytest -q -n 8` — suite completa; es lo que corre el cierre de un hito de `AGENTS.md`.
-3. Cruces del corpus: `pytest -q -n0 tests/unit/test_corpus_totales_cruce.py
-   tests/unit/test_corpus_validaciones.py`. Van aparte de la suite para que un cruce roto se nombre
-   en el informe y no se pierda entre 1 500 pruebas.
-4. `tools/corpus.py oraculo todos --verificar`, que regenera el esperado de cada caso y lo compara.
-5. Tablero (`tools/tablero.py`): informativo, no puede hacer fallar el cierre.
+2. Suite incremental (`tools/pruebas_incrementales.py`): solo los módulos cuyas entradas cambiaron.
+   Es completa sin caché si la última completa tiene más de 24 h, si cambia la sal
+   (`pyproject.toml`, `uv.lock`, herramientas de caché) o con `--completo`.
+3. `tools/corpus.py oraculo todos --verificar`, que regenera el esperado de cada caso y lo compara.
+4. `tools/corpus.py qlik todos --verificar`.
+5. Con `--tablero`, el tablero (`tools/tablero.py`): informativo, no puede hacer fallar el cierre.
 
 Cada paso tiene su límite de segundos (`Paso.limite`) y se corta al llegar: un test colgado deja de
 costar horas.
@@ -40,10 +41,6 @@ if str(REPO / "tools") not in sys.path:
 
 import validacion  # noqa: E402
 
-CRUCES = (
-    "tests/unit/test_corpus_totales_cruce.py",
-    "tests/unit/test_corpus_validaciones.py",
-)
 COLA = 25
 
 
@@ -81,16 +78,11 @@ class Resultado:
         return "FALLA" if self.paso.obligatorio else "aviso"
 
 
-def pasos(con_suite: bool, con_tablero: bool) -> list[Paso]:
+def pasos(con_suite: bool, con_tablero: bool, completo: bool = False) -> list[Paso]:
     """Los pasos del cierre, en el orden en que se ejecutan."""
     python = sys.executable
     lista = [
         Paso("ruff", ("ruff", "check", "."), limite=300),
-        Paso(
-            "cruces del corpus",
-            (python, "-m", "pytest", "-q", "-n0", *CRUCES),
-            limite=600,
-        ),
         Paso(
             "oráculo del corpus",
             (python, "tools/corpus.py", "oraculo", "todos", "--verificar"),
@@ -103,12 +95,8 @@ def pasos(con_suite: bool, con_tablero: bool) -> list[Paso]:
         ),
     ]
     if con_suite:
-        # En Windows, los benchmarks que lanzan procesos hijos compiten con ocho workers por CPU
-        # y el proceso medido puede superar su propio límite aunque el código esté sano.
-        workers = "4" if sys.platform == "win32" else "8"
-        lista.insert(
-            1, Paso("suite", (python, "-m", "pytest", "-q", "-n", workers), limite=1800)
-        )
+        suite = (python, "tools/pruebas_incrementales.py", *(("--completo",) if completo else ()))
+        lista.insert(1, Paso("suite", suite, limite=1800))
     if con_tablero:
         lista.append(Paso("tablero", (python, "tools/tablero.py", "--markdown"), False, 600))
     return lista
@@ -164,7 +152,6 @@ def informe(resultados: list[Resultado]) -> str:
 PASOS_DE_VALIDACION = {
     "ruff": "ruff",
     "suite": "pytest",
-    "cruces del corpus": "cruces",
     "oráculo del corpus": "oraculo",
 }
 
@@ -215,27 +202,14 @@ def registrar_cierre(
     )
 
 
-def _reintentar_fallidos(resultado: Resultado) -> Resultado:
-    """Repite una vez, en serie, solo las pruebas que fallaron en paralelo.
-
-    En Windows un hijo medido puede pasar su propio límite porque el sistema se frena durante la
-    suite. Una prueba que vuelve a fallar sigue en rojo: solo se perdona la que pasa sola.
-    """
-    comando = (sys.executable, "-m", "pytest", "-q", "-n0", "--lf", "--lfnf=none")
-    repetido = ejecutar(Paso("suite (reintento de fallidas)", comando, limite=600))
-    print(f"[suite] reintento de las fallidas: {repetido.marca} en {repetido.segundos:.1f} s")
-    if repetido.codigo != 0:
-        return resultado
-    return Resultado(resultado.paso, 0, resultado.segundos + repetido.segundos, resultado.salida)
-
-
 def main(argv: list[str] | None = None) -> int:
     for flujo in (sys.stdout, sys.stderr):
         if hasattr(flujo, "reconfigure"):
             flujo.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sin-suite", action="store_true", help="omite `pytest -q`")
-    parser.add_argument("--sin-tablero", action="store_true", help="omite el tablero")
+    parser.add_argument("--tablero", action="store_true", help="añade el tablero informativo")
+    parser.add_argument("--completo", action="store_true", help="suite completa sin caché")
     parser.add_argument(
         "--sin-registro",
         action="store_true",
@@ -243,11 +217,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     resultados: list[Resultado] = []
-    for paso in pasos(not args.sin_suite, not args.sin_tablero):
+    for paso in pasos(not args.sin_suite, args.tablero, args.completo):
         print(f"[{paso.nombre}] {paso.comando[0]} ...", flush=True)
         resultado = ejecutar(paso)
-        if paso.nombre == "suite" and resultado.codigo != 0:
-            resultado = _reintentar_fallidos(resultado)
         resultados.append(resultado)
         print(f"[{paso.nombre}] {resultado.marca} en {resultado.segundos:.1f} s")
         if resultado.codigo != 0 and paso.obligatorio:

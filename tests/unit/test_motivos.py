@@ -6,6 +6,7 @@ from sgm import motivos
 from sgm.batch import compile_batch
 from sgm.cli import _collect
 from sgm.ir.models import STATUSES
+from tests.support.compilado import memo
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "sas"
 
@@ -13,7 +14,7 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "sas"
 def _compiled():
     files = {k: v for k, v in _collect(FIXTURES / "client").items()}
     files.update({"p0.sas": (FIXTURES / "p0_ejemplo_basico.sas").read_text(encoding="utf-8")})
-    compiled, _ = compile_batch(files, workers=1)
+    compiled, _ = memo("motivos", sorted(files.items()), lambda: compile_batch(files, workers=1))
     return compiled
 
 

@@ -21,6 +21,7 @@ from sgm.talend_item.flujos_fila import ENTRADA, TMAP, componentes
 from sgm.talend_item.item import render_item
 from sgm.talend_item.jobs_producto import job_producto
 from sgm.talend_item.modelo import Columna
+from tests.support.compilado import carpeta
 
 RAIZ = Path(__file__).resolve().parents[2]
 PROGRAMA = RAIZ / "tests" / "fixtures" / "sas" / "client" / "client_large.sas"
@@ -34,7 +35,10 @@ INFORMATS = {"NRO_DOC": (30, 0)}
 @pytest.fixture(scope="module")
 def item(tmp_path_factory) -> Path:
     salida = tmp_path_factory.mktemp("emision-hito87")
-    talend_command(PROGRAMA, out=salida)
+    carpeta(
+        "emision-talend", PROGRAMA.name,
+        lambda d: talend_command(PROGRAMA, out=d), salida,
+    )
     archivo = salida / PROGRAMA.stem / "talend" / "process" / "job_producto_0.1.item"
     assert archivo.is_file()
     return archivo

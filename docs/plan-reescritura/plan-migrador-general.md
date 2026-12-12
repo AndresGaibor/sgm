@@ -469,7 +469,7 @@ hito, `PROGRESS.md` y commit.
 | MG-P0-01 | Renumerar y ordenar `PROGRESS.md` (series paralelas con letra) y vincular este plan desde `plan.md` | H | Sin números duplicados; enlace presente | 2 |
 | MG-P0-02 | Arreglar el estado de Studio: documentar cómo detectar y cerrar el diálogo "Network Issue" y añadir una comprobación de salud rápida (`tools/studio_salud.py`) que falle en menos de 10 s | H | Salud en 10 s; el arnés la llama antes de empezar | 3 |
 | MG-P0-03 | Arnés en lote: `tools/corpus_studio.py lote <casos...>` compila los Jobs de varios casos en una sola pasada y los ejecuta; reutiliza el JDK y Maven; limpia siempre | S | 10 casos en menos de 10 min; mismo resultado que uno por uno | 8 |
-| MG-P0-04 | `tools/ciclo_rapido.py`: corre A y B sobre los casos tocados por el cambio (por diferencias de git) | H | Menos de 90 s con 20 casos | 3 |
+| MG-P0-04 | `tools/pruebas_incrementales.py`: corre solo los módulos de prueba cuyas entradas cambiaron | H | Menos de 90 s con 20 casos | 3 |
 | MG-P0-05 | Tablero único: cobertura del corpus, traducidos, verificados, regresiones | H | `uv run python tools/tablero.py` incluye las cifras de la sección 1 | 3 |
 | MG-P0-06 | Dejar escrito en `docs/arquitectura/ir-logica.md` cómo se **reutiliza** el IR que ya existe (`ir/models.py`: `Operator`, `Graph`, `Plan`; candidatos de componente por `rules/mapping/*.yaml`) y qué parámetros hay que enriquecer; no se crea un IR paralelo | S | Documento revisado con ejemplos de cada operador | 5 |
 | MG-P0-07 | Regla 1 de `AGENTS.md` actualizada (hecho el 5 de noviembre de 2026); queda por añadir una prueba que impida que `src/sgm/` fuera de `backend_talend/` importe o llame al MCP | H | prueba en `tests/unit/` | 1 |
@@ -479,7 +479,7 @@ hito, `PROGRESS.md` y commit.
 **Estado (hito 103m, 5 de noviembre de 2026).** Hechos MG-P0-02, MG-P0-03, MG-P0-04, MG-P0-07,
 MG-P0-08 y MG-P0-09: `src/sgm/backend_talend/` (interfaz, archivos, CLI, salud),
 `tools/studio_salud.py`, `tools/corpus_lib/studio_lote.py`, `corpus_studio.py lote`,
-`tools/ciclo_rapido.py` y `tests/unit/test_backend_aislado.py`. MG-P0-01, MG-P0-05 y MG-P0-06 pasan
+`tools/pruebas_incrementales.py` y `tests/unit/test_backend_aislado.py`. MG-P0-01, MG-P0-05 y MG-P0-06 pasan
 al plan MG-02, que es quien los usa.
 
 **Ampliación (hito 127m, 8 de noviembre de 2026).** MG-P0-08 y MG-D11 quedan completos con el

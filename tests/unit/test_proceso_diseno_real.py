@@ -6,6 +6,7 @@ from functools import lru_cache
 
 from sgm.proceso.diseno_doc import construir_documento
 from tests.conformidad.cargador import RAIZ
+from tests.support.compilado import memo
 
 PROGRAMA = RAIZ / "tests" / "fixtures" / "sas" / "client" / "client_large.sas"
 DECISIONES = RAIZ / "decisiones"
@@ -18,10 +19,14 @@ DEPOSITOS = (
 
 @lru_cache(maxsize=1)
 def _doc():
-    return construir_documento(
-        PROGRAMA,
-        DECISIONES / f"{PROGRAMA.stem}.agrupacion.yaml",
-        DECISIONES / f"{PROGRAMA.stem}.diseno.yaml",
+    return memo(
+        "diseno-doc",
+        PROGRAMA.name,
+        lambda: construir_documento(
+            PROGRAMA,
+            DECISIONES / f"{PROGRAMA.stem}.agrupacion.yaml",
+            DECISIONES / f"{PROGRAMA.stem}.diseno.yaml",
+        ),
     )
 
 

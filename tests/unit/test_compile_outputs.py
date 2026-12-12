@@ -11,6 +11,7 @@ from sgm.compile import compile_project
 from sgm.emit.guide_md import render_guide
 from sgm.emit.plan_json import plan_to_dict
 from sgm.frontend.splitter import ZERO_WIDTH, split_nodes
+from tests.support.compilado import memo
 from tests.support.spec_invariants import coverage_problems, plan_problems
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,7 +37,7 @@ def test_todos_los_fixtures_compilan_sin_excepcion():
 def test_cada_etiqueta_del_cliente_grande_aparece_en_evidencia_o_no_migrado():
     text = _text(CLIENT / "client_large.sas")
     labels = {n.label for n in split_nodes(text) if n.label is not None}
-    compiled, _ = compile_project({"client_large.sas": text})
+    compiled, _ = memo("outputs-grande", text, lambda: compile_project({"client_large.sas": text}))
     plan = compiled["client_large.sas"].plan
     assert coverage_problems(plan, labels) == []
     assert len(labels) >= 300  # hay más de 300 textos de etiqueta distintos
@@ -52,7 +53,8 @@ def test_cada_tabla_del_cliente_poc_es_una_carga_externa():
 
 
 def test_guia_y_json_no_contienen_secretos_sin_enmascarar():
-    compiled, _ = compile_project({"client_large.sas": _text(CLIENT / "client_large.sas")})
+    grande = _text(CLIENT / "client_large.sas")
+    compiled, _ = memo("outputs-grande", grande, lambda: compile_project({"client_large.sas": grande}))
     plan = compiled["client_large.sas"].plan
     blob = render_guide(plan) + json.dumps(plan_to_dict(plan), ensure_ascii=False)
     secrets = re.findall(r"(?i)(pass\s*=\s*|pwencode\s+in\s*=\s*)(?!'?\*\*\*)(\S+)", blob)

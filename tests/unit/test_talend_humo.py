@@ -16,6 +16,7 @@ import pytest
 from typer.testing import CliRunner
 
 from sgm.cli import app
+from tests.support.compilado import carpeta
 
 RAIZ = Path(__file__).resolve().parents[2]
 FUENTE = RAIZ / "tests" / "fixtures" / "sas" / "client" / "client_large.sas"
@@ -25,11 +26,15 @@ FUENTE = RAIZ / "tests" / "fixtures" / "sas" / "client" / "client_large.sas"
 def jobs(tmp_path_factory) -> dict[str, ET.Element]:
     """Emite los Jobs del programa una vez y devuelve cada `.item` ya parseado por nombre."""
     destino = tmp_path_factory.mktemp("humo")
-    resultado = CliRunner().invoke(app, ["talend", str(FUENTE), "--out", str(destino)])
-    assert resultado.exit_code == 0, resultado.output
-    carpeta = destino / "client_large" / "talend" / "process"
+
+    def generar(d):
+        resultado = CliRunner().invoke(app, ["talend", str(FUENTE), "--out", str(d)])
+        assert resultado.exit_code == 0, resultado.output
+
+    carpeta("emision-talend", FUENTE.name, generar, destino)
+    proceso = destino / "client_large" / "talend" / "process"
     emitidos = {}
-    for archivo in sorted(carpeta.glob("*.item")):
+    for archivo in sorted(proceso.glob("*.item")):
         nombre = re.sub(r"_\d+\.\d+\.item$", "", archivo.name)
         emitidos[nombre] = ET.parse(archivo).getroot()
     assert set(emitidos) == {

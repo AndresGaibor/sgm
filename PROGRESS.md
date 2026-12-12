@@ -9911,3 +9911,35 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - `qlik/dataflow/control.py`: los pasos de datos bajo `Si`, `Repetir` o `RepetirMientras` del
   `ControlIR`, o con `macro_refs`, se quitan del grafo DataFlow y se cuentan como
   `QDF-REQUIERE-SCRIPT` (`ProjectResult.requiere_script`); la salida es `qlik-script`.
+
+## Hito 404q (2026-12-13). Modo mixto, control en Talend, cobertura y entrega 0.3.0 (pasos 7.3, 7.4 parcial, 8.1 parcial, fase 9 parcial)
+
+## Hito 405r (2026-12-13). Ciclo de pruebas incremental y cachés de desarrollo
+
+- `tools/impacto_grafo.py`, `impacto_huellas.py`, `pruebas_registro.py` y `pruebas_incrementales.py` seleccionan módulos por huella estática de archivos, imports y datos citados.
+- `tools/ci.py` usa la suite incremental; la suite completa se fuerza cada 24 h o al cambiar la sal. El tablero es opcional y los cruces ya no son un paso separado; el reintento vive en la herramienta incremental.
+- `tools/medir_real.py` reutiliza medidas por proyecto y las pruebas reutilizan compilaciones pesadas con clave sobre `src/`, `rules/`, `schemas/`, `env/` y `decisiones/`.
+- Datos medidos: 175 suites completas, 11,4 h; 79 repeticiones sobre el mismo commit base; omp: 7,3 h de modelo y 5,6 h de herramientas; Claude Code: 6,9 h en `ci.py`, 5,3 h en Studio y 4,3 h en suites completas; suite de referencia 234 s, 7 555 pruebas y 362 módulos.
+- Verification: pruebas dirigidas verdes; 28 pruebas de candidatos de compilación verdes (5 xfail); `ruff` limpio; `tools/ci.py` en verde (suite incremental: 0 de 366 módulos en 1,8 s tras el cierre completo). Segunda corrida de los módulos con compilación reutilizada: ver caché `.cache/pruebas/`.
+- Decisiones: caché por módulo y suite completa cada 24 h (usuario); tablero opcional; cruces sin paso aparte; reintento movido a la herramienta; caché de compilación que revierte la decisión del hito 258m porque incluye todo el código y reglas que puede leer el compilador.
+
+
+- `--destino qlik-mixto`: `qlik/mixto_tramos.py` (tramos DataFlow de ≥3 procesadores fuera de control
+  dinámico), `qlik/script/puentes.py` (QVD entre script y DataFlow), `qlik/mixto.py` y
+  `cli_migrar_mixto.py` escriben `parteN.qvs`, `.dfw`, `cadena.json` y `guia-despliegue.md`.
+  `tools/medir_dataflow_corpus.py`: 201/388 casos serializan todos sus componentes (criterio propio,
+  no comparable con las cifras históricas del validador externo).
+- DataFlow: `Aggregate` MIN/MAX como `parcial` (enum sin observar en un `.dfw`). Sin hacer: contrato de
+  puertos v2, COUNT, Pivot/Unpivot, Window (sin página local o decisión de diseño pendiente).
+- Talend: `talend_item/desde_control.py` traduce `AsignarVar`, `Si` (`RunIf`) y `Abortar` (`tDie`);
+  `VarDesdeDatos`, `SqlMotor`, `Repetir`, `ComandoSistema`, `Notificar` quedan pendientes con código
+  porque no hay plantilla de Studio (no se abre Studio fuera del cierre). No hecho: 8.2 (xlsx de salida,
+  pivot) y 8.3 (segmentación). `cli_migrar` aún no pasa `proyecto` a `plan_a_jobs`
+  (`P-CONTROL-PROYECTO`).
+- `sgm cobertura --destino <d>` escribe `docs/cobertura-<d>.md` (`rules/cobertura/*.yaml`);
+  `qlik-mixto` hereda la tabla de `qlik-script`.
+- Seguridad: `cli_migrar` redacta entrada y externos también para Talend y DataFlow. Pendiente: las
+  líneas `x "echo <literal>"` no las cubre `sgm.redaction`.
+- Determinismo (C5) probado para talend, qlik-script y qlik-dataflow.
+- Versión 0.3.0, `CHANGELOG.md`, `README.md`, `docs/puesta-en-marcha.md`, `.gitignore` de `env/externals/`.
+- Se borra `src/sgm/qlik_dataflow.py` (ya movido en 403q).

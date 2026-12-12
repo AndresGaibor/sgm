@@ -39,7 +39,7 @@ Corre, en orden:
 | `sgm secretos` sobre esa salida | Cero credenciales en claro |
 | Versión | `pyproject.toml`, paquete instalado y `CHANGELOG.md` coinciden |
 
-Sale con 0 solo si todos los pasos pasan. `--sin-suite` sirve para iterar; `--sin-tablero` omite
+Sale con 0 solo si todos los pasos pasan. `--sin-suite` sirve para iterar; `--tablero` omite
 la fotografía informativa. La suite se corre con cuatro workers a propósito: con `-n auto` esta
 máquina lanzó decenas de workers y algunos fallaron al importar por recursos, un fallo intermitente
 del entorno que no debe confundirse con una prueba rota.

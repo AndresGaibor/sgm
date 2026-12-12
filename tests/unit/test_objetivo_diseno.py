@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from sgm.compile import compile_project
+from tests.support.compilado import memo
 
 CLIENT_LARGE = Path(__file__).resolve().parents[1] / "fixtures" / "sas" / "client" / "client_large.sas"
 META_COMPONENTES = 100  # el diseño tiene unos 80; margen de 20
@@ -26,7 +27,7 @@ META_JOBS = 6  # padre, cuatro etapas y un joblet de referencia
 @lru_cache(maxsize=1)
 def _plan():
     texto = CLIENT_LARGE.read_text(encoding="utf-8-sig", errors="replace")
-    compilados, _ = compile_project({CLIENT_LARGE.name: texto})
+    compilados, _ = memo("objetivo", texto, lambda: compile_project({CLIENT_LARGE.name: texto}))
     return compilados[CLIENT_LARGE.name].plan
 
 

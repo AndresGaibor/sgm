@@ -40,3 +40,44 @@ def test_qlik_script_conserva_el_origen_y_cuenta_estados() -> None:
     totales = resultado["totales"]
     assert resultado["errores_conservacion"] == 0 and resultado["errores"] == {}
     assert totales["origen"] == totales["traducido"] + totales["parcial"] + totales["pendiente"]
+
+
+def _preparar(monkeypatch, tmp_path, huella="h1"):
+    import tools.medir_real as mr
+
+    llamadas: list[str] = []
+
+    def falso(text, destino, name):
+        llamadas.append(name)
+        return {
+            "origen": 1, "traducido": 1, "parcial": 0, "pendiente": 0,
+            "pendiente_codigos": {}, "errores": {}, "conservacion": True, "nombre": name,
+        }
+
+    monkeypatch.setattr(mr, "_project_metric", falso)
+    monkeypatch.setattr(mr, "_huella_destino", lambda destino: huella)
+    entradas = tmp_path / "in"
+    entradas.mkdir(exist_ok=True)
+    (entradas / "a.sas").write_text("data a; run;")
+    (entradas / "b.sas").write_text("data b; run;")
+    return mr, llamadas, entradas
+
+
+def test_medir_real_reutiliza_medidas_por_proyecto(monkeypatch, tmp_path) -> None:
+    mr, llamadas, entradas = _preparar(monkeypatch, tmp_path)
+    cache = tmp_path / "cache"
+
+    def correr(salida, *extra, huella=None):
+        if huella:
+            monkeypatch.setattr(mr, "_huella_destino", lambda d: huella)
+        mr.main([str(entradas), "--destino", "talend", "--salida", str(tmp_path / salida),
+                 "--cache-dir", str(cache), *extra])
+        return (tmp_path / salida).read_text(encoding="utf-8")
+
+    uno = correr("1.json")
+    dos = correr("2.json")
+    assert len(llamadas) == 2 and uno == dos
+    correr("3.json", "--sin-cache")
+    assert len(llamadas) == 4
+    correr("4.json", huella="h2")
+    assert len(llamadas) == 6

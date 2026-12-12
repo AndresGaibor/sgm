@@ -5,20 +5,28 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
+import shutil
+import sys
 import tempfile
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from sgm.cli_migrar import migrar
-from sgm.frontend.lexer import split_statements
-from sgm.frontend.steps import parse_steps
-from sgm.ingest.cpf_programa import program_from_cpf
-from sgm.ingest.familias import agrupar
-from sgm.ingest.lote import Entry, discover
-from sgm.qlik.dataflow.project import translate_cpf_text, translate_program
+REPO = Path(__file__).resolve().parents[1]
+if str(REPO / "tools") not in sys.path:
+    sys.path.insert(0, str(REPO / "tools"))
+
+import impacto_huellas  # noqa: E402
+from sgm.cli_migrar import migrar  # noqa: E402
+from sgm.frontend.lexer import split_statements  # noqa: E402
+from sgm.frontend.steps import parse_steps  # noqa: E402
+from sgm.ingest.cpf_programa import program_from_cpf  # noqa: E402
+from sgm.ingest.familias import agrupar  # noqa: E402
+from sgm.ingest.lote import Entry, discover  # noqa: E402
+from sgm.qlik.dataflow.project import translate_cpf_text, translate_program  # noqa: E402
 
 DESTINOS = ("talend", "qlik-script", "qlik-dataflow")
 _EXTERNOS: dict[str, str] | None = None  # biblioteca de macros del cliente (--externos)
@@ -217,13 +225,50 @@ def medir_textos(texts: list[str], destino: str) -> dict[str, Any]:
     return _aggregate(details, destino, 0)
 
 
-def _iniciar(externos: dict[str, str] | None) -> None:
-    global _EXTERNOS
+ENTRADAS = {
+    "talend": ("sgm.cli_migrar",),
+    "qlik-script": ("sgm.qlik.script.migrar",),
+    "qlik-dataflow": ("sgm.qlik.dataflow.project",),
+}
+COMUNES = ("sgm.ingest.cpf_programa", "sgm.frontend.steps", "sgm.frontend.lexer")
+_CACHE: tuple[str, str] | None = None
+
+
+def _huella_destino(destino: str) -> str:
+    """Huella del código que decide la medida de un destino (y de este archivo)."""
+    grafo = impacto_huellas.Grafo.construir(REPO, impacto_huellas.CACHE_IMPACTO)
+    codigo = grafo.huella_de(ENTRADAS[destino] + COMUNES)
+    propio = Path(__file__).read_bytes()
+    return hashlib.sha256(codigo.encode() + propio).hexdigest()
+
+
+def _iniciar(
+    externos: dict[str, str] | None, cache: tuple[str, str] | None = None
+) -> None:
+    global _EXTERNOS, _CACHE
     _EXTERNOS = externos
+    _CACHE = cache
 
 
 def _measure_task(task: tuple[str, str, str]) -> dict[str, Any]:
-    return _project_metric(*task)
+    if _CACHE is None:
+        return _project_metric(*task)
+    carpeta, digest_externos = _CACHE
+    text, destino, name = task
+    clave = hashlib.sha256(
+        "\0".join((digest_externos, destino, name, text)).encode("utf-8", "replace")
+    ).hexdigest()
+    archivo = Path(carpeta) / clave[:2] / f"{clave}.json"
+    try:
+        return json.loads(archivo.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        pass
+    medida = _project_metric(*task)
+    archivo.parent.mkdir(parents=True, exist_ok=True)
+    temporal = archivo.with_name(f"{archivo.name}.{os.getpid()}.tmp")
+    temporal.write_text(json.dumps(medida, ensure_ascii=False), encoding="utf-8")
+    temporal.replace(archivo)
+    return medida
 
 
 def _aggregate(details: list[dict[str, Any]], destino: str, omitidas: int) -> dict[str, Any]:
@@ -266,19 +311,39 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--familias", choices=("ultimas", "todas"), default="ultimas")
     parser.add_argument("--externos", type=Path, help="carpeta con la biblioteca de macros (.sas)")
+    parser.add_argument(
+        "--cache-dir", type=Path, default=REPO / "out" / ".cache" / "medir_real",
+        help="carpeta de la caché de medidas por proyecto",
+    )
+    parser.add_argument("--sin-cache", action="store_true", help="ignora la caché de medidas")
     args = parser.parse_args(argv)
     externos = (
         {f"externo/{p.name}": p.read_text(encoding="utf-8", errors="replace")
          for p in sorted(args.externos.rglob("*.sas"))}
         if args.externos else None
     )
-    _iniciar(externos)
+    cache = None
+    if not args.sin_cache:
+        huella = _huella_destino(args.destino)
+        base = args.cache_dir / args.destino
+        if base.is_dir():
+            for vieja in base.iterdir():
+                if vieja.name != huella[:16]:
+                    shutil.rmtree(vieja, ignore_errors=True)
+        digest_externos = (
+            hashlib.sha256(
+                "\n".join(f"{n}:{t}" for n, t in sorted(externos.items())).encode()
+            ).hexdigest()
+            if externos else ""
+        )
+        cache = (str(base / huella[:16]), digest_externos)
+    _iniciar(externos, cache)
     entries, omitidas = _select_entries(discover(args.inputs), args.familias)
     texts = [entry.read() for entry in entries]
     tasks = [(text, args.destino, entry.name) for text, entry in zip(texts, entries, strict=True)]
     if args.workers > 1:
         with ProcessPoolExecutor(
-            max_workers=args.workers, initializer=_iniciar, initargs=(externos,)
+            max_workers=args.workers, initializer=_iniciar, initargs=(externos, cache)
         ) as pool:
             details = list(pool.map(_measure_task, tasks, chunksize=4))
     else:

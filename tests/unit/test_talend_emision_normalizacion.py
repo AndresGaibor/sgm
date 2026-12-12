@@ -17,6 +17,7 @@ from sgm.cli_talend import talend_command
 from sgm.talend_item.arquitectura import cargar_arquitectura
 from sgm.talend_item.item import render_item
 from sgm.talend_item.jobs_producto import job_producto
+from tests.support.compilado import carpeta
 
 RAIZ = Path(__file__).resolve().parents[2]
 PROGRAMA = RAIZ / "tests" / "fixtures" / "sas" / "client" / "client_large.sas"
@@ -32,7 +33,10 @@ def arq():
 def item_emitido(tmp_path_factory) -> Path:
     """Emite los Jobs del SAS real con `sgm talend` y devuelve el `.item` de producto."""
     salida = tmp_path_factory.mktemp("emision-hito84")
-    talend_command(PROGRAMA, out=salida)
+    carpeta(
+        "emision-talend", PROGRAMA.name,
+        lambda d: talend_command(PROGRAMA, out=d), salida,
+    )
     archivo = salida / PROGRAMA.stem / "talend" / "process" / "job_producto_0.1.item"
     assert archivo.is_file()
     return archivo

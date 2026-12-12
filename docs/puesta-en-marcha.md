@@ -78,13 +78,45 @@ salida. La línea base medida en el hito 93 sobre `client_large.sas` es 5 deriva
 El resto de los comandos está en la tabla del `README.md`. `out/` está ignorado por git: después de
 una ejecución completa, `git status` queda limpio.
 
-## 5. Validar en Studio
+## 5. Migrar a un destino y desplegar
+
+```bash
+uv run python -m sgm.cli migrar <fuentes> --destino talend --out out
+uv run python -m sgm.cli migrar <fuentes> --destino qlik-script --out out
+uv run python -m sgm.cli migrar <fuentes> --destino qlik-dataflow --out out
+```
+
+`<fuentes>` puede ser un `.sas`, un `.cpf`, un `.zip` o una carpeta. Con varias versiones de un
+proyecto, `--familias ultimas` (por omisión) migra solo la última; `--familias todas`, todas.
+`qlik-mixto` todavía no existe: `--destino` solo acepta los tres destinos anteriores.
+`sgm cobertura --destino <destino>` dice qué construcciones cubre cada uno.
+
+La biblioteca de macros que el proyecto llama y no define se aporta de dos formas:
+
+- `.sas` en `env/externals/`: el entorno los lee como archivos externos (`src/sgm/catalog/config.py`).
+  Ese contenido es del cliente y no se versiona; `.gitignore` excluye `env/externals/*.sas`, salvo
+  `helpers_ejemplo.sas`.
+- `--externos <carpeta>`: carpeta adicional con archivos `.sas`.
+
+Despliegue en Qlik (no probado contra un tenant: este entorno no tiene acceso):
+
+- **Script**: el `.qvs` se pega en el editor de carga de una app o se publica como *Script* de
+  catálogo. Con la CLI de Qlik, `qlik app script set <archivo.qvs>` (sin probar aquí).
+- **Entorno**: sube `comun/entorno.<DEV|QA|PROD>.qvs` como `entorno.qvs` en el espacio `sgm_config`.
+  El script lo incluye con `$(Must_Include=lib://sgm_config/entorno.qvs)`. Rellena las variables
+  `vConexion_*` con las conexiones reales.
+- **Conexiones con SQL que no es `SELECT`**: activa «Allow non-SELECT queries» en la conexión
+  (`configuracion-pendiente.md` lo lista por conexión).
+- **Data Flow (`.dfw`)**: se sube por la interfaz de Qlik; no hay API pública para importarlo. Sus
+  fuentes y destinos son QVD: `configuracion-pendiente.md` dice qué conexión enlazar.
+
+## 6. Validar en Studio
 
 Sigue `docs/guia-validacion-studio.md`. Resumen: arrancar `talend-mcp` con permiso de escritura y
 ejecución, exportar `TALEND_PROJECT` y correr `tools/corpus_studio.py validar` o
 `tools/validar_en_studio.py`. Sin Studio no hay forma de saber si un Job ejecuta.
 
-## 6. Problemas conocidos
+## 7. Problemas conocidos
 
 | Síntoma | Causa y arreglo |
 |---|---|
@@ -94,7 +126,7 @@ ejecución, exportar `TALEND_PROJECT` y correr `tools/corpus_studio.py validar` 
 | La exportación de un Job falla por poms de Maven | Faltan en la caché de Studio; el validador los descarga. El detalle está en `workspace/.metadata/.log` |
 | `uv sync` reescribe `uv.lock` | No debería; si pasa, revisa que no hayas tocado `pyproject.toml` y vuelve a `uv lock` |
 
-## 7. Lo que no se reproduce sin el entorno del banco
+## 8. Lo que no se reproduce sin el entorno del banco
 
 - Los fixtures de `tests/fixtures/sas/real/` vienen del repositorio viejo, no de un SAS real.
 - Los Jobs se validan contra el Studio y el proyecto `PRJ_BANCOLOMBIA` de la máquina del banco;
@@ -102,3 +134,7 @@ ejecución, exportar `TALEND_PROJECT` y correr `tools/corpus_studio.py validar` 
 - Las tablas de Impala reales: en pruebas se usa el contenedor con tablas `sgmtest_`
   (`tools/contenedores/`), nunca una base del banco.
 - La corrida paralela contra el SAS (R9-12) necesita el SAS y los insumos reales.
+
+## 5. Validar en Studio
+## 6. Problemas conocidos
+## 7. Lo que no se reproduce sin el entorno del banco
