@@ -52,6 +52,7 @@ CAMPOS_ADITIVOS = {
     "unsupported_options": "opciones INFILE sin equivalencia identificada (hito 121)",
     "group_outputs": "llaves GROUP BY seleccionadas como columnas de salida (hito 129)",
     "output_order": "orden de las columnas del SELECT en la salida agregada (hito 129)",
+    "macro_refs": "macrovariables sin resolver que usa el operador (hito 386q)",
 }
 
 # Cambios intencionales de valor o diagnóstico: se documentan por referencia y ruta para que el
@@ -138,7 +139,7 @@ CAMBIOS_DOCUMENTADOS = {
 # conserva igualdad exacta. Hito 275n añade A-REPORTE-OMITIDO y el aviso ODS;
 # solo cambian what/talend de not_migrated, con las mismas líneas y sin modificar operadores.
 CAMBIOS_ESTRUCTURALES_DOCUMENTADOS = {
-    "client__client_poc.plan.json": "870b0907c9806d081e7ac2af15f46091846f2b9b44e1957fe10563e32f696bab",
+    "client__client_poc.plan.json": "3d7db89b29e5ef108c62be7df130f5a41aaff5612e999bb2ac7f559b96d6daa6",
     # Hito 249m: la suma `acumulado + coalesce(...)` deja de ser una sentencia sin traducción (que el
     # intérprete ignoraba) y pasa a `stateful_row` `suma` en hueco (lestmtsref, p. 360). Cambia la lista
     # de pendientes y los identificadores de operador; no se repite el cambio campo por campo.

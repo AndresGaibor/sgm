@@ -1383,7 +1383,10 @@
       "signature": "1a7ede71552aeeec",
       "params": {
         "statement": "%let &out = \",\"",
-        "reason": "SENTENCIA_NO_SOPORTADA"
+        "reason": "SENTENCIA_NO_SOPORTADA",
+        "macro_refs": [
+          "out"
+        ]
       },
       "evidence": [
         {
@@ -1408,7 +1411,10 @@
       "signature": "1a7ede71552aeeec",
       "params": {
         "statement": "%let &out = \";\"",
-        "reason": "SENTENCIA_NO_SOPORTADA"
+        "reason": "SENTENCIA_NO_SOPORTADA",
+        "macro_refs": [
+          "out"
+        ]
       },
       "evidence": [
         {
@@ -1433,7 +1439,10 @@
       "signature": "1a7ede71552aeeec",
       "params": {
         "statement": "%let &out = \"|\"",
-        "reason": "SENTENCIA_NO_SOPORTADA"
+        "reason": "SENTENCIA_NO_SOPORTADA",
+        "macro_refs": [
+          "out"
+        ]
       },
       "evidence": [
         {
@@ -1458,7 +1467,10 @@
       "signature": "7dcc4baaa1b64eee",
       "params": {
         "statement": "%let &out = '09'x",
-        "reason": "SENTENCIA_NO_SOPORTADA"
+        "reason": "SENTENCIA_NO_SOPORTADA",
+        "macro_refs": [
+          "out"
+        ]
       },
       "evidence": [
         {
@@ -1483,7 +1495,10 @@
       "signature": "0794c33cda152349",
       "params": {
         "statement": "%let &out =",
-        "reason": "SENTENCIA_NO_SOPORTADA"
+        "reason": "SENTENCIA_NO_SOPORTADA",
+        "macro_refs": [
+          "out"
+        ]
       },
       "evidence": [
         {
@@ -1508,7 +1523,10 @@
       "signature": "230ca246cd8f2d66",
       "params": {
         "statement": "%let _delimiter_final = &_delimiter",
-        "reason": "CONFIGURACION"
+        "reason": "CONFIGURACION",
+        "macro_refs": [
+          "_delimiter"
+        ]
       },
       "evidence": [
         {
@@ -2415,7 +2433,10 @@
       "signature": "b1611b1aaab84390",
       "params": {
         "statement": "%exportar_s3(num_datasets=opt4, folder=FILE_GCIA_DLLO_SERV_DE_INFORM/, \nsubfolder=, formato=csv, modo_xlsx=$modo_xlsx, delimiter=&_delimiter_final, \nencoding=$encoding, encriptar=$encriptar, \ncols_unlocked=%superq(cols_unlocked), tipo_clave=$tipo_clave, clave=$clave)",
-        "reason": "MACRO_NO_EXPANDIDA"
+        "reason": "MACRO_NO_EXPANDIDA",
+        "macro_refs": [
+          "_delimiter_final"
+        ]
       },
       "evidence": [
         {
@@ -2703,7 +2724,10 @@
       "signature": "1a7ede71552aeeec",
       "params": {
         "statement": "%let &out = \",\"",
-        "reason": "SENTENCIA_NO_SOPORTADA"
+        "reason": "SENTENCIA_NO_SOPORTADA",
+        "macro_refs": [
+          "out"
+        ]
       },
       "evidence": [
         {
@@ -2728,7 +2752,10 @@
       "signature": "1a7ede71552aeeec",
       "params": {
         "statement": "%let &out = \";\"",
-        "reason": "SENTENCIA_NO_SOPORTADA"
+        "reason": "SENTENCIA_NO_SOPORTADA",
+        "macro_refs": [
+          "out"
+        ]
       },
       "evidence": [
         {
@@ -2753,7 +2780,10 @@
       "signature": "1a7ede71552aeeec",
       "params": {
         "statement": "%let &out = \"|\"",
-        "reason": "SENTENCIA_NO_SOPORTADA"
+        "reason": "SENTENCIA_NO_SOPORTADA",
+        "macro_refs": [
+          "out"
+        ]
       },
       "evidence": [
         {
@@ -2778,7 +2808,10 @@
       "signature": "7dcc4baaa1b64eee",
       "params": {
         "statement": "%let &out = '09'x",
-        "reason": "SENTENCIA_NO_SOPORTADA"
+        "reason": "SENTENCIA_NO_SOPORTADA",
+        "macro_refs": [
+          "out"
+        ]
       },
       "evidence": [
         {
@@ -2803,7 +2836,10 @@
       "signature": "0794c33cda152349",
       "params": {
         "statement": "%let &out =",
-        "reason": "SENTENCIA_NO_SOPORTADA"
+        "reason": "SENTENCIA_NO_SOPORTADA",
+        "macro_refs": [
+          "out"
+        ]
       },
       "evidence": [
         {
@@ -2828,7 +2864,10 @@
       "signature": "230ca246cd8f2d66",
       "params": {
         "statement": "%let _delimiter_final = &_delimiter",
-        "reason": "CONFIGURACION"
+        "reason": "CONFIGURACION",
+        "macro_refs": [
+          "_delimiter"
+        ]
       },
       "evidence": [
         {
@@ -2853,7 +2892,10 @@
       "signature": "952d8e8bb14d9010",
       "params": {
         "statement": "%importar_s3(s3_file=BMW, folder=FILE_GCIA_DLLO_SERV_DE_INFORM/, subfolder=, \nformato=csv, tabla=, library=WORK, delimiter=&_delimiter_final, \nencoding=$encoding, header=si, sheet=$hoja_excel)",
-        "reason": "MACRO_NO_EXPANDIDA"
+        "reason": "MACRO_NO_EXPANDIDA",
+        "macro_refs": [
+          "_delimiter_final"
+        ]
       },
       "evidence": [
         {

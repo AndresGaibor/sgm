@@ -9750,3 +9750,10 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - `Plan` gana `control: Bloque | None = None`; el grafo de datos no cambia.
 - `tests/unit/test_control_modelo.py`: inmutabilidad y evidencia, operador binario desconocido rechazado, `Plan` transporta `control`.
 - No se usa OpenSpec ni tenant; no se modifica Talend.
+
+## Hito 386q (2026-12-12). Referencias a macrovariables que sobreviven
+
+- `src/sgm/frontend/macro_refs.py`: `protect`/`restore` (`SGMV_<NOMBRE>__`, comillas simples literales) y `refs_en`, que lista las macrovariables de un valor anidado.
+- `Builder.op` guarda `params["macro_refs"]` (ordenado) cuando el operador lleva `&x`; la firma no cambia.
+- Decisión: el SQL y el DATA step con `&x` ya bajaban a operadores por el mecanismo `mv_` de `sql_normalize`, así que no se cambió `lower_sql` ni `lower_data`; `protect` queda para el expansor de control (2.3) y las expresiones de macro (2.5).
+- Pruebas: `tests/unit/test_macro_refs.py` (4). `macro_refs` entra en `CAMPOS_ADITIVOS`; se regeneró el golden `client__client_poc` y se actualizó su huella estructural.

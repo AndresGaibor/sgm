@@ -145,6 +145,8 @@ class Builder:
             signature=signature(kind, params),
             notes=list(notes or []),
         )
+        if refs := refs_en(params):
+            operator.params["macro_refs"] = sorted(refs)
         self.graph.add_operator(operator)
         self.created.append(operator)
         return operator
