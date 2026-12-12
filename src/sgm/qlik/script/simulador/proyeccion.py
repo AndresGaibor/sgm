@@ -23,6 +23,7 @@ from .lexico import dividir_top
 from .tablas import Tabla, formatear, numero
 
 _NOMBRE = re.compile(r"^\[([^\]]+)\]$|^(\w+)$")
+_SENTIDO = re.compile(r"(?i)\s+(asc|desc)$")
 _ITEM_AS = re.compile(r"(?is)^(.+)\s+AS\s+(\[[^\]]+\]|\w+)$")
 
 
@@ -123,17 +124,30 @@ def distinguir(filas: list[tuple]) -> list[tuple]:
 
 
 def ordenar(filas: list[tuple], columnas: tuple[str, ...], orden: str) -> list[tuple]:
-    indices: list[int] = []
+    """ORDER BY por nombre o número de campo, con `asc`/`desc` (`load-statement.md`, ejemplos)."""
+    criterios: list[tuple[int, bool]] = []
     nombres = [columna.lower() for columna in columnas]
     for pieza in dividir_top(orden):
-        coincidencia = _NOMBRE.match(pieza.strip())
+        texto = pieza.strip()
+        descendente = False
+        sentido = _SENTIDO.search(texto)
+        if sentido is not None:
+            descendente = sentido.group(1).lower() == "desc"
+            texto = texto[: sentido.start()].strip()
+        if texto.isdigit() and 1 <= int(texto) <= len(nombres):
+            criterios.append((int(texto) - 1, descendente))
+            continue
+        coincidencia = _NOMBRE.match(texto)
         if coincidencia is None:
-            raise SimuladorNoSoporta(f"ORDER BY con expresión o sentido no soportado: {pieza!r}")
+            raise SimuladorNoSoporta(f"ORDER BY con expresión no soportada: {pieza!r}")
         nombre = coincidencia.group(1) or coincidencia.group(2)
         if nombre.lower() not in nombres:
             raise SimuladorNoSoporta(f"ORDER BY por campo ausente: {nombre!r}")
-        indices.append(nombres.index(nombre.lower()))
-    return sorted(filas, key=lambda fila: tuple(_clave_orden(fila[i]) for i in indices))
+        criterios.append((nombres.index(nombre.lower()), descendente))
+    resultado = list(filas)
+    for indice, descendente in reversed(criterios):  # orden estable: último criterio primero
+        resultado.sort(key=lambda fila, i=indice: _clave_orden(fila[i]), reverse=descendente)
+    return resultado
 
 
 def _clave_orden(valor: str | None) -> tuple:

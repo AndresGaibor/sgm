@@ -9965,3 +9965,9 @@ Corpus real, 4.424 proyectos (últimas versiones), `--workers 8`, líneas ponder
 - `cli_migrar.py` toma el nombre del proyecto de `SGM_TALEND_PROJECT` (carpeta del proyecto de Studio) y
   lo pasa a `plan_a_jobs`; sin esa variable el Job de control sigue pendiente (`P-CONTROL-PROYECTO`).
 - Quedan abiertos: 6.3 (197/320 del corpus), 7.4, 8.2, 8.3, 8.4 (ver hito 405q).
+
+## Hito 407q (2026-12-13). Simulador Qlik: ORDER BY con `asc`/`desc` y número de campo
+
+- `simulador/proyeccion.py: ordenar` acepta `desc`/`asc` y la posición del campo (`load-statement.md`).
+- Corpus Qlik: 197 → 200 de 320 casos traducibles coinciden (62,5 %; meta 90 %); 3 casos salen de
+  `qlik_pendientes.yaml`.
