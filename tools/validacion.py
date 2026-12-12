@@ -96,7 +96,7 @@ def huella_arbol(repo: Path = REPO) -> str:
             contenido = "<ausente>"
         else:
             contenido = _hash_archivo(archivo)
-        partes.append(f"{codigo}:{ruta}:{contenido}")
+        partes.append(f"{ruta}:{contenido}")
     partes.sort()
     return hashlib.sha256("\n".join(partes).encode("utf-8")).hexdigest()
 

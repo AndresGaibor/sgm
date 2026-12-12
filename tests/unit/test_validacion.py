@@ -57,6 +57,13 @@ def test_la_huella_cambia_al_editar_dos_veces_un_archivo_ya_modificado(repo: Pat
     (repo / "a.txt").write_text("tres\n", encoding="utf-8")
     assert validacion.huella_arbol(repo) != antes
 
+def test_la_huella_no_cambia_al_preparar_el_mismo_contenido(repo: Path):
+    (repo / "a.txt").write_text("dos\n", encoding="utf-8")
+    antes = validacion.huella_arbol(repo)
+    subprocess.run(["git", "add", "a.txt"], cwd=repo, check=True)
+
+    assert validacion.huella_arbol(repo) == antes
+
 
 def test_la_huella_cambia_con_un_archivo_nuevo(repo: Path):
     antes = validacion.huella_arbol(repo)

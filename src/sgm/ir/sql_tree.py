@@ -320,7 +320,7 @@ def build(sql: str) -> SqlTree:
     try:
         sql, outer_mode = prepare_outer_union(sql)
         tree = sqlglot.parse_one(sql)
-    except sqlglot.errors.ParseError as error:
+    except (sqlglot.errors.ParseError, sqlglot.errors.TokenError) as error:
         raise SqlParseError(str(error)) from error
     identifiers_portable = all(
         _PORTABLE_IDENTIFIER.fullmatch(identifier.name)

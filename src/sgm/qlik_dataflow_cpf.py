@@ -29,6 +29,7 @@ class CpfNode:
     parameter_keys: tuple[str, ...] = ()
     code: str | None = None
     subflow: CpfFlow | None = None
+    label: str = ""
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,44 @@ class CpfFlow:
     steps: tuple[CpfNode, ...]
     ports: tuple[CpfPort, ...]
     connectors: tuple[CpfConnector, ...]
+    data_ids: tuple[str, ...] = ()
+
+    def execution_order(self) -> tuple[CpfNode, ...]:
+        """Pasos en orden de dependencia (conectores); empata por la posición original.
+
+        Los nodos `data` del flujo participan como vértices intermedios, pero no se devuelven.
+        Si hay un ciclo, los pasos restantes siguen en su orden original.
+        """
+        owner = {port.id: port.parent for port in self.ports}
+        position = {node.id: index for index, node in enumerate(self.steps)}
+        vertices = [*position, *self.data_ids]
+        successors: dict[str, set[str]] = {vertex: set() for vertex in vertices}
+        for connector in self.connectors:
+            for source in connector.sources:
+                for target in connector.targets:
+                    left, right = owner.get(source), owner.get(target)
+                    if left in successors and right in successors and left != right:
+                        successors[left].add(right)
+        indegree = dict.fromkeys(vertices, 0)
+        for targets in successors.values():
+            for target in targets:
+                indegree[target] += 1
+        by_id = {node.id: node for node in self.steps}
+        ready = [vertex for vertex in vertices if indegree[vertex] == 0]
+        ordered: list[CpfNode] = []
+        done: set[str] = set()
+        while ready:
+            ready.sort(key=lambda vertex: position.get(vertex, len(position)))
+            vertex = ready.pop(0)
+            done.add(vertex)
+            if vertex in by_id:
+                ordered.append(by_id[vertex])
+            for target in sorted(successors[vertex]):
+                indegree[target] -= 1
+                if indegree[target] == 0:
+                    ready.append(target)
+        ordered.extend(node for node in self.steps if node.id not in done)
+        return tuple(ordered)
 
 
 @dataclass(frozen=True)
@@ -63,7 +102,7 @@ class CpfProject:
 
         def visit(flow: CpfFlow, path: tuple[str, ...]) -> None:
             flow_path = (*path, flow.id)
-            for node in flow.steps:
+            for node in flow.execution_order():
                 if node.code is not None:
                     blocks.append(CpfCodeBlock((*flow_path, node.id), node.code))
                 if node.subflow is not None:
@@ -139,14 +178,36 @@ def _parse_flow(value: dict[str, Any], location: str) -> CpfFlow:
         parameter_keys = tuple(sorted(str(key) for key in parameters))
         code = None
         subflow = None
-        if node_kind == "code":
+        if node_kind != "job":
             code_value = parameters.get("code")
             if code_value is not None and not isinstance(code_value, str):
                 raise ValueError(f"El código del paso {node_location} debe ser texto")
             code = code_value
         if node_kind == "job":
             subflow = _parse_flow(raw_node, node_location)
-        nodes.append(CpfNode(node_id, node_kind, parameter_keys, code, subflow))
+        label = raw_node.get("label")
+        nodes.append(
+            CpfNode(
+                node_id,
+                node_kind,
+                parameter_keys,
+                code,
+                subflow,
+                label if isinstance(label, str) else "",
+            )
+        )
+
+    raw_data = value.get("nodes", [])
+    if not isinstance(raw_data, list):
+        raise ValueError(f"Los nodos de datos de {location} deben ser una lista")
+    data_ids: list[str] = []
+    for index, raw_node in enumerate(raw_data):
+        data_id = _required_id(
+            raw_node if isinstance(raw_node, dict) else {}, f"{location}.nodes[{index}]"
+        )
+        if data_id in step_ids or data_id in data_ids:
+            raise ValueError(f"Identificador de paso duplicado en {location}: {data_id}")
+        data_ids.append(data_id)
 
     ports: list[CpfPort] = []
     port_ids: set[str] = set()
@@ -160,7 +221,7 @@ def _parse_flow(value: dict[str, Any], location: str) -> CpfFlow:
             raise ValueError(f"Las propiedades del puerto {port_id} deben ser un objeto")
         parent = properties.get("parent")
         port_kind = raw_port.get("type")
-        if not isinstance(parent, str) or parent not in step_ids:
+        if not isinstance(parent, str) or (parent not in step_ids and parent not in data_ids):
             raise ValueError(f"El puerto {port_id} referencia un paso padre inexistente")
         if not isinstance(port_kind, str) or not port_kind:
             raise ValueError(f"El tipo del puerto {port_id} no es válido")
@@ -183,7 +244,7 @@ def _parse_flow(value: dict[str, Any], location: str) -> CpfFlow:
         targets = _connector_ports(raw_connector, "targets", connector_id, port_ids)
         connectors.append(CpfConnector(connector_id, sources, targets))
 
-    return CpfFlow(flow_id, kind, tuple(nodes), tuple(ports), tuple(connectors))
+    return CpfFlow(flow_id, kind, tuple(nodes), tuple(ports), tuple(connectors), tuple(data_ids))
 
 
 def _required_id(value: dict[str, Any], location: str) -> str:

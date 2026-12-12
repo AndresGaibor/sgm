@@ -98,10 +98,11 @@ def pasos(con_suite: bool, con_tablero: bool) -> list[Paso]:
         ),
     ]
     if con_suite:
-        # 16 workers sobre 8 núcleos tardan lo mismo que 8: el muro son las pruebas largas, no el
-        # reparto. Se dejan 8 para que el equipo quede usable mientras corre; se corta a los 30 min.
+        # En Windows, los benchmarks que lanzan procesos hijos compiten con ocho workers por CPU
+        # y el proceso medido puede superar su propio límite aunque el código esté sano.
+        workers = "4" if sys.platform == "win32" else "8"
         lista.insert(
-            1, Paso("suite", (python, "-m", "pytest", "-q", "-n", "8"), limite=1800)
+            1, Paso("suite", (python, "-m", "pytest", "-q", "-n", workers), limite=1800)
         )
     if con_tablero:
         lista.append(Paso("tablero", (python, "tools/tablero.py", "--markdown"), False, 600))

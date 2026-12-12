@@ -109,3 +109,80 @@ def test_parse_cpf_rejects_invalid_json_version_or_connector(document, message):
 
     with pytest.raises(ValueError, match=message):
         parse_cpf_json(source)
+
+
+def test_code_is_read_from_task_query_and_import_steps_not_only_code_steps():
+    document = _cpf_document()
+    document["steps"] = [
+        {"id": "t", "type": "task", "parameters": {"code": "proc print; run;"}},
+        {"id": "q", "type": "query", "parameters": {"code": "proc sql; quit;"}},
+        {"id": "i", "type": "import", "parameters": {"code": "proc import; run;"}},
+        {"id": "d", "type": "task", "parameters": {"server": "x"}},
+    ]
+    document["ports"], document["connectors"] = [], []
+
+    project = parse_cpf_json(json.dumps(document))
+
+    assert [block.source for block in project.code_blocks()] == [
+        "proc print; run;",
+        "proc sql; quit;",
+        "proc import; run;",
+    ]
+
+
+def test_data_nodes_are_valid_port_parents_and_do_not_produce_code():
+    document = _cpf_document()
+    document["nodes"] = [{"id": "dataset", "type": "data", "label": "WORK.X"}]
+    document["ports"].append({"id": "data_in", "type": "input", "properties": {"parent": "dataset"}})
+
+    project = parse_cpf_json(json.dumps(document))
+
+    assert project.root.data_ids == ("dataset",)
+    assert [block.path[-1] for block in project.code_blocks()] == ["source_code", "transform_code"]
+
+
+def test_code_blocks_follow_connector_dependencies_not_list_order():
+    document = _cpf_document()
+    document["steps"] = [
+        {"id": "second", "type": "code", "parameters": {"code": "second"}},
+        {"id": "first", "type": "code", "parameters": {"code": "first"}},
+    ]
+    document["ports"] = [
+        {"id": "first_out", "type": "output", "properties": {"parent": "first"}},
+        {"id": "second_in", "type": "input", "properties": {"parent": "second"}},
+    ]
+    document["connectors"] = [
+        {"id": "l", "sources": [{"value": "first_out"}], "targets": [{"value": "second_in"}]}
+    ]
+
+    project = parse_cpf_json(json.dumps(document))
+
+    assert [block.source for block in project.code_blocks()] == ["first", "second"]
+
+
+def test_execution_order_orders_through_data_nodes_and_survives_cycles():
+    document = _cpf_document()
+    document["steps"] = [
+        {"id": "b", "type": "code", "parameters": {"code": "b"}},
+        {"id": "a", "type": "code", "parameters": {"code": "a"}},
+    ]
+    document["nodes"] = [{"id": "ds", "type": "data"}]
+    document["ports"] = [
+        {"id": "a_out", "type": "output", "properties": {"parent": "a"}},
+        {"id": "ds_in", "type": "input", "properties": {"parent": "ds"}},
+        {"id": "ds_out", "type": "output", "properties": {"parent": "ds"}},
+        {"id": "b_in", "type": "input", "properties": {"parent": "b"}},
+    ]
+    document["connectors"] = [
+        {"id": "1", "sources": [{"value": "a_out"}], "targets": [{"value": "ds_in"}]},
+        {"id": "2", "sources": [{"value": "ds_out"}], "targets": [{"value": "b_in"}]},
+    ]
+    assert [n.id for n in parse_cpf_json(json.dumps(document)).root.execution_order()] == ["a", "b"]
+
+    document["connectors"].append(
+        {"id": "3", "sources": [{"value": "b_in"}], "targets": [{"value": "a_out"}]}
+    )
+    assert sorted(n.id for n in parse_cpf_json(json.dumps(document)).root.execution_order()) == [
+        "a",
+        "b",
+    ]

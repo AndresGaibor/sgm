@@ -9689,3 +9689,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Medición diferencial de serialización local contra Hito 367 en los mismos 388 casos: 156→161 `.dfw` serializables (40,21%→41,49%), +5 casos y +1,29 puntos, sin pérdidas. Nuevos: `l6_g003_incondicional__s1`, `l6_g004_incondicional__s1__cont`, `l6_g009_if__s1`, `l6_g103_dos_if_independientes__s1__s2` y `l6_g107_dos_if_independientes__s1-s2__s3`. Esta métrica no mide el porcentaje de SAS semánticamente traducible ni demuestra ejecución en Qlik.
 - Primera corrida de CI: Ruff, cruces, oráculo y tablero OK; la suite reportó 7.298 aprobadas, 655 omitidas y 145 xfailed, con un fallo de tiempo en `test_measure_command_captures_wall_time_and_child_peak_memory` bajo 8 workers. La prueba aislada pasó (1/1); no se debilitó. La segunda corrida integral quedó verde: Ruff OK; 7.299 aprobadas, 655 omitidas y 145 xfailed; cruces, oráculo y tablero OK.
 - No se usó OpenSpec ni tenant; no se modificaron `main` ni Talend; no se hizo push. El commit local queda pendiente de repetir el cierre integral.
++
++## Hito 379q (2026-12-11). Integrar lote CPF y comando Qlik
++
++- Se integra el trabajo en curso del lector/lote CPF, el proyecto CPF, el pass-through, el comando `sgm qlik` y sus pruebas; el cambio OpenSpec queda fuera del commit.
++- Se estabiliza el cierre en Windows: `tools/ci.py` usa cuatro workers para la suite cuando ejecuta pruebas que lanzan procesos hijos; en otros sistemas conserva ocho.
++- Se corrige `validacion.huella_arbol` para que preparar cambios en el índice privado del commit selectivo no cambie la huella; la prueba de regresión cubre el paso de ` M` a `M `.
++- Pruebas focales: 23 pasan (`test_qlik_dataflow_project.py`, `test_qlik_dataflow_passthrough.py`, `test_qlik_dataflow_cpf.py`), 11 pasan (`test_tools_ci.py`).
++- Cierre integral: `uv run python tools/ci.py` verde; 7.349 pasan, 656 omitidas y 145 xfailed; Ruff, cruces del corpus, oráculo y tablero OK.
++- No se usa OpenSpec ni tenant; no se modifica Talend ni `main`, y no se hace push.
