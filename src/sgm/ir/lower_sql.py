@@ -9,6 +9,7 @@ from sgm.frontend.sql_normalize import normalize
 from sgm.frontend.steps import ProcSql
 from sgm.ir.builder import Builder
 from sgm.ir.lower_sql_ddl import lower_create_like
+from sgm.ir.lower_sql_dml import lower_delete, lower_drop, lower_insert
 from sgm.ir.lower_sql_flow import lower_query
 from sgm.ir.models import Evidence
 from sgm.ir.sql_outer_union import SqlOuterUnionError
@@ -82,6 +83,14 @@ def _lower_statement(
         _lower_query(st, ev, b)
     elif kind == "create_like" and st.sources and st.target:
         _lower_create_like(st, ev, b)
+    elif kind == "drop_table" and "&" not in (st.target or ""):
+        lower_drop(st, ev, b)
+    elif kind == "delete" and "&" not in (st.target or ""):
+        lower_delete(st, ev, b)
+    elif kind == "insert" and "&" not in (st.target or "") and lower_insert(
+        st, ev, b, _lower_query
+    ):
+        pass
     elif kind in ("insert", "delete", "drop_table", "create_like"):
         b.op(
             "unsupported",

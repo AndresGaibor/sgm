@@ -47,6 +47,8 @@ OPERATOR_KINDS = frozenset(
         "report",
         "unsupported",
         "pivot",
+        "drop",
+        "read_inline",
     }
 )
 STATUSES = frozenset({"soportado", "parcial", "reemplazado", "hueco"})

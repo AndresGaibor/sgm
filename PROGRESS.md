@@ -9809,3 +9809,11 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - `--destino qlik-dataflow` usa `ingest.lote` (`translate_all`, informe y resumen) en `src/sgm/cli_migrar_dataflow.py`. Se elimina `sgm qlik` (`cli_qlik.py` y su registro); su prueba pasa a `migrar --destino qlik-dataflow`. Se pierde `--limit`, que nadie usaba.
 - Un solo `.sas` o una carpeta de `.sas` sigue por la ruta anterior, con la misma salida.
 - Pruebas: `tests/unit/test_cli_migrar_entradas.py` (5).
+
+## Hito 394q (2026-12-12). `drop`, `insert` y `delete` de PROC SQL en la IR
+
+- `src/sgm/ir/lower_sql_dml.py` (sqlproc: INSERT, DELETE y DROP): `drop table` → operador `drop` (`params.tables`); `insert into t select …` → consulta intermedia + `union` con `params.append_to`; `insert … values` → `read_inline` (`params.rows`) + el mismo `union`; `delete from t where c` → `filter` con `NOT (c)` que reescribe `t` (sin `where`, `1 = 0`). Con lista de columnas el `union` queda `parcial`.
+- `OPERATOR_KINDS` gana `drop` y `read_inline`. El emisor de Talend los deja como «operador sin componente» hasta el paso 8.x; los destinos Qlik los consumirán desde `Plan.graph`.
+- El pass-through (`execute … by`, `select … from connection to`) ya conservaba el SQL intacto en `exec_sql`/`read` con `sql`, y `macro_refs` registra sus `&x` (hito 386q); no hubo que cambiar nada ahí. `unwrap_impala_execute` sigue limitado a `--destino qlik-dataflow`.
+- Una tabla cuyo nombre es una macrovariable (`&x.`) sigue como hueco: el nombre del dataset no se conoce. Pruebas: `tests/unit/test_ir_sql_dml.py` (6).
+- `read_inline` conserva `params.statement` con la sentencia original: la pasada 3 (carga externa) detecta el lanzamiento en segundo plano por ese texto, y `tests/unit/test_carga_externa.py` lo exige.
