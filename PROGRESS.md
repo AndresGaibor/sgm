@@ -9698,3 +9698,12 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 +- Pruebas focales: 23 pasan (`test_qlik_dataflow_project.py`, `test_qlik_dataflow_passthrough.py`, `test_qlik_dataflow_cpf.py`), 11 pasan (`test_tools_ci.py`).
 +- Cierre integral: `uv run python tools/ci.py` verde; 7.349 pasan, 656 omitidas y 145 xfailed; Ruff, cruces del corpus, oráculo y tablero OK.
 +- No se usa OpenSpec ni tenant; no se modifica Talend ni `main`, y no se hace push.
+
+## Hito 380q (2026-12-12). Inventario CPF real saneado y reproducible
+
+- Se añade `tools/inventario_real.py` con análisis separado por procesos, lectura de `.cpf` en memoria desde ZIP/carpeta y salida agregada sin nombres de proyectos, rutas, tablas ni macros.
+- La prueba sintética confirma que `ACME_SECRETO` no aparece en el JSON y que se conservan los conteos de nodos, bloques, PROC, motores, formatos, `%include` y macros externas.
+- Medición real: 4.823 proyectos válidos, 5 JSON inválidos, 209.841 bloques, 61.204 bloques únicos y 12.278.349 líneas; el archivo no contiene nombres de las entradas.
+- Verificación: `uv run python -m pytest -q tests/unit/test_inventario_real_saneado.py`, Ruff focal y el comando de inventario sobre los tres ZIP terminaron correctamente.
+- Bloqueo abierto: el total de únicos difiere en 7 de la cifra histórica del plan (61.197); el resto de las cifras estructurales principales coincide y no se publica texto del cliente.
+- No se usa OpenSpec ni tenant; no se modifica Talend ni `main`, y no se hace push.
