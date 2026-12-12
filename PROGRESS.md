@@ -9846,3 +9846,11 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Referencia Qlik: +12 páginas (`Generic`, `Crosstable`, funciones de tabla, `NoOfRows`, `Concat`, `RangeSum`, regular `Load`, agregación: básicas, contadores, estadísticas y `Sum`).
 - Sonda de 40 programas reales sin fallos: 5.894 sentencias soportadas, 137 parciales, 304 reemplazadas y 1.823 pendientes. Las causas más frecuentes (`Q-OPERADOR-SIN-ENTRADA`, `P-SYMPUT-DINAMICO`, `P-SENTENCIA-GLOBAL`, `Q-VARIABLE-SIN-TABLA`) se atacan en el hito siguiente con la medición del corpus real.
 - Pruebas: `tests/unit/test_qlik_script_emisor.py` (11) y las de `qlik/expresiones` (51 en total).
+
+## Hito 398q (2026-12-12). Salida en disco y destino `qlik-script` (pasos 5.4 y 5.5)
+
+- `sgm migrar <entradas> --destino qlik-script` escribe `<out>/<programa>/qlik-script/`: `<programa>.qvs`, `comun/entorno.{DEV,QA,PROD}.qvs` (`SET vConexion_X=''`, `SET vRuta_X=''` con su descripción), `pendientes.md` (conteo por estado, pendientes y parciales con línea SAS y motivo), `configuracion-pendiente.md` (conexiones, rutas, requisitos como «Allow non-SELECT queries», biblioteca de macros que falta), `decisiones-tomadas.md` y `trace.json` (línea SAS → línea del `.qvs`, estado y código).
+- La publicación pasa por `publicar_con_revision` (la misma compuerta de seguridad que Talend) y el texto se redacta antes de analizarlo (`redact`): una contraseña no llega a ningún archivo; lo prueba `test_una_contrasena_no_llega_a_ningun_archivo_de_salida`.
+- Un CPF con varios bloques da una pestaña `///$tab NNN <etiqueta>` por bloque (la etiqueta es la del nodo, precedida por la de sus subflujos); la cabecera (`ErrorMode`, entorno) cae en la primera. Un IF/FOR/DO abierto no se parte entre pestañas. `CpfCodeBlock.etiqueta` es nuevo.
+- Decisión: el comando llama a `sgm.qlik.script.migrar.migrar_script` y no a `migrar()` de `cli_migrar.py`, que está acoplado a Jobs de Talend (contextos, backend, esquemas). No se divide el `.qvs` por subflujo en archivos: las pestañas de un solo script bastan para Qlik y `Must_Include` no se necesita.
+- Pruebas: `tests/unit/test_cli_migrar_script.py` (5): archivos e informes, contraseña, pestañas por bloque, mismos bytes y programa vacío.

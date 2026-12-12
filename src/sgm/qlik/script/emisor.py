@@ -37,10 +37,59 @@ def _ids_en_control(b: m.Bloque) -> set[str]:
     return ids
 
 
-def emitir_plan(plan: Plan, nombre: str | None = None, fuente: str | None = None) -> Programa:
+_ABRE = ("IF ", "FOR ", "DO ", "SUB ")
+_CIERRA = ("END IF", "NEXT", "LOOP", "END SUB")
+
+
+def _dividir(
+    nombre: str, sentencias: list[Sentencia], bloques: list[tuple[int, str]] | None
+) -> list[Seccion]:
+    """Una sección por bloque de código del CPF (subflujo o paso); sin bloques, una sola.
+
+    Solo se corta entre sentencias de primer nivel: un IF/FOR/DO abierto no se parte.
+    """
+    if not bloques:
+        return [Seccion(nombre, sentencias)]
+    inicios = sorted(bloques)
+    secciones: list[Seccion] = []
+    sin_linea: list[Sentencia] = []
+    profundidad, actual = 0, -1
+    for s in sentencias:
+        if not secciones and (s.evidencia is None or not inicios):
+            sin_linea.append(s)  # la cabecera (ErrorMode, entorno) va en la primera pestaña
+            continue
+        linea = s.evidencia.line_start if s.evidencia is not None else None
+        if profundidad == 0 and linea is not None:
+            indice = max((i for i, (inicio, _) in enumerate(inicios) if inicio <= linea),
+                         default=0)
+            if indice != actual or not secciones:
+                actual = indice
+                etiqueta = inicios[indice][1] or nombre
+                secciones.append(Seccion(f"{indice + 1:03d} {etiqueta}", sin_linea))
+                sin_linea = []
+        if not secciones:
+            secciones.append(Seccion(nombre, sin_linea))
+            sin_linea = []
+        secciones[-1].sentencias.append(s)
+        if s.texto.startswith(_ABRE):
+            profundidad += 1
+        elif s.texto.startswith(_CIERRA):
+            profundidad = max(0, profundidad - 1)
+    if not secciones:
+        secciones.append(Seccion(nombre, sin_linea))
+    return secciones
+
+
+def emitir_plan(
+    plan: Plan,
+    nombre: str | None = None,
+    fuente: str | None = None,
+    bloques: list[tuple[int, str]] | None = None,
+) -> Programa:
     """Traduce el plan. Nunca lanza: lo que falla queda como sentencia pendiente.
 
     `fuente` es el texto SAS del programa: con él, cada pendiente deja comentado el SAS original.
+    `bloques` son los inicios (línea, etiqueta) de los bloques de un CPF: cada uno es una pestaña.
     """
     programa = Programa(nombre or plan.program.rsplit(".", 1)[0])
     ctx = Contexto(plan, programa, fuente)
@@ -75,5 +124,5 @@ def emitir_plan(plan: Plan, nombre: str | None = None, fuente: str | None = None
     cuerpo = traducir_bloque(control, ctx, datos)
     cuerpo += [s for op_id in sorted(extras - ctx.emitidos) for s in emitir_op(op_id)]
     cabecera = [Sentencia("SET ErrorMode = 1;"), Sentencia(ENTORNO)]
-    programa.secciones.append(Seccion(programa.nombre, [*cabecera, *cuerpo]))
+    programa.secciones = _dividir(programa.nombre, [*cabecera, *cuerpo], bloques)
     return programa

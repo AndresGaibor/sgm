@@ -90,6 +90,7 @@ class CpfCodeBlock:
     path: tuple[str, ...]
     source: str
     labels: tuple[str, ...] = ()  # etiqueta de cada subflujo `job` que contiene al bloque
+    etiqueta: str = ""  # etiqueta del propio nodo de código
 
 
 @dataclass(frozen=True)
@@ -111,7 +112,9 @@ class CpfProject:
             flow_path = (*path, flow.id)
             for node in flow.execution_order():
                 if node.code is not None:
-                    blocks.append(CpfCodeBlock((*flow_path, node.id), node.code, labels))
+                    blocks.append(
+                        CpfCodeBlock((*flow_path, node.id), node.code, labels, node.label)
+                    )
                 if node.subflow is not None:
                     visit(node.subflow, flow_path, (*labels, node.label or node.id))
 

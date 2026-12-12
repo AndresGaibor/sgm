@@ -35,17 +35,38 @@ def formatear(s: Sentencia) -> str:
     return "\n".join(prefijo + linea if linea else linea for linea in lineas)
 
 
-def escribir_script(programa: Programa) -> str:
-    """El `.qvs` completo, con salto de línea final."""
-    trozos: list[str] = []
+def _es_repetida(s: Sentencia, anterior: Sentencia | None) -> bool:
+    return (anterior is not None and s.texto.startswith("LIB CONNECT")
+            and (s.texto, s.sangria) == (anterior.texto, anterior.sangria))
+
+
+def escribir_con_traza(programa: Programa) -> tuple[str, list[dict]]:
+    """El `.qvs` completo y su traza: línea SAS -> línea del script, estado y código."""
+    lineas: list[str] = []
+    traza: list[dict] = []
+
+    def agregar(texto: str, s: Sentencia | None = None) -> None:
+        if s is not None and s.evidencia is not None and s.texto:
+            ev = s.evidencia
+            traza.append({
+                "sas": f"{ev.file}:{ev.line_start}-{ev.line_end}",
+                "qlik_linea": len(lineas) + 1,
+                "estado": s.estado,
+                "codigo": s.codigo,
+            })
+        lineas.extend(texto.split("\n"))
+
     for seccion in programa.secciones:
-        trozos.append(f"///$tab {seccion.nombre}")
-        trozos.append(f"TRACE Sección {seccion.nombre};")
+        agregar(f"///$tab {seccion.nombre}")
+        agregar(f"TRACE Sección {seccion.nombre};")
         anterior: Sentencia | None = None
         for s in seccion.sentencias:
-            repetida = (anterior is not None and s.texto.startswith("LIB CONNECT")
-                        and (s.texto, s.sangria) == (anterior.texto, anterior.sangria))
-            if not repetida:
-                trozos.append(formatear(s))
+            if not _es_repetida(s, anterior):
+                agregar(formatear(s), s)
             anterior = s
-    return "\n".join(trozos) + "\n"
+    return "\n".join(lineas) + "\n", traza
+
+
+def escribir_script(programa: Programa) -> str:
+    """El `.qvs` completo, con salto de línea final."""
+    return escribir_con_traza(programa)[0]

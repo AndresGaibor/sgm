@@ -22,7 +22,8 @@ def program_from_cpf(text: str) -> tuple[str, list[tuple[int, str]], str]:
         source = (block.source or "").rstrip("\n")
         if not source.strip():
             continue
-        starts.append((line, "/".join(block.path[1:]) or block.path[0]))
+        etiqueta = "/".join([*block.labels, block.etiqueta]) if block.etiqueta else ""
+        starts.append((line, etiqueta or "/".join(block.path[1:]) or block.path[0]))
         parts.append(source)
         line += source.count("\n") + 2
     return "\n\n".join(parts) + "\n", starts, "cpf"
