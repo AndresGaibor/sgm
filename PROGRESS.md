@@ -9707,3 +9707,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - Verificación: `uv run python -m pytest -q tests/unit/test_inventario_real_saneado.py`, Ruff focal y el comando de inventario sobre los tres ZIP terminaron correctamente.
 - Bloqueo abierto: el total de únicos difiere en 7 de la cifra histórica del plan (61.197); el resto de las cifras estructurales principales coincide y no se publica texto del cliente.
 - No se usa OpenSpec ni tenant; no se modifica Talend ni `main`, y no se hace push.
+
+## Hito 381q (2026-12-12). Métrica de traducción por destino sobre el corpus real
+
+- Se añade `tools/medir_real.py`: cuenta pasos del frontend ponderados por líneas, clasifica `traducido`, `parcial`, `pendiente:<codigo>` y `error:<tipo>`, y verifica C2 por proyecto.
+- Soporta `talend` mediante `migrar()` y `qlik-dataflow` mediante `translate_cpf_text`; `--familias ultimas` conserva una sola versión por familia sin publicar nombres ni rutas.
+- La prueba unitaria cubre conservación en ambos destinos y evita perder el tipo de error de compilación.
+- Línea base real de las 4.435 familias seleccionadas (393 versiones omitidas; 9.294.175 líneas ponderadas):
+  - Qlik DataFlow: 1.679.399 traducidas, 588.742 parciales, 7.021.947 pendientes; 6 proyectos con error de conservación y 4.090 líneas con `ValueError`.
+  - Talend: 29.482 traducidas, 2.070.621 parciales, 7.194.072 pendientes; 3 proyectos con `ValueError`, sin pérdida de conservación en los proyectos sin error.
+- Los JSON solo contienen hashes de proyecto, conteos y códigos; no contienen nombres, rutas ni texto del cliente.
+- Verificación previa al cierre: pruebas focales, Ruff, dos ejecuciones reales con ocho workers y comprobaciones de conservación/saneamiento.
+- No se usa OpenSpec ni tenant; no se modifica Talend ni `main`, y no se hace push.

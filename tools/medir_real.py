@@ -1,0 +1,265 @@
+"""Mide conservación y estado de traducción por proyecto sin publicar nombres de cliente."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import tempfile
+import unicodedata
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from typing import Any
+
+from sgm.cli_migrar import migrar
+from sgm.frontend.lexer import split_statements
+from sgm.frontend.steps import parse_steps
+from sgm.qlik_dataflow_batch import Entry, discover
+from sgm.qlik_dataflow_project import program_from_cpf, translate_cpf_text, translate_program
+
+DESTINOS = ("talend", "qlik-dataflow")
+_VERSION_SUFFIX = re.compile(
+    r"(?i)(?:[_ -]?v\d+|versi\w*\s*anterior\w*|_aut)$"
+)
+
+
+def _weight(step: object) -> int:
+    line = getattr(step, "line", None)
+    end = getattr(step, "end_line", line)
+    if not isinstance(line, int) or not isinstance(end, int):
+        return 1
+    return max(1, end - line + 1)
+
+
+def _steps(text: str) -> list[object]:
+    source, _, _ = program_from_cpf(text)
+    parsed, _ = parse_steps(split_statements(source))
+    return parsed
+
+
+def _code_from_component(component: Any) -> str:
+    if component.reason:
+        raw = component.reason
+    else:
+        raw = next(
+            (kind for kind in component.kinds if kind.lower().startswith("pending:")),
+            "sin-equivalencia",
+        )
+    safe = re.sub(r"[^a-z0-9]+", "-", raw.lower()).strip("-")
+    return f"P-QDF-{safe.upper() or 'SIN-EQUIVALENCIA'}"
+
+
+def _error_type(value: object) -> str:
+    if isinstance(value, str):
+        match = re.match(r"([A-Za-z_]\w*):", value)
+        if match:
+            return match.group(1)
+    return type(value).__name__
+
+
+def _qlik_state(result: Any, step: object) -> tuple[str, str | None]:
+    start = getattr(step, "line", 1)
+    end = getattr(step, "end_line", start)
+    components = [
+        component
+        for component in result.components
+        if component.line_start is not None
+        and component.line_end is not None
+        and component.line_start <= end
+        and component.line_end >= start
+    ]
+    if not components:
+        return (
+            ("traducido", None)
+            if result.error is None
+            else ("error", _error_type(result.error))
+        )
+    states: list[tuple[str, str | None]] = []
+    for component in components:
+        has_pending = bool(component.reason) or any(
+            kind.lower().startswith("pending:") for kind in component.kinds
+        )
+        if component.document is None:
+            states.append(("pendiente", _code_from_component(component)))
+        elif has_pending:
+            states.append(("parcial", None))
+        else:
+            states.append(("traducido", None))
+    if any(state == "parcial" for state, _ in states):
+        return "parcial", None
+    pending = next((code for state, code in states if state == "pendiente"), None)
+    if pending is not None:
+        return (
+            ("parcial", None)
+            if any(state == "traducido" for state, _ in states)
+            else ("pendiente", pending)
+        )
+    return "traducido", None
+
+
+def _talend_states(result: Any, steps: list[object]) -> list[tuple[str, str | None]]:
+    pending = [(item.linea, item.codigo) for item in result.pendientes]
+    traced = {line for lines in result.traza.values() for line in lines}
+    states: list[tuple[str, str | None]] = []
+    for step in steps:
+        start = getattr(step, "line", 1)
+        end = getattr(step, "end_line", start)
+        pending_codes = [
+            code for line, code in pending if line is None or start <= line <= end
+        ]
+        has_trace = any(start <= line <= end for line in traced)
+        if pending_codes and has_trace:
+            states.append(("parcial", None))
+        elif pending_codes:
+            states.append(("pendiente", pending_codes[0]))
+        elif has_trace or not result.pendientes:
+            states.append(("traducido", None))
+        else:
+            states.append(("pendiente", pending[0][1]))
+    return states
+
+
+def _project_metric(text: str, destino: str, name: str) -> dict[str, Any]:
+    try:
+        steps = _steps(text)
+        if destino == "qlik-dataflow":
+            result = (
+                translate_cpf_text(name, text)
+                if text.lstrip().startswith("{")
+                else translate_program(name, text, [(1, "archivo")], "sas")
+            )
+            states = [_qlik_state(result, step) for step in steps]
+            if result.error is not None:
+                states = [("error", _error_type(result.error)) for _ in steps]
+        else:
+            source, _, _ = program_from_cpf(text)
+            with tempfile.TemporaryDirectory(prefix="sgm-medida-") as folder:
+                source_path = Path(folder) / "programa.sas"
+                source_path.write_text(source, encoding="utf-8")
+                result = migrar(source_path, Path(folder) / "out")
+            states = _talend_states(result, steps)
+    except Exception as error:  # la métrica informa el fallo, no detiene el lote
+        steps = []
+        states = []
+        error_type = type(error).__name__
+    else:
+        error_type = None
+
+    counts = {"traducido": 0, "parcial": 0, "pendiente": 0}
+    pending_codes: Counter[str] = Counter()
+    errors: Counter[str] = Counter()
+    origin = 0
+    for step, (state, code) in zip(steps, states, strict=False):
+        weight = _weight(step)
+        origin += weight
+        if state == "error":
+            errors[code or "Error"] += weight
+        else:
+            counts[state] += weight
+            if state == "pendiente" and code:
+                pending_codes[code] += weight
+    if error_type:
+        errors[error_type] += 1
+    conserved = not errors and origin == sum(counts.values())
+    if not conserved and origin:
+        errors["conservacion"] += abs(origin - sum(counts.values())) or 1
+    return {
+        "proyecto": hashlib.sha1(name.encode("utf-8")).hexdigest()[:16],
+        "origen": origin,
+        **counts,
+        "pendiente_codigos": dict(sorted(pending_codes.items())),
+        "errores": dict(sorted(errors.items())),
+        "conservacion": conserved,
+    }
+
+
+def medir_textos(texts: list[str], destino: str) -> dict[str, Any]:
+    if destino not in DESTINOS:
+        raise ValueError(f"destino no soportado: {destino}")
+    details = [
+        _project_metric(text, destino, f"texto-{index}")
+        for index, text in enumerate(texts)
+    ]
+    return _aggregate(details, destino, 0)
+
+
+def _measure_task(task: tuple[str, str, str]) -> dict[str, Any]:
+    return _project_metric(*task)
+
+
+def _aggregate(details: list[dict[str, Any]], destino: str, omitidas: int) -> dict[str, Any]:
+    totals = Counter()
+    pending = Counter()
+    errors = Counter()
+    for item in details:
+        for key in ("origen", "traducido", "parcial", "pendiente"):
+            totals[key] += item[key]
+        pending.update(item["pendiente_codigos"])
+        errors.update(item["errores"])
+    return {
+        "version": 1,
+        "destino": destino,
+        "proyectos": len(details),
+        "familias_omitidas": omitidas,
+        "totales": dict(totals),
+        "pendientes": dict(sorted(pending.items())),
+        "errores": dict(sorted(errors.items())),
+        "errores_conservacion": sum(
+            1 for item in details if not item["conservacion"]
+        ),
+        "proyectos_detalle": details,
+    }
+
+
+def _family_key(name: str) -> str:
+    parts = []
+    for part in Path(name).parts:
+        stem = Path(part).stem
+        stem = _VERSION_SUFFIX.sub("", stem)
+        plain = unicodedata.normalize("NFKD", stem)
+        plain = "".join(char for char in plain if not unicodedata.combining(char))
+        parts.append(re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-"))
+    return "/".join(parts)
+
+
+def _select_entries(entries: list[Entry], familias: str) -> tuple[list[Entry], int]:
+    if familias == "todas":
+        return entries, 0
+    latest: dict[str, Entry] = {}
+    for entry in entries:
+        key = _family_key(entry.name)
+        previous = latest.get(key)
+        if previous is None or entry.name.casefold() > previous.name.casefold():
+            latest[key] = entry
+    selected = sorted(latest.values(), key=lambda entry: entry.name.casefold())
+    return selected, len(entries) - len(selected)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("inputs", nargs="+", type=Path)
+    parser.add_argument("--destino", choices=DESTINOS, required=True)
+    parser.add_argument("--salida", required=True, type=Path)
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--familias", choices=("ultimas", "todas"), default="ultimas")
+    args = parser.parse_args(argv)
+    entries, omitidas = _select_entries(discover(args.inputs), args.familias)
+    texts = [entry.read() for entry in entries]
+    tasks = [(text, args.destino, entry.name) for text, entry in zip(texts, entries, strict=True)]
+    if args.workers > 1:
+        with ProcessPoolExecutor(max_workers=args.workers) as pool:
+            details = list(pool.map(_measure_task, tasks, chunksize=4))
+    else:
+        details = [_measure_task(task) for task in tasks]
+    result = _aggregate(details, args.destino, omitidas)
+    args.salida.parent.mkdir(parents=True, exist_ok=True)
+    args.salida.write_text(
+        json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
