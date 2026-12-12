@@ -9735,3 +9735,11 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - La prueba cubre slugs únicos, URLs oficiales, eliminación de navegación y generación reproducible del índice.
 - Verificación focal: tres pruebas pasan, Ruff pasa, 40 archivos Markdown no vacíos y cada fuente tiene página local.
 - No se usa OpenSpec ni tenant; no se modifica Talend ni `main`, y no se hace push.
+
+## Hito 384q (2026-12-12). Catálogo Qlik con contexto Script/DataFlow
+
+- Se añaden `rules/qlik/catalogo/{sentencias,prefijos,funciones,dataflow}.yaml` y `schemas/rules/catalogo_qlik.schema.json`.
+- Cada entrada tiene `id`, `nombre`, `fuente`, `estado` (`usada`, `no_usada`, `prohibida`) y `contexto`; `RangeMin` queda declarado solo para Script.
+- `tests/unit/test_catalogo_qlik.py` valida IDs únicos, fuentes presentes, estados y contextos.
+- Verificación focal: tres pruebas pasan, Ruff pasa y todos los archivos del catálogo quedan por debajo de 100 líneas.
+- No se usa OpenSpec ni tenant; no se modifica Talend ni `main`, y no se hace push.

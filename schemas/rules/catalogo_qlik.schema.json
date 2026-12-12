@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Catálogo de construcciones Qlik",
+  "type": "object",
+  "required": ["id", "kind", "version", "description", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "kind": { "const": "catalogo-qlik" },
+    "version": { "type": "integer", "minimum": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "nombre", "fuente", "estado", "contexto"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "nombre": { "type": "string", "minLength": 1 },
+          "fuente": { "type": "string", "pattern": "^[a-z0-9-]+\\.md$" },
+          "estado": { "enum": ["usada", "no_usada", "prohibida"] },
+          "contexto": {
+            "type": "array",
+            "items": { "enum": ["script", "dataflow"] },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "nota": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+id: qlik-dataflow
+kind: catalogo-qlik
+version: 1
+description: Procesadores y límites documentados para el destino DataFlow.
+entries:
+  - id: dataflow-processors
+    nombre: Data flow processors
+    fuente: dataflow-processors.md
+    estado: usada
+    contexto: [dataflow]
+  - id: dataflow-limitations
+    nombre: Known limitations
+    fuente: dataflow-limitations.md
+    estado: usada
+    contexto: [dataflow]
+  - id: resident-load
+    nombre: Resident load
+    fuente: resident.md
+    estado: usada
+    contexto: [script]
+  - id: qvd
+    nombre: QVD
+    fuente: qvd.md
+    estado: usada
+    contexto: [script]

@@ -1,0 +1,25 @@
+id: qlik-prefijos
+kind: catalogo-qlik
+version: 1
+description: Prefijos Qlik documentados para unir y combinar cargas.
+entries:
+  - id: join
+    nombre: JOIN
+    fuente: join.md
+    estado: usada
+    contexto: [script, dataflow]
+  - id: keep
+    nombre: KEEP
+    fuente: keep.md
+    estado: no_usada
+    contexto: [script, dataflow]
+  - id: concatenate
+    nombre: CONCATENATE
+    fuente: concatenate.md
+    estado: usada
+    contexto: [script, dataflow]
+  - id: mapping
+    nombre: MAPPING
+    fuente: mapping.md
+    estado: no_usada
+    contexto: [script]

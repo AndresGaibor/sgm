@@ -1,0 +1,56 @@
+id: qlik-funciones
+kind: catalogo-qlik
+version: 1
+description: Funciones Qlik documentadas y separadas por contexto de ejecución.
+entries:
+  - id: applymap
+    nombre: ApplyMap
+    fuente: applymap.md
+    estado: usada
+    contexto: [script, dataflow]
+  - id: peek
+    nombre: Peek
+    fuente: peek.md
+    estado: usada
+    contexto: [script, dataflow]
+  - id: previous
+    nombre: Previous
+    fuente: previous.md
+    estado: usada
+    contexto: [script, dataflow]
+  - id: rowno
+    nombre: RowNo
+    fuente: rowno.md
+    estado: usada
+    contexto: [script, dataflow]
+  - id: autonumber
+    nombre: AutoNumber
+    fuente: autonumber.md
+    estado: usada
+    contexto: [script, dataflow]
+  - id: exists
+    nombre: Exists
+    fuente: exists.md
+    estado: usada
+    contexto: [script, dataflow]
+  - id: date-hash
+    nombre: Date#
+    fuente: date-hash.md
+    estado: usada
+    contexto: [script, dataflow]
+  - id: makedate
+    nombre: MakeDate
+    fuente: makedate.md
+    estado: usada
+    contexto: [script, dataflow]
+  - id: addmonths
+    nombre: AddMonths
+    fuente: addmonths.md
+    estado: usada
+    contexto: [script, dataflow]
+  - id: rangemin
+    nombre: RangeMin
+    fuente: script-syntax.md
+    estado: no_usada
+    contexto: [script]
+    nota: Solo Script; no se declara disponible en DataFlow Calculate fields.

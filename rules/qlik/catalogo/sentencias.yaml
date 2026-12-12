@@ -1,0 +1,65 @@
+id: qlik-sentencias
+kind: catalogo-qlik
+version: 1
+description: Sentencias Qlik Cloud documentadas para el destino Qlik Script.
+entries:
+  - id: load
+    nombre: LOAD
+    fuente: load.md
+    estado: usada
+    contexto: [script, dataflow]
+  - id: select
+    nombre: SELECT
+    fuente: select.md
+    estado: usada
+    contexto: [script]
+  - id: sql
+    nombre: SQL
+    fuente: sql.md
+    estado: usada
+    contexto: [script]
+  - id: store
+    nombre: STORE
+    fuente: store.md
+    estado: usada
+    contexto: [script]
+  - id: drop
+    nombre: DROP
+    fuente: drop.md
+    estado: usada
+    contexto: [script, dataflow]
+  - id: rename
+    nombre: RENAME
+    fuente: rename.md
+    estado: usada
+    contexto: [script]
+  - id: qualify
+    nombre: QUALIFY
+    fuente: qualify.md
+    estado: no_usada
+    contexto: [script]
+  - id: set
+    nombre: SET
+    fuente: set.md
+    estado: usada
+    contexto: [script]
+  - id: let
+    nombre: LET
+    fuente: let.md
+    estado: usada
+    contexto: [script]
+  - id: connect
+    nombre: CONNECT
+    fuente: connect.md
+    estado: usada
+    contexto: [script]
+  - id: include
+    nombre: INCLUDE
+    fuente: include.md
+    estado: usada
+    contexto: [script]
+  - id: null-as-value
+    nombre: NullAsValue
+    fuente: null-as-value.md
+    estado: usada
+    contexto: [script]
