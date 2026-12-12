@@ -14,6 +14,7 @@ from sgm.qlik.script.contexto import Contexto
 from sgm.qlik.script.modelo import Sentencia
 from sgm.qlik.script.nombres import literal, tabla_de_dataset
 from sgm.qlik.script.plantillas import plantilla_texto
+from sgm.qlik.script.sentencias import cargar_residente
 
 _RUTA = re.compile(r"^\s*(['\"])(.*)\1\s*$", re.DOTALL)
 _CSV = {"csv", "dlm", "tab", "txt"}
@@ -162,6 +163,50 @@ def escribir(op: Operator, ctx: Contexto) -> list[Sentencia]:
         Sentencia(f"STORE [{tabla}] INTO [{ruta}] (qvd);", ctx.evidencia(op)),
         Sentencia(f"TRACE {nombre} guardada: $(=NoOfRows('{tabla}')) filas;"),
     ]
+
+
+def _datasets_escritos(ctx: Contexto) -> set[str]:
+    """Nombres (sin grafía) de las tablas que algún operador del plan crea."""
+    nombres: set[str] = set()
+    for otro in ctx.plan.graph.operators():
+        for clave in ("target", "targets", "outputs", "dataset"):
+            valor = otro.params.get(clave)
+            for nombre in [valor] if isinstance(valor, str) else (valor or []):
+                if isinstance(nombre, str):
+                    nombres.add(tabla_de_dataset(nombre).casefold())
+    return nombres
+
+
+def declaradas_vacias(op: Operator, ctx: Contexto) -> list[Sentencia]:
+    """Salidas que el DATA step declara y ningún operador escribe (un OUTPUT explícito no llena
+    las demás): SAS las crea con cero filas. Se cargan vacías con la estructura de la entrada y
+    se guardan como un `write`."""
+    escritos = _datasets_escritos(ctx)
+    faltan = [
+        str(d) for d in op.params.get("declared_outputs") or []
+        if tabla_de_dataset(str(d)).casefold() not in escritos
+        and tabla_de_dataset(str(d)).casefold() not in ctx.vacias
+    ]
+    entradas = ctx.entradas(op)
+    if not faltan or not entradas:
+        return []
+    origen = entradas[0]
+    if origen in ctx.usos_restantes:
+        ctx.usos_restantes[origen] += len(faltan)  # cada tabla vacía es un consumidor más
+    salida: list[Sentencia] = []
+    for dataset in faltan:
+        ctx.vacias.add(tabla_de_dataset(dataset).casefold())
+        tabla = ctx.grafias(tabla_de_dataset(dataset))
+        nombre = tabla_de_dataset(dataset).split(".")[-1]
+        ruta = f"{_variable_ruta(ctx, dataset)}/{nombre}.qvd"
+        ctx.finales.add(tabla)
+        salida += [
+            Sentencia(cargar_residente(tabla, origen, "*", donde="1 = 0"), ctx.evidencia(op)),
+            Sentencia(f"STORE [{tabla}] INTO [{ruta}] (qvd);"),
+            Sentencia(f"TRACE {nombre} guardada: $(=NoOfRows('{tabla}')) filas;"),
+            *ctx.consumir(origen),
+        ]
+    return salida
 
 
 def escribir_archivo(op: Operator, ctx: Contexto) -> list[Sentencia]:

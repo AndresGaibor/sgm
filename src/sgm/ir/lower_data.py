@@ -252,11 +252,15 @@ def _lower_data_steps(step: DataStep, ev: Evidence, b: Builder) -> None:
             ]
             b.refresh(current)
     # OUTPUT explícito suprime la escritura implícita al final de cada iteración SAS.
-    # Sus operadores split son los únicos productores de las tablas de salida.
+    # Sus operadores split son los únicos productores de las tablas de salida; las demás
+    # tablas declaradas en el DATA quedan como metadato para crearlas vacías.
     if any(
         statement.kind == "output" or _conditional_output(statement) is not None
         for statement in step.statements
     ):
+        declaradas = [qualify(o) for o in outputs if o.lower() != "_null_"]
+        if declaradas:
+            current.params["declared_outputs"] = declaradas
         if not (current.kind == "map" and current.params.get("branches")):
             current.params["outputs"] = []
     else:

@@ -119,3 +119,78 @@ def test_misma_entrada_mismos_bytes() -> None:
     sas = "proc sql;\ncreate table work.t as select a from lib.s where a > 1;\nquit;\n"
 
     assert _qvs(sas) == _qvs(sas)
+
+
+def test_output_incondicional_sobre_varios_destinos_carga_todas_las_filas() -> None:
+    qvs = _qvs(
+        "data work.s1 work.s2; set work.registros; output; cont = 1; run;\n"
+    )
+
+    assert "Pendiente" not in qvs
+    assert "[s1]" in qvs and "[s2]" in qvs
+    assert "WHERE" not in qvs
+    assert qvs.count("RESIDENT [registros]") >= 2
+
+
+def test_salida_declarada_y_no_escrita_se_guarda_vacia() -> None:
+    qvs = _qvs(
+        "data work.s1 work.s2; set work.registros; output work.s1; run;\n"
+    )
+
+    assert "[s2]:" in qvs and "WHERE 1 = 0" in qvs
+    assert "STORE [s2] INTO [$(vRuta_WORK)/s2.qvd] (qvd);" in qvs
+    assert "STORE [s1]" in qvs
+
+
+def test_join_renombra_la_clave_de_la_derecha_aunque_la_izquierda_no_tenga_columnas() -> None:
+    qvs = _qvs(
+        "proc sql;\ncreate table work.k as select v.id_cliente as clave from lib.v v;\n"
+        "create table work.r as select a.nombre from lib.clientes a "
+        "inner join work.k b on a.id_cliente = b.clave;\nquit;\n"
+    )
+
+    assert "LOAD [clave] AS [id_cliente]" in qvs
+    assert "INNER JOIN" in qvs
+    assert "LOAD *\nRESIDENT [k]" not in qvs
+
+
+def test_join_con_clave_renombrada_y_derecha_sin_columnas_queda_pendiente() -> None:
+    qvs = _qvs(
+        "proc import datafile='x.csv' out=work.h dbms=csv replace; getnames=yes; run;\n"
+        "proc sql;\ncreate table work.r as select a.nombre from lib.clientes a "
+        "inner join work.h b on a.id_cliente = b.clave;\nquit;\n"
+    )
+
+    assert "Q-ESQUEMA-DESCONOCIDO" in qvs
+    assert "INNER JOIN" not in qvs
+
+
+def test_let_con_str_se_expande_en_el_where_como_condicion_de_columnas() -> None:
+    qvs = _qvs(
+        "%let filtro=%str(estado = 'ACTIVO' and saldo > 100);\n"
+        "proc sql; create table work.r as select id from lib.d where &filtro; quit;\n"
+    )
+
+    assert "([estado] = 'ACTIVO')" in qvs
+    assert "LET filtro" not in qvs
+
+
+def test_merge_de_tres_conjuntos_une_la_tercera_fuente_a_la_misma_tabla() -> None:
+    qvs = _qvs(
+        "data work.c; set lib.cafe; run;\n"
+        "data work.s; set lib.snack; run;\n"
+        "data work.v; set lib.vending; run;\n"
+        "data work.consumo; merge work.c work.s work.v; by id; run;\n"
+    )
+
+    assert qvs.count("OUTER JOIN ([consumo])") == 2
+    assert "OUTER JOIN ([consumo])\nLOAD *\nRESIDENT [LIB.vending]" in qvs
+
+
+def test_comparacion_y_missing_como_valor_dan_1_o_0_y_no_el_menos_uno_de_qlik() -> None:
+    qvs = _qvs(
+        "data work.a; set lib.s; bajo = (saldo < 500); falta = missing(saldo); run;\n"
+    )
+
+    assert ", 1, 0) AS [bajo]" in next(ln for ln in qvs.splitlines() if "AS [bajo]" in ln)
+    assert ", 1, 0) AS [falta]" in next(ln for ln in qvs.splitlines() if "AS [falta]" in ln)

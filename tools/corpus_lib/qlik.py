@@ -28,8 +28,13 @@ def _comparar(caso: Caso, tablas: dict) -> list[str]:
         if tabla is None:
             diferencias.append(f"el script no exporta {salida}")
             continue
+        guardado = (caso.esperado / f"{salida}.csv")
+        cabecera = guardado.read_text(encoding="utf-8").splitlines()[0].split(
+            caso.delimitadores_salida.get(salida, ",")) if guardado.exists() else []
+        # Los nombres de columna de SAS no distinguen mayúsculas: se compara con la grafía esperada.
+        por_nombre = {c.casefold(): c for c in cabecera}
         vista = SimpleNamespace(
-            columnas=list(tabla.columnas),
+            columnas=[por_nombre.get(c.casefold(), c) for c in tabla.columnas],
             filas=[tuple("" if v is None else v for v in fila) for fila in tabla.filas],
         )
         delim = caso.delimitadores_salida.get(salida, ",")

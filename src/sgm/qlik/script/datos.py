@@ -82,6 +82,7 @@ _REGLAS: dict[str, Callable[[Operator, Contexto], list[Sentencia]]] = {
     "stateful_row": datos_filas.estado_suelto,
     "pivot": datos_filas.transponer,
     "map": _mapa,
+    "split": datos_mapa.dividir,
     "report": _informe,
     "set_variable": _variable,
     "unsupported": _no_soportado,
@@ -98,6 +99,8 @@ def traducir_operador(op: Operator, ctx: Contexto) -> list[Sentencia]:
         if (op.kind in _CON_ENTRADA and not ctx.preds[op.id] and op.params.get("inputs")
                 and not ctx.entradas(op)):
             ctx.entrada_o_fuente(op, previas)  # un dataset de otro programa: se carga como fuente
+        if op.params.get("declared_outputs"):
+            previas += datos_lectura.declaradas_vacias(op, ctx)
         return [*previas, *regla(op, ctx)]
     except Exception as error:  # noqa: BLE001 — el emisor nunca lanza; la causa queda en el script
         return [ctx.pendiente(op, "Q-ERROR-INTERNO", f"{type(error).__name__}: {error}")]

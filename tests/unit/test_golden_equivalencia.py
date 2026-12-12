@@ -53,6 +53,8 @@ CAMPOS_ADITIVOS = {
     "group_outputs": "llaves GROUP BY seleccionadas como columnas de salida (hito 129)",
     "output_order": "orden de las columnas del SELECT en la salida agregada (hito 129)",
     "macro_refs": "macrovariables sin resolver que usa el operador (hito 386q)",
+    # Salidas declaradas en el DATA que un OUTPUT explícito no escribe: el emisor Qlik las crea vacías.
+    "declared_outputs": "tablas declaradas en el DATA que el OUTPUT explícito no escribe (oráculo L6 g)",
 }
 
 # Cambios intencionales de valor o diagnóstico: se documentan por referencia y ruta para que el

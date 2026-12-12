@@ -263,3 +263,42 @@ def test_celda_vacia_no_es_null_en_where(tmp_path):
 def test_construccion_no_soportada_lanza_error(tmp_path, script):
     with pytest.raises(SimuladorNoSoporta):
         _correr(tmp_path, script)
+
+FUNCIONES_NUEVAS = [
+    ("round(1250, 100)", "1300"),
+    ("round(1.26, 0.1)", "1.3"),
+    ("ceil(3, 5, 2)", "7"),
+    ("floor(7, 5, 2)", "7"),
+    ("mod(-7, 3)", "2"),
+    ("sign(-4)", "-1"),
+    ("fabs(-4)", "4"),
+    ("replace('aXbX', 'X', '-')", "a-b-"),
+    ("repeat('ab', 3)", "ababab"),
+    ("purgechar('a1b2', '12')", "ab"),
+    ("capitalize('hola MUNDO')", "Hola Mundo"),
+    ("index('abcabc', 'c', 2)", "6"),
+    ("index('abc', 'z')", "0"),
+    ("subfield('a;b;c', ';', 2)", "b"),
+    ("match('b', 'a', 'b')", "2"),
+    ("wildmatch('Hola', 'h*')", "1"),
+    ("rangesum(1, 'x', 3)", "4"),
+    ("rangemax(1, 7, 3)", "7"),
+    ("year(makedate(2020, 1, 1))", "2020"),
+    ("day(monthend(makedate(2020, 2, 10)))", "29"),
+    ("day(addmonths(makedate(2020, 1, 31), 1))", "29"),
+    ("month(monthstart(makedate(2020, 2, 10), 1))", "3"),
+    ("day(monthend(makedate(2020, 2, 10), -1))", "31"),
+]
+
+
+@pytest.mark.parametrize(("expresion", "esperado"), FUNCIONES_NUEVAS)
+def test_funcion_nueva_devuelve_valor_documentado(tmp_path, expresion, esperado):
+    script = (
+        _carga("base")
+        + f"[t]:\nNoConcatenate\nLOAD {expresion} AS [r]\nRESIDENT [base];\n"
+        + _guardar("t", "t")
+    )
+
+    resultado = _correr(tmp_path, script, {"base.csv": "x\n1\n"})
+
+    assert resultado["t"].filas == [(esperado,)]

@@ -24,6 +24,8 @@ REASON = "MACRO_DINAMICA"
 _CALL = re.compile(r"(?is)^%(\w+)\s*(?:\((.*)\))?\s*$")
 _MACRO_HEAD = re.compile(r"(?is)^%macro\s+(\w+)\s*(?:\((.*)\))?\s*$")
 _LET = re.compile(r"(?is)^%let\s+(\w+)\s*=\s*(.*)$")
+# `%str(...)` y `%nrstr(...)` solo protegen caracteres: el texto interior es el valor de la macro.
+ENVOLTORIO_STR = re.compile(r"(?is)^%(?:str|nrstr)\((.*)\)$")
 _IF = re.compile(r"(?is)^%if\s+(.*?)\s+%then\b\s*(.*)$")
 _DO_TO = re.compile(r"(?is)^%do\s+(\w+)\s*=\s*(.+?)\s+%to\s+(.+?)(?:\s+%by\s+(.+?))?\s*$")
 _COMPARE = re.compile(r"(?i)^(.+?)\s*(=|eq|\^=|~=|ne|<>|>=|<=|>|<|gt|lt|ge|le)\s*(.+)$")

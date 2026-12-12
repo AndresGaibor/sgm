@@ -48,7 +48,6 @@ CONOCIDOS: dict[str, str] = {
         "tres SELECT con WHERE sobre la misma tabla se funden en un map con ramas sin salidas"
     ),
     "l3_09_conciliacion_diferencia_plantada": "subconsulta escalar dentro del SELECT",
-    "l5_08_str_filtro_completo": "la macro variable &FILTRO llega a la expresión sin resolver",
     "l5_09_into_primer_fila": "SELECT INTO deja la macro variable &ANIO sin resolver en la consulta",
 }
 

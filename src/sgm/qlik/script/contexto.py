@@ -24,6 +24,7 @@ class Contexto:
         self.cualificados: dict[str, dict[tuple[str, str], str]] = {}
         self.fuentes: dict[str, str] = {}  # dataset externo ya cargado -> tabla
         self.finales: set[str] = set()  # tablas ya guardadas con STORE o reemplazadas
+        self.vacias: set[str] = set()  # salidas declaradas y creadas vacías (sin grafía)
         self.emitidos: set[str] = set()
         self._temporales = 0
         self.preds: dict[str, list[tuple[str, str]]] = defaultdict(list)
@@ -139,7 +140,8 @@ class Contexto:
                 return hallado
         return self.grafias(nombre)
 
-    def traducir(self, op: Operator, texto: str, entrada: str | None) -> Traduccion:
+    def traducir(self, op: Operator, texto: str, entrada: str | None,
+                 *, valor: bool = False) -> Traduccion:
         return render(
             texto,
             "script",
@@ -147,6 +149,7 @@ class Contexto:
             columna=lambda tabla, nombre: self.campo(tabla, nombre, entrada),
             formatos={f.nombre: f for f in self.plan.formatos},
             sql=(op.origin or "").startswith("proc_sql"),
+            valor=valor,
         )
 
     def evidencia(self, op: Operator) -> Evidence | None:

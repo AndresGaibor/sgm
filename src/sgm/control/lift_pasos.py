@@ -25,7 +25,7 @@ from sgm.control.modelo import (
     VarDesdeDatos,
 )
 from sgm.frontend.datastep import DataStep
-from sgm.frontend.macros_modelo import MacroDynamic, split_top
+from sgm.frontend.macros_modelo import ENVOLTORIO_STR, MacroDynamic, split_top
 from sgm.frontend.steps import (
     Filename,
     Global,
@@ -53,6 +53,14 @@ _CONFIG = re.compile(
     r"(?i)^\s*(title\d*|footnote\d*|goptions|ods|dm|%global|%local|%put|%mend|%macro)\b")
 _REMOTO = re.compile(r"(?i)^\s*(rsubmit|endrsubmit|signon|signoff)\b")
 _ABRE_CONTROL = ("condición no constante", "%do con")
+
+
+def _texto_del_let(valor: str) -> str:
+    """`%str(x)` sin referencias es texto de macro: su interior es el valor."""
+    envuelto = ENVOLTORIO_STR.match(valor)
+    if envuelto and not re.search(r"[&%]", envuelto.group(1)):
+        return envuelto.group(1)
+    return valor
 
 
 def plantilla(texto: str, ev: Evidence) -> Plantilla:
@@ -201,7 +209,7 @@ def hoja(
     if isinstance(step, Proc):
         return _proc(step, operadores, ev)
     if isinstance(step, Let):
-        valor = plantilla(step.value.strip(), ev)
+        valor = plantilla(_texto_del_let(step.value.strip()), ev)
         return [AsignarVar(step.name.lower(), valor, "global", ev)]
     if isinstance(step, Global):
         return _global(step, ev)

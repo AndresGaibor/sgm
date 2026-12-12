@@ -185,6 +185,20 @@ class Traductor:
         return f"(not {texto})" if e.negado else texto
 
 
+_BOOLEANAS = frozenset({"=", "<>", "<", "<=", ">", ">=", "and", "or"})
+
+
+def es_booleana(nodo: a.Expr) -> bool:
+    """Comparación u operador lógico: Qlik lo da como -1/0 (mathematical-functions.md); SAS, 1/0."""
+    if isinstance(nodo, a.Bin):
+        return nodo.op in _BOOLEANAS
+    if isinstance(nodo, a.Un):
+        return nodo.op == "not"
+    if isinstance(nodo, a.Llamada):
+        return nodo.nombre == "missing"
+    return isinstance(nodo, (a.EnLista, a.Entre, a.Como, a.EsNulo))
+
+
 def render(
     texto: str,
     contexto: Contexto = "script",
@@ -195,12 +209,17 @@ def render(
     banderas: Callable[[str, str], str] | None = None,
     formatos: Mapping[str, object] | None = None,
     sql: bool = False,
+    valor: bool = False,
 ) -> Traduccion:
     """Traduce `texto`; nunca lanza. `esquema` da el tipo (`num`/`char`) de cada columna y
-    `columna` resuelve el nombre Qlik de un campo (grafía, alias de tabla, renombres de un join)."""
+    `columna` resuelve el nombre Qlik de un campo (grafía, alias de tabla, renombres de un join).
+    Con `valor=True` el resultado es un valor de SAS: una comparación da 1/0, no -1/0."""
     t = Traductor(contexto, esquema or {}, no_nulas, columna, valores, banderas, formatos)
     try:
-        resultado = t.e(analizar(texto, sql))
+        arbol = analizar(texto, sql)
+        resultado = t.e(arbol)
+        if valor and es_booleana(arbol):
+            resultado = f"If({resultado}, 1, 0)"
     except ErrorAnalisis as error:
         return Traduccion(None, "pendiente", ("Q-EXPRESION-NO-ENTENDIDA",),
                           (f"Q-EXPRESION-NO-ENTENDIDA: {error}",))

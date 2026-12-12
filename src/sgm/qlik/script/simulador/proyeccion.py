@@ -10,6 +10,7 @@ Supuestos no confirmados en las páginas consultadas, documentados aquí para qu
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 
 from .agregados import agregar

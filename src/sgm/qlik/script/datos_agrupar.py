@@ -22,6 +22,8 @@ _AGREGADOS = {"sum": "Sum", "avg": "Avg", "mean": "Avg", "min": "Min", "max": "M
               "std": "Stdev", "stddev": "Stdev", "count": "Count"}
 _LLAMADA = re.compile(r"(?is)^\s*(\w+)\s*\((.*)\)\s*$")
 _CALIFICADO = re.compile(r"^(?:(\w+)\.)?(\w+)$")
+_MOTIVO_FALTANTES = ("Q-JOIN-FALTANTES: SAS empareja faltante con faltante; Qlik no une NULL "
+                     "(join.md, null-value-handling.md)")
 
 
 def _par(texto: str) -> tuple[str | None, str]:
@@ -33,11 +35,41 @@ def _alias(tabla: str) -> str:
     return tabla.split(".")[-1].casefold()
 
 
+def _lista_derecha(campos_i: list[str] | None, campos_d: list[str] | None,
+                   clave_der: dict[str, str], alias_d: str,
+                   ) -> tuple[str, dict[tuple[str, str], str], list[str]]:
+    """Campos de la derecha con sus renombres: la clave toma el nombre de la izquierda y los
+    comunes que no son clave pasan a `<campo>_<alias>` (`join.md`)."""
+    if campos_d is None:
+        return "*", {}, [
+            "Q-JOIN-CAMPOS-COMUNES: no se conocen las columnas de la derecha; un campo "
+            "común que no es clave se uniría por error"]
+    motivos = []
+    comunes = {c.casefold() for c in campos_i} if campos_i is not None else set()
+    if campos_i is None:
+        motivos.append("Q-JOIN-CAMPOS-COMUNES: no se conocen las columnas de la izquierda; "
+                       "un campo común que no es clave se uniría por error")
+    renombres: dict[tuple[str, str], str] = {}
+    partes = []
+    for c in campos_d:
+        if c.casefold() in clave_der:
+            partes.append(f"[{c}] AS [{clave_der[c.casefold()]}]")
+        elif c.casefold() in comunes:
+            nuevo = f"{c}_{alias_d}"
+            partes.append(f"[{c}] AS [{nuevo}]")
+            renombres[(alias_d, c.casefold())] = nuevo
+        else:
+            partes.append(f"[{c}]")
+    return ", ".join(partes), renombres, motivos
+
+
 def unir(op: Operator, ctx: Contexto) -> list[Sentencia]:
+    """Una cadena de OUTER/INNER/... JOIN: la primera fuente se carga y cada siguiente se une a ella
+    (un MERGE de N conjuntos da N-1 uniones sobre la misma tabla de salida)."""
     entradas = ctx.entradas(op)
     if len(entradas) < 2:
         return [ctx.pendiente(op, "Q-OPERADOR-SIN-ENTRADA", "join sin dos tablas de entrada")]
-    izq, der = entradas[0], entradas[1]
+    izq = entradas[0]
     tipo = str(op.params.get("join_type") or "inner")
     condicion = op.params.get("condition")
     if tipo not in _TIPOS or (condicion and tipo != "inner"):
@@ -48,43 +80,31 @@ def unir(op: Operator, ctx: Contexto) -> list[Sentencia]:
     if not pares:
         pares = [((None, str(c)), (None, str(c))) for c in op.params.get("by", [])]
     alias_i = (pares[0][0][0] if pares and pares[0][0][0] else _alias(izq)).casefold()
-    alias_d = (pares[0][1][0] if pares and pares[0][1][0] else _alias(der)).casefold()
     clave_der = {b[1].casefold(): ctx.grafias(a[1]) for a, b in pares}
-    campos_i, campos_d = ctx.campos.get(izq), ctx.campos.get(der)
-    estado, motivos = "parcial", ["Q-JOIN-FALTANTES: SAS empareja faltante con faltante; Qlik no "
-                                  "une NULL (join.md, null-value-handling.md)"]
+    if any(ctx.campos.get(der) is None and any(a[1].casefold() != b[1].casefold() for a, b in pares)
+           for der in entradas[1:]):
+        return [ctx.pendiente(op, "Q-ESQUEMA-DESCONOCIDO",
+                              "la clave de la derecha tiene otro nombre y no se conocen "
+                              "sus columnas para renombrarla a la de la izquierda")]
     salida = ctx.tabla_salida(op)
-    renombres: dict[tuple[str, str], str] = {}
-    if campos_i is None or campos_d is None:
-        lista_d = "*"
-        motivos.append("Q-JOIN-CAMPOS-COMUNES: no se conocen las columnas; un campo común que no "
-                       "es clave se uniría por error")
-    else:
-        comunes = {c.casefold() for c in campos_i}
-        partes = []
-        for c in campos_d:
-            if c.casefold() in clave_der:
-                partes.append(f"[{c}] AS [{clave_der[c.casefold()]}]")
-            elif c.casefold() in comunes:
-                nuevo = f"{c}_{alias_d}"
-                partes.append(f"[{c}] AS [{nuevo}]")
-                renombres[(alias_d, c.casefold())] = nuevo
-            else:
-                partes.append(f"[{c}]")
-        lista_d = ", ".join(partes)
-    ctx.cualificados[salida] = {**ctx.cualificados.get(izq, {}), **renombres}
-    ctx.cualificados[salida].update(
-        {(alias_i, c.casefold()): c for c in (campos_i or [])})
-    sentencias = [
-        Sentencia(cargar_residente(salida, izq, lista_campos(campos_i) if campos_i else "*"),
-                  ctx.evidencia(op)),
-        Sentencia(cargar_residente(None, der, lista_d, unir=(_TIPOS[tipo], salida)),
-                  ctx.evidencia(op), estado, "Q-JOIN-FALTANTES", "; ".join(motivos)),
-    ]
-    union_campos = None if campos_i is None or campos_d is None else list(dict.fromkeys(
-        [*campos_i, *[renombres.get((alias_d, c.casefold()), clave_der.get(c.casefold(), c))
-                      for c in campos_d]]))
-    ctx.registrar(op, salida, union_campos)
+    campos_i = ctx.campos.get(izq)
+    ctx.cualificados[salida] = {**ctx.cualificados.get(izq, {})}
+    ctx.cualificados[salida].update({(alias_i, c.casefold()): c for c in (campos_i or [])})
+    lista_i = lista_campos(campos_i) if campos_i else "*"
+    sentencias = [Sentencia(cargar_residente(salida, izq, lista_i), ctx.evidencia(op))]
+    union = campos_i
+    for der in entradas[1:]:
+        campos_d = ctx.campos.get(der)
+        alias_d = (pares[0][1][0] if pares and pares[0][1][0] else _alias(der)).casefold()
+        lista_d, renombres, extra = _lista_derecha(union, campos_d, clave_der, alias_d)
+        ctx.cualificados[salida].update(renombres)
+        residente = cargar_residente(None, der, lista_d, unir=(_TIPOS[tipo], salida))
+        sentencias.append(Sentencia(residente, ctx.evidencia(op), "parcial", "Q-JOIN-FALTANTES",
+                                    "; ".join([_MOTIVO_FALTANTES, *extra])))
+        union = None if union is None or campos_d is None else list(dict.fromkeys(
+            [*union, *[renombres.get((alias_d, c.casefold()), clave_der.get(c.casefold(), c))
+                       for c in campos_d]]))
+    ctx.registrar(op, salida, union)
     if condicion:
         res = ctx.traducir(op, str(condicion), salida)
         if res.texto is None:
@@ -93,9 +113,9 @@ def unir(op: Operator, ctx: Contexto) -> list[Sentencia]:
         sentencias.append(Sentencia(cargar_residente(filtrada, salida, "*", donde=res.texto),
                                     ctx.evidencia(op), _unir_estado("parcial", res.estado)))
         sentencias.append(Sentencia(f"DROP TABLE [{salida}];"))
-        ctx.registrar(op, filtrada, union_campos)
+        ctx.registrar(op, filtrada, union)
         ctx.cualificados[filtrada] = ctx.cualificados[salida]
-    return sentencias + ctx.consumir(izq) + ctx.consumir(der)
+    return sentencias + [s for e in entradas for s in ctx.consumir(e)]
 
 
 def _agregado(op: Operator, ctx: Contexto, entrada: str, texto: str) -> tuple[str | None, str, str]:
@@ -125,7 +145,7 @@ def agregar(op: Operator, ctx: Contexto) -> list[Sentencia]:
     por_omision = [{"expression": c, "alias": c} for c in claves]
     salidas_grupo = op.params.get("group_outputs") or por_omision
     for salida_g in salidas_grupo:
-        res = ctx.traducir(op, str(salida_g["expression"]), entrada)
+        res = ctx.traducir(op, str(salida_g["expression"]), entrada, valor=True)
         alias = ctx.grafias(str(salida_g.get("alias") or salida_g["expression"]))
         if res.texto is None:
             return [ctx.pendiente(op, res.codigos[0], "; ".join(res.notas))]

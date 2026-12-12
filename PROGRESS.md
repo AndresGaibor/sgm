@@ -9891,3 +9891,15 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
   veces y su condición queda vacía), 66 que el simulador aún no soporta (`rowno()`, `year()`, `makedate()`…)
   y 35 que difieren (p. ej. `Count` con celdas vacías, subconsultas `IN`).
 - Los niveles L7 y L9 del corpus siguen sin crearse.
+
+## Hito 402q (2026-12-13). Cobertura del anillo B de Qlik: de 57 a 197 de 320 casos
+
+- Emisor: salidas `OUTPUT` incondicionales y salidas declaradas sin escribir (tablas vacías, metadato
+  `declared_outputs`), `SELECT/WHEN` como `If` anidados, renombrado de la clave derecha en joins,
+  MERGE de N fuentes, booleanos como valor, `%str`/`%nrstr` estáticos, tabla que sigue viva tras un
+  `map` con ramas. `datos_transformar.py` se parte en `datos_asignar.py` y `datos_mapa.py`.
+- Simulador: funciones de texto, número, fecha y rango (21 pruebas nuevas).
+- Resultado: **197 de 320 (61,6 %)**; la meta del plan (90 %) no se alcanza. Quedan 123 en
+  `qlik_pendientes.yaml`: funciones sin equivalente documentado (`reverse`, `compress` con
+  modificadores, `intnx` de año), época de fechas SAS/Qlik, `LOAD *` con campo repetido, ORDER BY
+  posicional, celdas vacías en aritmética y MERGE con claves duplicadas.

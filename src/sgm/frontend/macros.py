@@ -20,6 +20,7 @@ from sgm.frontend.macros_modelo import (  # noqa: E402
     _LET,
     _SQL_SELECT,
     _SYMPUT,
+    ENVOLTORIO_STR,
     Expanded,
     MacroDynamic,
     MacroIndex,
@@ -147,10 +148,11 @@ class Expander(ControlMixin, LlamadasMixin):
             value = resolved
         if (ev := _eval_call(value)) is not None:
             value = str(ev)
-        if "&" in value or "%" in value:
+        texto = ENVOLTORIO_STR.sub(r"\1", value)
+        if "&" in texto or "%" in texto:
             env[name] = None
         else:
-            env[name] = value
+            env[name] = texto
         return replace(s, text=f"%let {m.group(1)} = {value}")
 
     def _ordinary(self, s: Stmt, env: dict) -> list[object]:
