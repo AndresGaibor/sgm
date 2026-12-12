@@ -9793,3 +9793,10 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - `Entry` acepta `texto` ya leído (entradas en memoria).
 - `tools/medir_real.py` usa `agrupar` en lugar de su heurística local, así que `--familias ultimas` ya elige por `modified`. Hay que re-medir antes de comparar con `metrics/real/traduccion-*.json` (la selección puede cambiar); se hará en la medición final.
 - Pruebas: `tests/unit/test_ingest_familias.py` (4).
+
+## Hito 392q (2026-12-12). Caché por bloque
+
+- `src/sgm/ingest/cache_bloques.py`: `analizar(texto, directorio)` guarda en `out/.cache/bloques/<hh>/<sha1>.pkl` el resultado de `parse_steps`. La clave mezcla el texto del bloque, `rules_hash()`, la versión y el hash de los módulos de `frontend/`, así que un cambio de código del frontend invalida las entradas. Una entrada ilegible se recalcula; la escritura es atómica por proceso.
+- Decisión: la clave usa el texto exacto del bloque y no el normalizado del inventario. Normalizar (minúsculas, sin comentarios) cambiaría literales y números de línea del resultado. Los bloques duplicados literalmente siguen compartiendo entrada.
+- `tools/inventario_real_saneo.py` ya analiza cada bloque con `analizar`. `medir_real.py` analiza el programa completo (los bloques unidos), no cada bloque, así que no la usa.
+- Pruebas: `tests/unit/test_ingest_cache_bloques.py` (3): un solo `parse_steps` para dos usos del mismo bloque, bloque distinto sin reutilización y entrada corrupta.

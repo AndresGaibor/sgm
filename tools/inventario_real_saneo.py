@@ -10,12 +10,13 @@ from typing import Any, Iterable
 
 import yaml
 
-from sgm.frontend.lexer import MACRO_KEYWORDS, split_statements
-from sgm.frontend.steps import parse_steps
+from sgm.frontend.lexer import MACRO_KEYWORDS
 from sgm.frontend.steps_tipos import Proc
+from sgm.ingest.cache_bloques import analizar
 from sgm.ingest.cpf import CpfFlow, CpfNode, parse_cpf_json
 
 ROOT = Path(__file__).resolve().parents[1]
+CACHE_BLOQUES = ROOT / "out" / ".cache" / "bloques"
 _FUNCTION_CATALOGS = (
     ROOT / "rules/sas/catalogo/funciones-guia.yaml",
     ROOT / "rules/sas/catalogo/funciones-usadas.yaml",
@@ -234,7 +235,7 @@ def _record(source: str) -> dict[str, Any]:
         scanned_formats = _scan_formats(block)
         for key in formats:
             formats[key].update(scanned_formats[key])
-        parsed, _ = parse_steps(split_statements(block))
+        parsed = analizar(block, CACHE_BLOQUES)
         for step in parsed:
             step_types[type(step).__name__] += 1
             if isinstance(step, Proc):
