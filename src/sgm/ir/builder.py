@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from sgm.frontend.libnames import InfoLibname
+from sgm.frontend.macro_refs import refs_en
 from sgm.ir.bibliotecas import resolver_biblioteca
 from sgm.ir.formatos_usuario import FormatoUsuario
 from sgm.ir.models import Edge, Evidence, Graph, Operator
