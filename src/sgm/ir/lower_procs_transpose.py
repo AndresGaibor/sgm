@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from sgm.ir.builder import Builder
+from sgm.ir.builder import Builder, qualify
 from sgm.ir.models import Evidence
 
 MOTIVO = (
@@ -73,6 +73,8 @@ def transpose_hueco(step, ev: Evidence, b: Builder, data: str | None, out: str |
             "reason": "PROC_NO_SOPORTADO",  # el motivo que usan el informe de huecos y `explain`
             "data": data,
             "out": out,
+            "inputs": [qualify(data)] if data else [],
+            "outputs": [qualify(out)] if out else [],
             "by": step.clauses.get("by"),
             "var": step.clauses.get("var"),
             **modelar_transpose(step),

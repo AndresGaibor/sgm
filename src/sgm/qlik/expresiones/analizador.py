@@ -17,7 +17,7 @@ _TOKEN = re.compile(
     | (?P<num>(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)
     | (?P<str>'(?:[^']|'')*'|"(?:[^"]|"")*")
     | (?P<ref>&&?[A-Za-z_]\w*\.?)
-    | (?P<id>[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)
+    | (?P<id>\$?[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?(?:\.\d*(?=\s*[,)]))?)
     | (?P<op>\*\*|\|\||<>|\^=|~=|>=|<=|[=<>+\-*/|&^~(),.!])
     )""",
     re.VERBOSE,
@@ -210,6 +210,8 @@ class _Parser:
         if tipo == "id":
             if self._es("("):
                 return a.Llamada(valor.lower(), self._args())
+            if re.search(r"\.\d*$", valor):  # formato o informat de SAS: `z5.`, `date9.`, `$sexo.`
+                return a.Col(valor)
             tabla, _, nombre = valor.rpartition(".")
             return a.Col(nombre, tabla or None)
         raise ErrorAnalisis(valor)

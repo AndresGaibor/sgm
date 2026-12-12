@@ -268,6 +268,78 @@ FUENTES: tuple[QlikFuente, ...] = (
         "Scripting/MathematicalFunctions/exp.htm",
         ("script",),
     ),
+    QlikFuente(
+        "load-statement",
+        "Load (regular statement)",
+        "Scripting/ScriptRegularStatements/Load.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "aggregation-functions",
+        "Aggregation functions",
+        "Scripting/AggregationFunctions/aggregation-functions.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "basic-aggregation-functions",
+        "Basic aggregation functions",
+        "Scripting/AggregationFunctions/basic-aggregation-functions.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "counter-aggregation-functions",
+        "Counter aggregation functions",
+        "Scripting/CounterAggregationFunctions/counter-aggregation-functions.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "statistical-aggregation-functions",
+        "Statistical aggregation functions",
+        "Scripting/StatisticalAggregationFunctions/statistical-aggregation-functions.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "sum",
+        "Sum",
+        "Scripting/AggregationFunctions/sum.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "generic",
+        "Generic",
+        "Scripting/ScriptPrefixes/Generic.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "crosstable",
+        "Crosstable",
+        "Scripting/ScriptPrefixes/crosstable.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "table-functions",
+        "Table functions",
+        "Scripting/TableFunctions/table-functions.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "noofrows",
+        "NoOfRows",
+        "Scripting/TableFunctions/noofrows.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "concat",
+        "Concat",
+        "Scripting/StringAggregationFunctions/concat.htm",
+        ("script",),
+    ),
+    QlikFuente(
+        "rangesum",
+        "RangeSum",
+        "Scripting/RangeFunctions/rangesum.htm",
+        ("script",),
+    ),
 )
 
 

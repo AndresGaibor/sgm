@@ -52,8 +52,19 @@ def _formato(arg: a.Expr) -> str:
     raise Pendiente("Q-FORMATO-SIN-EQUIVALENTE", "formato no literal")
 
 
+def _formato_usuario(t: Traductor, x: str, fmt, es_texto: bool) -> str:
+    """`PUT(x, formato)` con un formato de PROC FORMAT: `If` anidados sobre sus pares."""
+    texto = t.e(a.Cad(fmt.otro)) if fmt.otro is not None else "Null()"
+    for clave, valor in reversed(fmt.rangos):
+        clave_q = t.e(a.Cad(clave)) if es_texto else clave
+        texto = t.fn("If", f"{x} = {clave_q}", t.e(a.Cad(valor)), texto)
+    return texto
+
+
 def _put(t: Traductor, args: tuple[a.Expr, ...]) -> str:
     x, fmt = t.e(args[0]), _formato_texto(args[1])
+    if fmt in t.formatos:
+        return _formato_usuario(t, x, t.formatos[fmt], fmt.startswith("$"))
     if m := _Z.match(fmt):
         return t.fn("Num", x, "'" + "0" * int(m.group(1)) + "'")
     if fmt in _FORMATO_FECHA:

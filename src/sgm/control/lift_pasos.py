@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from sgm.control.expr_macro import parse_macro_expr
 from sgm.control.modelo import (
     Abortar,
     AsignarVar,
@@ -44,11 +45,10 @@ _REF = re.compile(r"&([A-Za-z_]\w*)\.?")
 _SYMPUT = re.compile(r"(?is)\bcall\s+symputx?\s*\(\s*(['\"])(\w+)\1\s*,\s*(\w+)\s*[,)]")
 _SYMPUT_DINAMICO = re.compile(r"(?is)\bcall\s+symputx?\s*\(")
 _EXECUTE = re.compile(r"(?is)\bcall\s+execute\s*\(\s*(\w+)\s*\)")
-_INTO = re.compile(
-    r"(?is)\bselect\s+(.*?)\s+into\s*:\s*(\w+)(?:\s+separated\s+by\s+(['\"])(.*?)\3)?\s+from\b"
-)
+_LET_DINAMICO = re.compile(r"(?is)^\s*%let\s+(\w+)\s*=\s*(.*?)\s*;?\s*$")
 _ABORTO = re.compile(r"(?i)^\s*(%abort|abort|endsas|%return\s+abort)\b")
-_CONFIG = re.compile(r"(?i)^\s*(title\d*|footnote\d*|goptions|ods|dm|%global|%local)\b")
+_CONFIG = re.compile(
+    r"(?i)^\s*(title\d*|footnote\d*|goptions|ods|dm|%global|%local|%put|%mend|%macro)\b")
 _REMOTO = re.compile(r"(?i)^\s*(rsubmit|endrsubmit|signon|signoff)\b")
 _ABRE_CONTROL = ("condición no constante", "%do con")
 
@@ -99,30 +99,50 @@ def _filename(step: Filename, ev: Evidence) -> list[Nodo]:
     return [Configuracion(f"filename {step.name}", ev)]
 
 
+def _es_conexion(op: Operator) -> bool:
+    return op.params.get("reason") == "CONEXION_SQL"
+
+
 def _datos_sql(step: ProcSql, operadores: list[Operator], ev: Evidence) -> list[Nodo]:
+    """Nodos de un PROC SQL, en el orden de sus operadores.
+
+    Cada `execute … by` es un `SqlMotor` (su operador `exec_sql` no entra en el `PasoDatos`); un
+    `select … from connection to` deja también un `SqlMotor` informativo, pero su operador `read`
+    sigue en el `PasoDatos`, que es quien crea la tabla. Los `connect`/`disconnect` no dan nodo.
+    """
+    ejecuciones = [st for st in step.statements if st.kind == "execute"]
+    consultas = [st for st in step.statements if st.kind == "select_passthrough"]
     nodos: list[Nodo] = []
-    for st in step.statements:
-        if st.kind == "execute":
+    corrida: list[Operator] = []
+
+    def cerrar() -> None:
+        if corrida:
+            nodos.append(PasoDatos(_ids(corrida), ev))
+            corrida.clear()
+
+    for op in operadores:
+        if op.kind == "exec_sql" and ejecuciones:
+            cerrar()
+            st = ejecuciones.pop(0)
             nodos.append(SqlMotor(str(st.engine or ""), plantilla(st.inner_sql or "", ev),
                                   None, False, ev))
-        elif st.kind == "select_passthrough":
-            nodos.append(SqlMotor(str(st.engine or ""), plantilla(st.inner_sql or "", ev),
-                                  st.target, True, ev))
-    propios = [
-        op for op in operadores
-        if op.kind != "exec_sql"
-        and not (op.kind == "read" and "sql" in op.params)
-        and op.params.get("reason") != "CONEXION_SQL"
-    ]
-    if propios:
-        nodos.insert(0, PasoDatos(_ids(propios), ev))
-        for st in step.statements:
-            if m := _INTO.search(st.text):
-                modo = "lista" if m.group(4) is not None else "primera"
-                nodos.append(
-                    VarDesdeDatos(m.group(2).lower(), propios[-1].id, m.group(1).strip(),
-                                  modo, m.group(4), ev)
-                )
+        elif _es_conexion(op):
+            continue
+        else:
+            if op.kind == "read" and "sql" in op.params and consultas:
+                st = consultas.pop(0)
+                nodos.append(SqlMotor(str(st.engine or ""), plantilla(st.inner_sql or "", ev),
+                                      st.target, True, ev))
+            corrida.append(op)
+    cerrar()
+    for op in operadores:
+        if op.kind == "set_variable" and op.params.get("variable"):
+            separador = op.params.get("separator")
+            columna = str(op.params.get("column") or op.params.get("expression") or "")
+            nodos.append(VarDesdeDatos(
+                str(op.params["variable"]).lower(), op.id, columna,
+                "lista" if separador is not None else "primera",
+                str(separador).strip("'\"") if separador is not None else None, ev))
     return nodos
 
 
@@ -187,6 +207,10 @@ def hoja(
     if isinstance(step, MacroCall):
         return [_llamada(step, ev)]
     if isinstance(step, MacroDynamic):
+        if let := _LET_DINAMICO.match(step.text):
+            expr, pendiente = parse_macro_expr(let.group(2), ev)
+            if pendiente is None:
+                return [AsignarVar(let.group(1).lower(), expr, "global", ev)]
         if _SYMPUT_DINAMICO.search(step.text):
             return _symput(step, ultimo, ev)
         if step.detail.startswith(_ABRE_CONTROL):

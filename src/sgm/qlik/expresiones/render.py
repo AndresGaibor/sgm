@@ -8,7 +8,7 @@ el código del pendiente. Un `parcial` dice por qué la equivalencia no es exact
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
@@ -19,6 +19,7 @@ from sgm.qlik.expresiones.funciones import Pendiente, llamar
 from sgm.qlik.expresiones.registro import PAGINAS, SOLO_SCRIPT
 
 Contexto = Literal["script", "dataflow"]
+Columna = Callable[[str | None, str], str]  # (alias de tabla, nombre SAS) -> nombre de campo Qlik
 _REF = re.compile(r"&([A-Za-z_]\w*)\.?")
 _OPS = {"=": "=", "<>": "<>", "<": "<", "<=": "<=", ">": ">", ">=": ">=", "+": "+", "-": "-",
         "*": "*", "/": "/", "**": "^", "and": "and", "or": "or", "||": "&"}
@@ -37,8 +38,23 @@ class Traduccion:
 
 
 class Traductor:
-    def __init__(self, contexto: Contexto, esquema: Mapping[str, str], no_nulas: Collection[str]):
+    def __init__(
+        self,
+        contexto: Contexto,
+        esquema: Mapping[str, str],
+        no_nulas: Collection[str],
+        columna: Columna | None = None,
+        valores: Mapping[str, str] | None = None,
+        banderas: Callable[[str, str], str] | None = None,
+        formatos: Mapping[str, object] | None = None,
+    ) -> None:
         self.contexto, self.esquema = contexto, {k.casefold(): v for k, v in esquema.items()}
+        self.columna = columna or (lambda _tabla, nombre: nombre)
+        # Valor actual de una variable de un DATA step con estado (`x` -> expresión Qlik) y
+        # expresión de `FIRST.v` / `LAST.v` (tabla "first"/"last", variable BY).
+        self.valores = {k.casefold(): v for k, v in (valores or {}).items()}
+        self.banderas = banderas
+        self.formatos = {k.lower(): v for k, v in (formatos or {}).items()}  # PROC FORMAT
         self.no_nulas = {c.casefold() for c in no_nulas}
         self.codigos: list[str] = []
         self.notas: list[str] = []
@@ -79,9 +95,14 @@ class Traductor:
         if isinstance(e, a.Fecha):
             return self._fecha(e)
         if isinstance(e, a.Col):
-            if e.nombre not in self.columnas:
-                self.columnas.append(e.nombre)
-            return f"[{e.nombre}]"
+            if e.tabla and e.tabla.lower() in {"first", "last"} and self.banderas:
+                return self.banderas(e.tabla.lower(), e.nombre)
+            if e.tabla is None and e.nombre.casefold() in self.valores:
+                return f"({self.valores[e.nombre.casefold()]})"
+            campo = self.columna(e.tabla, e.nombre)
+            if campo not in self.columnas:
+                self.columnas.append(campo)
+            return f"[{campo}]"
         if isinstance(e, a.Ref):
             return f"$({e.nombre})"
         if isinstance(e, a.Perdido):
@@ -169,9 +190,14 @@ def render(
     contexto: Contexto = "script",
     esquema: Mapping[str, str] | None = None,
     no_nulas: Collection[str] = (),
+    columna: Columna | None = None,
+    valores: Mapping[str, str] | None = None,
+    banderas: Callable[[str, str], str] | None = None,
+    formatos: Mapping[str, object] | None = None,
 ) -> Traduccion:
-    """Traduce `texto`; nunca lanza. `esquema` da el tipo (`num`/`char`) de cada columna."""
-    t = Traductor(contexto, esquema or {}, no_nulas)
+    """Traduce `texto`; nunca lanza. `esquema` da el tipo (`num`/`char`) de cada columna y
+    `columna` resuelve el nombre Qlik de un campo (grafía, alias de tabla, renombres de un join)."""
+    t = Traductor(contexto, esquema or {}, no_nulas, columna, valores, banderas, formatos)
     try:
         resultado = t.e(analizar(texto))
     except ErrorAnalisis as error:

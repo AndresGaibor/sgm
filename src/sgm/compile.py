@@ -97,8 +97,12 @@ def compile_file(
     program: str,
     ctx_base: dict,
     libname_decisions: dict[str, dict] | None = None,
+    perfil: str = "talend",
 ) -> Compiled:
-    """Plan de un programa a partir del análisis del proyecto (solo sus pasos)."""
+    """Plan de un programa a partir del análisis del proyecto (solo sus pasos).
+
+    `perfil="qlik"` ejecuta solo las pasadas 1 y 9 (ver `passes.pipeline.run_passes`).
+    """
     plan = Plan(program=program)
     items = [item for item in analysis.items if item.file == program]
     builder = lower_items(items, plan.graph, ctx_base["externals"], libname_decisions)
@@ -124,7 +128,7 @@ def compile_file(
         project=ctx_base["project"],
         no_fusionar=ctx_base.get("no_fusionar", frozenset()),
     )
-    logs = run_passes(ctx)
+    logs = run_passes(ctx, perfil)
     plan.gaps = build_gaps(plan.graph) + plan.gaps + _catalog_and_intrinsic_gaps(plan.graph)
     return Compiled(plan, logs)
 

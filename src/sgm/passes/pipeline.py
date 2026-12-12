@@ -17,9 +17,16 @@ from sgm.passes import (
 from sgm.passes.base import PassContext, PassLog
 
 
-def run_passes(ctx: PassContext) -> list[PassLog]:
+def run_passes(ctx: PassContext, perfil: str = "talend") -> list[PassLog]:
+    """Pasadas del plan. El perfil `qlik` solo conecta los datasets (1) y propaga esquemas (9):
+    la colocación, la fusión y los componentes son decisiones de Talend, y los destinos Qlik
+    necesitan los operadores tal como salieron del lowering, con los mismos ids que `plan.control`.
+    """
     graph = ctx.plan.graph
     logs = [p01_graph.run(graph, ctx)]
+    if perfil == "qlik":
+        logs.append(p09_schemas.run(graph, ctx, ctx.schemas))
+        return logs
     logs.append(p02_plumbing.mark(graph, ctx))
     logs.append(p03_intrinsics.run(graph, ctx))
     logs.append(p04_placement.run(graph, ctx))
