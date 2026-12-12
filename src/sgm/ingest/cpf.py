@@ -30,6 +30,7 @@ class CpfNode:
     code: str | None = None
     subflow: CpfFlow | None = None
     label: str = ""
+    dependencies: tuple[str, ...] = ()  # pasos del mismo flujo que deben ejecutarse antes
 
 
 @dataclass(frozen=True)
@@ -44,7 +45,8 @@ class CpfFlow:
     def execution_order(self) -> tuple[CpfNode, ...]:
         """Pasos en orden de dependencia (conectores); empata por la posición original.
 
-        Los nodos `data` del flujo participan como vértices intermedios, pero no se devuelven.
+        Los conectores y `parameters.dependencies` definen las aristas. Los nodos `data` del flujo
+        participan como vértices intermedios, pero no se devuelven.
         Si hay un ciclo, los pasos restantes siguen en su orden original.
         """
         owner = {port.id: port.parent for port in self.ports}
@@ -57,6 +59,10 @@ class CpfFlow:
                     left, right = owner.get(source), owner.get(target)
                     if left in successors and right in successors and left != right:
                         successors[left].add(right)
+        for node in self.steps:
+            for dependency in node.dependencies:
+                if dependency in position and dependency != node.id:
+                    successors[dependency].add(node.id)
         indegree = dict.fromkeys(vertices, 0)
         for targets in successors.values():
             for target in targets:
@@ -83,6 +89,7 @@ class CpfFlow:
 class CpfCodeBlock:
     path: tuple[str, ...]
     source: str
+    labels: tuple[str, ...] = ()  # etiqueta de cada subflujo `job` que contiene al bloque
 
 
 @dataclass(frozen=True)
@@ -100,15 +107,15 @@ class CpfProject:
         """Devuelve bloques SAS como texto y su ruta; no los interpreta ni ejecuta."""
         blocks: list[CpfCodeBlock] = []
 
-        def visit(flow: CpfFlow, path: tuple[str, ...]) -> None:
+        def visit(flow: CpfFlow, path: tuple[str, ...], labels: tuple[str, ...]) -> None:
             flow_path = (*path, flow.id)
             for node in flow.execution_order():
                 if node.code is not None:
-                    blocks.append(CpfCodeBlock((*flow_path, node.id), node.code))
+                    blocks.append(CpfCodeBlock((*flow_path, node.id), node.code, labels))
                 if node.subflow is not None:
-                    visit(node.subflow, flow_path)
+                    visit(node.subflow, flow_path, (*labels, node.label or node.id))
 
-        visit(self.root, ())
+        visit(self.root, (), ())
         return tuple(blocks)
 
     def node_inventory(self) -> tuple[CpfNodeTypeSummary, ...]:
@@ -186,6 +193,12 @@ def _parse_flow(value: dict[str, Any], location: str) -> CpfFlow:
         if node_kind == "job":
             subflow = _parse_flow(raw_node, node_location)
         label = raw_node.get("label")
+        raw_dependencies = parameters.get("dependencies", [])
+        dependencies = (
+            tuple(d for d in raw_dependencies if isinstance(d, str))
+            if isinstance(raw_dependencies, list)
+            else ()
+        )
         nodes.append(
             CpfNode(
                 node_id,
@@ -194,6 +207,7 @@ def _parse_flow(value: dict[str, Any], location: str) -> CpfFlow:
                 code,
                 subflow,
                 label if isinstance(label, str) else "",
+                dependencies,
             )
         )
 

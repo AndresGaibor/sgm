@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "type": "job",
+  "id": "raiz",
+  "steps": [
+    {
+      "id": "c",
+      "type": "code",
+      "parameters": {
+        "code": "data sal; set mid; run;",
+        "dependencies": [
+          "b"
+        ]
+      },
+      "label": "Salida"
+    },
+    {
+      "id": "a",
+      "type": "code",
+      "parameters": {
+        "code": "data base; x=1; run;",
+        "dependencies": []
+      },
+      "label": "Base"
+    },
+    {
+      "id": "b",
+      "type": "code",
+      "parameters": {
+        "code": "data mid; set base; y=x+1; run;",
+        "dependencies": [
+          "a"
+        ]
+      },
+      "label": "Medio"
+    }
+  ],
+  "ports": [],
+  "connectors": []
+}

@@ -130,3 +130,17 @@ def test_un_paso_rojo_deja_el_cierre_en_falla(tmp_path):
     estado = validacion.leer_estado(tmp_path)
     assert estado["pasos"]["ci"]["ok"] is False
     assert "suite" in estado["pasos"]["ci"]["resumen"]
+
+
+def test_el_reintento_solo_perdona_lo_que_pasa_en_serie(monkeypatch):
+    original = ci.Resultado(ci.Paso("suite", ("x",)), 1, 10.0, "1 failed")
+
+    def repetir(codigo):
+        return lambda paso: ci.Resultado(paso, codigo, 2.0, "")
+
+    monkeypatch.setattr(ci, "ejecutar", repetir(0))
+    perdonado = ci._reintentar_fallidos(original)
+    assert (perdonado.codigo, perdonado.segundos) == (0, 12.0)
+
+    monkeypatch.setattr(ci, "ejecutar", repetir(1))
+    assert ci._reintentar_fallidos(original) is original

@@ -9778,3 +9778,11 @@ La medición previa también detectó subconsulta/ventana en dos programas y fun
 - `git mv`: `qlik_dataflow_cpf.py` → `src/sgm/ingest/cpf.py`, `qlik_dataflow_batch.py` → `src/sgm/ingest/lote.py`; `program_from_cpf` sale de `qlik_dataflow_project.py` a `src/sgm/ingest/cpf_programa.py`. Imports actualizados en `src/`, `tests/` y `tools/`.
 - `tests/unit/test_qlik_dataflow_cpf.py` pasa a `tests/unit/test_ingest_cpf.py`. `test_qlik_dataflow_project.py` conserva su nombre porque también prueba `translate_cpf_text`.
 - Sin cambio de comportamiento: verificación con las pruebas de CPF, proyecto, pass-through, `medir_real` e inventario.
+
+## Hito 390q (2026-12-12). El CPF usa su estructura
+
+- `CpfNode.dependencies` lee `parameters.dependencies` (en una muestra de 400 proyectos, el 100 % de las 10.601 referencias apuntan a pasos del mismo flujo) y `execution_order` las suma a los conectores; las referencias desconocidas se ignoran y un ciclo conserva el orden original.
+- `CpfCodeBlock.labels` lleva la etiqueta de cada subflujo `job` que contiene al bloque (base de la sección `///$tab` en Qlik y del Job hijo en Talend).
+- Los nodos `import` traen siempre `code` (184 de 184 en la muestra), así que gana el código y no se reconstruye desde `fileType`/`fileSheet`; la verificación cruzada con los parámetros estructurados queda fuera: el código ya describe archivo, hoja y opciones. `server`, `target` y `serializedData` siguen sin copiarse.
+- Fixtures sintéticos en `tests/fixtures/cpf/` (dependencias cruzadas, subflujo, import CSV e import Excel) y 4 pruebas nuevas en `tests/unit/test_ingest_cpf.py`.
+- `tools/ci.py`: si la suite falla, repite una vez en serie solo las pruebas fallidas (`--lf --lfnf=none`); una prueba que vuelve a fallar deja el cierre en rojo. Motivo: `test_measure_command_captures_wall_time_and_child_peak_memory` fallaba de forma intermitente (límite de 5 s superado o salida 1 del hijo) cuando el sistema se frenaba durante la suite, aunque pasa sola en 1,7 s. Prueba en `tests/unit/test_tools_ci.py`.

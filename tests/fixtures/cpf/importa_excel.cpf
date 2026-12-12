@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "type": "job",
+  "id": "raiz",
+  "steps": [
+    {
+      "id": "imp",
+      "type": "import",
+      "parameters": {
+        "code": "proc import datafile='libro.xlsx' out=work.hoja dbms=xlsx replace; sheet='Hoja1'; run;",
+        "dependencies": [],
+        "fileType": "XLSX",
+        "fileSheet": "Hoja1",
+        "getnamesOption": true,
+        "outputName": "hoja"
+      },
+      "label": "Importar"
+    },
+    {
+      "id": "uso",
+      "type": "code",
+      "parameters": {
+        "code": "data fin; set work.hoja; run;",
+        "dependencies": [
+          "imp"
+        ]
+      },
+      "label": "Usar"
+    }
+  ],
+  "ports": [],
+  "connectors": []
+}

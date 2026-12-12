@@ -186,3 +186,57 @@ def test_execution_order_orders_through_data_nodes_and_survives_cycles():
         "a",
         "b",
     ]
+
+
+def test_code_blocks_respect_parameter_dependencies_without_connectors():
+    document = _cpf_document()
+    document["steps"] = [
+        {"id": "late", "type": "code", "parameters": {"code": "late", "dependencies": ["early"]}},
+        {"id": "early", "type": "code", "parameters": {"code": "early"}},
+    ]
+    document["ports"], document["connectors"] = [], []
+
+    project = parse_cpf_json(json.dumps(document))
+
+    assert [block.source for block in project.code_blocks()] == ["early", "late"]
+    assert project.root.steps[0].dependencies == ("early",)
+
+
+def test_dependencies_on_unknown_steps_are_ignored_and_cycles_survive():
+    document = _cpf_document()
+    document["steps"] = [
+        {"id": "a", "type": "code", "parameters": {"code": "a", "dependencies": ["b", "x"]}},
+        {"id": "b", "type": "code", "parameters": {"code": "b", "dependencies": ["a"]}},
+    ]
+    document["ports"], document["connectors"] = [], []
+
+    project = parse_cpf_json(json.dumps(document))
+
+    assert sorted(block.source for block in project.code_blocks()) == ["a", "b"]
+
+
+def test_code_blocks_carry_subflow_labels():
+    document = _cpf_document()
+    document["steps"][1]["label"] = "Subflujo uno"
+
+    blocks = parse_cpf_json(json.dumps(document)).code_blocks()
+
+    assert blocks[0].labels == ()
+    assert blocks[1].labels == ("Subflujo uno",)
+
+
+def test_fixtures_sinteticos_se_leen_en_orden_de_dependencia():
+    from pathlib import Path
+
+    from sgm.ingest.cpf_programa import program_from_cpf
+
+    carpeta = Path(__file__).resolve().parents[1] / "fixtures" / "cpf"
+    programa, inicios, origen = program_from_cpf(
+        (carpeta / "dependencias_cruzadas.cpf").read_text(encoding="utf-8")
+    )
+
+    assert origen == "cpf"
+    assert programa.index("data base") < programa.index("data mid") < programa.index("data sal")
+    assert len(inicios) == 3
+    subflujo = parse_cpf_json((carpeta / "subflujo.cpf").read_text(encoding="utf-8"))
+    assert [b.labels for b in subflujo.code_blocks()] == [(), ("Proceso interno",)]

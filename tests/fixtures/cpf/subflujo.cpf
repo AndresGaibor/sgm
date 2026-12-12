@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "type": "job",
+  "id": "raiz",
+  "steps": [
+    {
+      "id": "pre",
+      "type": "code",
+      "parameters": {
+        "code": "%let anio = 2024;",
+        "dependencies": []
+      },
+      "label": "Preparación"
+    },
+    {
+      "id": "sub",
+      "type": "job",
+      "label": "Proceso interno",
+      "parameters": {
+        "dependencies": [
+          "pre"
+        ]
+      },
+      "steps": [
+        {
+          "id": "in1",
+          "type": "code",
+          "parameters": {
+            "code": "proc sql; create table w as select a from t; quit;",
+            "dependencies": []
+          },
+          "label": "Consulta"
+        }
+      ],
+      "ports": [],
+      "connectors": []
+    }
+  ],
+  "ports": [],
+  "connectors": []
+}

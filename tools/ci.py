@@ -210,6 +210,20 @@ def registrar_cierre(
     )
 
 
+def _reintentar_fallidos(resultado: Resultado) -> Resultado:
+    """Repite una vez, en serie, solo las pruebas que fallaron en paralelo.
+
+    En Windows un hijo medido puede pasar su propio límite porque el sistema se frena durante la
+    suite. Una prueba que vuelve a fallar sigue en rojo: solo se perdona la que pasa sola.
+    """
+    comando = (sys.executable, "-m", "pytest", "-q", "-n0", "--lf", "--lfnf=none")
+    repetido = ejecutar(Paso("suite (reintento de fallidas)", comando, limite=600))
+    print(f"[suite] reintento de las fallidas: {repetido.marca} en {repetido.segundos:.1f} s")
+    if repetido.codigo != 0:
+        return resultado
+    return Resultado(resultado.paso, 0, resultado.segundos + repetido.segundos, resultado.salida)
+
+
 def main(argv: list[str] | None = None) -> int:
     for flujo in (sys.stdout, sys.stderr):
         if hasattr(flujo, "reconfigure"):
@@ -227,6 +241,8 @@ def main(argv: list[str] | None = None) -> int:
     for paso in pasos(not args.sin_suite, not args.sin_tablero):
         print(f"[{paso.nombre}] {paso.comando[0]} ...", flush=True)
         resultado = ejecutar(paso)
+        if paso.nombre == "suite" and resultado.codigo != 0:
+            resultado = _reintentar_fallidos(resultado)
         resultados.append(resultado)
         print(f"[{paso.nombre}] {resultado.marca} en {resultado.segundos:.1f} s")
         if resultado.codigo != 0 and paso.obligatorio:

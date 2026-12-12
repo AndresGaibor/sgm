@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "type": "job",
+  "id": "raiz",
+  "steps": [
+    {
+      "id": "imp",
+      "type": "import",
+      "parameters": {
+        "code": "proc import datafile='entrada.csv' out=work.datos dbms=csv replace; getnames=yes; run;",
+        "dependencies": [],
+        "fileType": "CSV",
+        "delimiterOption": ",",
+        "getnamesOption": true,
+        "dataRowOption": 2,
+        "guessingRowsOption": 100,
+        "outputName": "datos"
+      },
+      "label": "Importar"
+    },
+    {
+      "id": "uso",
+      "type": "code",
+      "parameters": {
+        "code": "proc sort data=work.datos; by a; run;",
+        "dependencies": [
+          "imp"
+        ]
+      },
+      "label": "Ordenar"
+    }
+  ],
+  "ports": [],
+  "connectors": []
+}
