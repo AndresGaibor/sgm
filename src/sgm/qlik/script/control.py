@@ -7,10 +7,12 @@ puede hacer (comandos del sistema, correo) queda como pendiente con su código.
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 
 from sgm.control import modelo as m
 from sgm.ir.models import Evidence, Operator
+from sgm.qlik.expresiones import render
 from sgm.qlik.script.contexto import Contexto
 from sgm.qlik.script.control_expr import traducir
 from sgm.qlik.script.datos_lectura import _conexion
@@ -43,7 +45,8 @@ def _asignar(n: m.AsignarVar, ctx: Contexto) -> list[Sentencia]:
     if isinstance(n.valor, m.Plantilla):
         texto = _texto_plantilla(n.valor)
         if "%" in texto:
-            res = traducir_macro(texto, n)
+            crudo = "".join(x if isinstance(x, str) else f"&{x.name}." for x in n.valor.partes)
+            res = traducir_macro(crudo, n)
             if res is not None:
                 return [Sentencia(f"LET {nombre} = {res.texto};", n.evidence, res.estado,
                                   res.codigos[0] if res.codigos else None,
@@ -70,6 +73,10 @@ def _desde_datos(n: m.VarDesdeDatos, ctx: Contexto) -> list[Sentencia]:
     tabla = ctx.tabla_de.get(n.operador)
     if tabla is None:
         return [_pend(ctx, n, "Q-VARIABLE-SIN-TABLA", f"la tabla de {n.operador} no existe")]
+    de_sql = (n.operador in ctx.plan.graph
+              and ctx.plan.graph.operator(n.operador).kind == "set_variable")
+    if not de_sql and not re.fullmatch(r"\w+", n.columna.strip()):
+        return _desde_expresion(n, ctx, tabla)
     col = ctx.grafias(n.columna)
     if n.modo in {"primera", "ultima"}:
         fila = 0 if n.modo == "primera" else -1
@@ -78,9 +85,28 @@ def _desde_datos(n: m.VarDesdeDatos, ctx: Contexto) -> list[Sentencia]:
     tmp = ctx.temporal()
     sep = literal(n.separador or "")
     return [
-        Sentencia(f"[{tmp}]:\nLOAD Concat([{col}], {sep}) AS [_v]\nRESIDENT [{tabla}];",
-                  n.evidence),
+        Sentencia(
+            f"[{tmp}]:\nNoConcatenate\nLOAD Concat([{col}], {sep}) AS [_v]\nRESIDENT [{tabla}];",
+            n.evidence),
         Sentencia(f"LET {n.nombre} = Peek('_v', 0, {literal(tmp)});", n.evidence),
+        Sentencia(f"DROP TABLE [{tmp}];"),
+        *ctx.consumir(tabla),
+    ]
+
+
+def _desde_expresion(n: m.VarDesdeDatos, ctx: Contexto, tabla: str) -> list[Sentencia]:
+    """Valor que es una expresión sobre la tabla (`CALL SYMPUT('v', f(col))`): carga auxiliar."""
+    res = render(n.columna, "script", columna=lambda _t, c: ctx.grafias(c),
+                 formatos={f.nombre: f for f in ctx.plan.formatos})
+    if res.texto is None:
+        return [_pend(ctx, n, res.codigos[0], "; ".join(res.notas))]
+    tmp = ctx.temporal()
+    fila = 0 if n.modo == "primera" else -1
+    return [
+        Sentencia(f"[{tmp}]:\nNoConcatenate\nLOAD {res.texto} AS [_v]\nRESIDENT [{tabla}];",
+                  n.evidence, res.estado,
+                  res.codigos[0] if res.codigos else None, "; ".join(res.notas) or None),
+        Sentencia(f"LET {n.nombre} = Peek('_v', {fila}, {literal(tmp)});", n.evidence),
         Sentencia(f"DROP TABLE [{tmp}];"),
         *ctx.consumir(tabla),
     ]

@@ -43,6 +43,8 @@ from sgm.ir.models import Evidence, Operator
 
 _REF = re.compile(r"&([A-Za-z_]\w*)\.?")
 _SYMPUT = re.compile(r"(?is)\bcall\s+symputx?\s*\(\s*(['\"])(\w+)\1\s*,\s*(\w+)\s*[,)]")
+_SYMPUT_LITERAL = re.compile(
+    r"""(?is)\bcall\s+symputx?\s*\(\s*(['"])(\w+)\1\s*,\s*(['"])(.*?)\3\s*\)""")
 _SYMPUT_DINAMICO = re.compile(r"(?is)\bcall\s+symputx?\s*\(")
 _EXECUTE = re.compile(r"(?is)\bcall\s+execute\s*\(\s*(\w+)\s*\)")
 _LET_DINAMICO = re.compile(r"(?is)^\s*%let\s+(\w+)\s*=\s*(.*?)\s*;?\s*$")
@@ -79,7 +81,7 @@ def _declaraciones(step: Global, ev: Evidence) -> list[Nodo]:
 
 def _global(step: Global, ev: Evidence) -> list[Nodo]:
     texto = step.text.strip()
-    if _REMOTO.match(texto) or re.match(r"(?i)^(run|quit)\b", texto):
+    if _REMOTO.match(texto) or re.match(r"(?i)^(run|quit|end)\b", texto):
         return []  # SAS/CONNECT se aplana: el cuerpo ya está en el bloque actual
     if _ABORTO.match(texto):
         return [Abortar(None, texto[:80], ev)]
@@ -174,10 +176,17 @@ def _proc(step: Proc, operadores: list[Operator], ev: Evidence) -> list[Nodo]:
 
 
 def _symput(step: MacroDynamic, ultimo: str, ev: Evidence) -> list[Nodo]:
-    """`CALL SYMPUT` llega como fragmento dinámico justo después del DATA step que lo contiene."""
-    if m := _SYMPUT.search(step.text):
-        return [VarDesdeDatos(m.group(2).lower(), ultimo, m.group(3), "ultima", None, ev)]
-    return [Pendiente(step.text, "P-SYMPUT-DINAMICO", "nombre o valor sin columna simple", ev)]
+    """`CALL SYMPUT` llega como fragmento dinámico justo después del DATA step que lo contiene.
+
+    El valor puede ser una columna (`Peek`) o una expresión sobre las columnas de la última fila
+    (el destino la evalúa con una carga auxiliar); el nombre debe ser un literal."""
+    abre, cierra = step.text.find("("), step.text.rfind(")")
+    args = split_top(step.text[abre + 1 : cierra]) if 0 <= abre < cierra else []
+    nombre = re.fullmatch(r"""\s*(['"])(\w+)\1\s*""", args[0]) if args else None
+    if nombre and len(args) >= 2 and ultimo:
+        return [VarDesdeDatos(nombre.group(2).lower(), ultimo, args[1].strip(), "ultima", None, ev)]
+    motivo = "nombre no literal o sin tabla de origen"
+    return [Pendiente(step.text, "P-SYMPUT-DINAMICO", motivo, ev)]
 
 
 def hoja(
@@ -207,10 +216,15 @@ def hoja(
     if isinstance(step, MacroCall):
         return [_llamada(step, ev)]
     if isinstance(step, MacroDynamic):
+        if _CONFIG.match(step.text):
+            return [Configuracion(step.text, ev)]
         if let := _LET_DINAMICO.match(step.text):
             expr, pendiente = parse_macro_expr(let.group(2), ev)
             if pendiente is None:
                 return [AsignarVar(let.group(1).lower(), expr, "global", ev)]
+        if literal := _SYMPUT_LITERAL.search(step.text):
+            return [AsignarVar(literal.group(2).lower(), plantilla(literal.group(4), ev),
+                               "global", ev)]
         if _SYMPUT_DINAMICO.search(step.text):
             return _symput(step, ultimo, ev)
         if step.detail.startswith(_ABRE_CONTROL):

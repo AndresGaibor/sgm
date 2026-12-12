@@ -54,3 +54,263 @@ entries:
     estado: no_usada
     contexto: [script]
     nota: Solo Script; no se declara disponible en DataFlow Calculate fields.
+  - id: avg
+    nombre: Avg
+    fuente: statistical-aggregation-functions.md
+    estado: usada
+    contexto: [script]
+  - id: capitalize
+    nombre: Capitalize
+    fuente: string-functions.md
+    estado: usada
+    contexto: [script]
+  - id: ceil
+    nombre: Ceil
+    fuente: general-numeric-functions.md
+    estado: usada
+    contexto: [script]
+  - id: coalesce
+    nombre: Coalesce
+    fuente: coalesce.md
+    estado: usada
+    contexto: [script]
+  - id: concat
+    nombre: Concat
+    fuente: concat.md
+    estado: usada
+    contexto: [script]
+  - id: count
+    nombre: Count
+    fuente: counter-aggregation-functions.md
+    estado: usada
+    contexto: [script]
+  - id: date
+    nombre: Date
+    fuente: formatting-functions.md
+    estado: usada
+    contexto: [script]
+  - id: day
+    nombre: Day
+    fuente: day.md
+    estado: usada
+    contexto: [script]
+  - id: exp
+    nombre: Exp
+    fuente: exp.md
+    estado: usada
+    contexto: [script]
+  - id: fabs
+    nombre: Fabs
+    fuente: general-numeric-functions.md
+    estado: usada
+    contexto: [script]
+  - id: floor
+    nombre: Floor
+    fuente: general-numeric-functions.md
+    estado: usada
+    contexto: [script]
+  - id: if
+    nombre: If
+    fuente: conditional-functions.md
+    estado: usada
+    contexto: [script]
+  - id: index
+    nombre: Index
+    fuente: string-functions.md
+    estado: usada
+    contexto: [script]
+  - id: isnull
+    nombre: IsNull
+    fuente: null-functions.md
+    estado: usada
+    contexto: [script]
+  - id: ltrim
+    nombre: LTrim
+    fuente: string-functions.md
+    estado: usada
+    contexto: [script]
+  - id: len
+    nombre: Len
+    fuente: string-functions.md
+    estado: usada
+    contexto: [script]
+  - id: log
+    nombre: Log
+    fuente: log.md
+    estado: usada
+    contexto: [script]
+  - id: log10
+    nombre: Log10
+    fuente: log10.md
+    estado: usada
+    contexto: [script]
+  - id: lower
+    nombre: Lower
+    fuente: string-functions.md
+    estado: usada
+    contexto: [script]
+  - id: match
+    nombre: Match
+    fuente: match.md
+    estado: usada
+    contexto: [script]
+  - id: max
+    nombre: Max
+    fuente: basic-aggregation-functions.md
+    estado: usada
+    contexto: [script]
+  - id: mid
+    nombre: Mid
+    fuente: string-functions.md
+    estado: usada
+    contexto: [script]
+  - id: min
+    nombre: Min
+    fuente: basic-aggregation-functions.md
+    estado: usada
+    contexto: [script]
+  - id: mod
+    nombre: Mod
+    fuente: general-numeric-functions.md
+    estado: usada
+    contexto: [script]
+  - id: month
+    nombre: Month
+    fuente: month.md
+    estado: usada
+    contexto: [script]
+  - id: monthend
+    nombre: MonthEnd
+    fuente: monthend.md
+    estado: usada
+    contexto: [script]
+  - id: monthstart
+    nombre: MonthStart
+    fuente: monthstart.md
+    estado: usada
+    contexto: [script]
+  - id: noofrows
+    nombre: NoOfRows
+    fuente: noofrows.md
+    estado: usada
+    contexto: [script]
+  - id: nooftables
+    nombre: NoOfTables
+    fuente: table-functions.md
+    estado: usada
+    contexto: [script]
+  - id: num
+    nombre: Num
+    fuente: formatting-functions.md
+    estado: usada
+    contexto: [script]
+  - id: num-hash
+    nombre: Num#
+    fuente: interpretation-functions.md
+    estado: usada
+    contexto: [script]
+  - id: purgechar
+    nombre: PurgeChar
+    fuente: string-functions.md
+    estado: usada
+    contexto: [script]
+  - id: rtrim
+    nombre: RTrim
+    fuente: string-functions.md
+    estado: usada
+    contexto: [script]
+  - id: rangeavg
+    nombre: RangeAvg
+    fuente: range-functions.md
+    estado: usada
+    contexto: [script]
+  - id: rangemax
+    nombre: RangeMax
+    fuente: range-functions.md
+    estado: usada
+    contexto: [script]
+  - id: rangesum
+    nombre: RangeSum
+    fuente: range-functions.md
+    estado: usada
+    contexto: [script]
+  - id: repeat
+    nombre: Repeat
+    fuente: string-functions.md
+    estado: usada
+    contexto: [script]
+  - id: replace
+    nombre: Replace
+    fuente: string-functions.md
+    estado: usada
+    contexto: [script]
+  - id: round
+    nombre: Round
+    fuente: general-numeric-functions.md
+    estado: usada
+    contexto: [script]
+  - id: sign
+    nombre: Sign
+    fuente: general-numeric-functions.md
+    estado: usada
+    contexto: [script]
+  - id: sqrt
+    nombre: Sqrt
+    fuente: sqrt.md
+    estado: usada
+    contexto: [script]
+  - id: stdev
+    nombre: Stdev
+    fuente: statistical-aggregation-functions.md
+    estado: usada
+    contexto: [script]
+  - id: subfield
+    nombre: SubField
+    fuente: string-functions.md
+    estado: usada
+    contexto: [script]
+  - id: sum
+    nombre: Sum
+    fuente: sum.md
+    estado: usada
+    contexto: [script]
+  - id: tablename
+    nombre: TableName
+    fuente: table-functions.md
+    estado: usada
+    contexto: [script]
+  - id: text
+    nombre: Text
+    fuente: formatting-functions.md
+    estado: usada
+    contexto: [script]
+  - id: today
+    nombre: Today
+    fuente: today.md
+    estado: usada
+    contexto: [script]
+  - id: trim
+    nombre: Trim
+    fuente: string-functions.md
+    estado: usada
+    contexto: [script]
+  - id: upper
+    nombre: Upper
+    fuente: string-functions.md
+    estado: usada
+    contexto: [script]
+  - id: wildmatch
+    nombre: WildMatch
+    fuente: wildmatch.md
+    estado: usada
+    contexto: [script]
+  - id: year
+    nombre: Year
+    fuente: year.md
+    estado: usada
+    contexto: [script]
+  - id: null-function
+    nombre: "Null"
+    fuente: null-functions.md
+    estado: usada
+    contexto: [script]

@@ -44,6 +44,8 @@ def pendientes_md(programa: Programa) -> str:
         lineas += [f"| `{s.codigo}` | {_linea_sas(s)} | {_celda(s.motivo)} |" for s in pendientes]
     else:
         lineas.append("Ninguno.")
+    lineas += ["", "## Validación estática", ""]
+    lineas += [f"- {v}" for v in programa.validacion] or ["Sin hallazgos de bloques."]
     lineas += ["", "## Traducciones parciales", ""]
     if parciales:
         lineas += ["| Código | Línea SAS | Motivo |", "|---|---|---|"]

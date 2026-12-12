@@ -63,9 +63,7 @@ def leer(op: Operator, ctx: Contexto) -> list[Sentencia]:
     ev = ctx.evidencia(op)
     productor = [src for src, _ in ctx.preds[op.id] if src in ctx.tabla_de]
     if productor:  # relee un dataset que el programa ya produjo: misma tabla
-        tabla = ctx.tabla_de[productor[0]]
-        ctx.tabla_de[op.id] = tabla
-        ctx.usos_restantes[tabla] = ctx.usos_restantes.get(tabla, 1) + len(ctx.succs[op.id]) - 1
+        ctx.enlazar(op, ctx.tabla_de[productor[0]])
         return []
     if op.status == "hueco":
         return [ctx.pendiente(op, str(op.params.get("pending_code") or "Q-LECTURA-SIN-REGLA"),
@@ -81,7 +79,7 @@ def leer(op: Operator, ctx: Contexto) -> list[Sentencia]:
     sql = op.params.get("sql")
     if sql:
         motor = str(op.params.get("engine") or "impala")
-        texto = f"[{tabla}]:\nLOAD *;\nSQL {plantilla_texto(str(sql))};"
+        texto = f"[{tabla}]:\nNoConcatenate\nLOAD *;\nSQL {plantilla_texto(str(sql))};"
         ctx.registrar(op, tabla, None)
         _usos_de_fuente(ctx, tabla, dataset)
         return [Sentencia(_conexion(ctx, motor, op.params.get("connection_alias")), ev),
@@ -89,7 +87,7 @@ def leer(op: Operator, ctx: Contexto) -> list[Sentencia]:
     ruta = f"{_variable_ruta(ctx, dataset)}/{tabla_de_dataset(dataset).split('.')[-1]}.qvd"
     ctx.registrar(op, tabla, None)
     _usos_de_fuente(ctx, tabla, dataset)
-    return [Sentencia(f"[{tabla}]:\nLOAD *\nFROM [{ruta}] (qvd);", ev, "parcial",
+    return [Sentencia(f"[{tabla}]:\nNoConcatenate\nLOAD *\nFROM [{ruta}] (qvd);", ev, "parcial",
                       "Q-LECTURA-QVD",
                       "se supone un QVD con el nombre de la tabla; SAS lee una biblioteca de "
                       "archivos SAS")]
@@ -124,7 +122,7 @@ def leer_archivo(op: Operator, ctx: Contexto) -> list[Sentencia]:
     nombres = [str(n) for n in op.params.get("input_names", [])]
     campos = ", ".join(f"[{ctx.grafias(n)}]" for n in nombres) if nombres else "*"
     ctx.registrar(op, tabla, [ctx.grafias(n) for n in nombres] or None)
-    texto = f"[{tabla}]:\nLOAD {campos}\nFROM [{ruta}] {opciones};"
+    texto = f"[{tabla}]:\nNoConcatenate\nLOAD {campos}\nFROM [{ruta}] {opciones};"
     estado = "parcial" if nombres and op.params.get("file_format") else "soportado"
     return [Sentencia(texto, ev, estado)]
 
@@ -138,7 +136,7 @@ def leer_en_linea(op: Operator, ctx: Contexto) -> list[Sentencia]:
     tabla = ctx.temporal()
     cuerpo = "\n".join(", ".join(str(v) for v in fila) for fila in filas)
     ctx.registrar(op, tabla, columnas)
-    texto = f"[{tabla}]:\nLOAD * INLINE [\n{', '.join(columnas)}\n{cuerpo}\n];"
+    texto = f"[{tabla}]:\nNoConcatenate\nLOAD * INLINE [\n{', '.join(columnas)}\n{cuerpo}\n];"
     return [Sentencia(texto, ev, "parcial", "Q-INLINE-COMILLAS",
                       "los valores de texto de INLINE llevan las comillas del SQL original")]
 

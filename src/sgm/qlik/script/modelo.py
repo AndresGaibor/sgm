@@ -47,6 +47,7 @@ class Programa:
     conexiones: dict[str, str] = field(default_factory=dict)  # variable -> descripción
     rutas: dict[str, str] = field(default_factory=dict)  # variable -> descripción
     decisiones: list[str] = field(default_factory=list)
+    validacion: list[str] = field(default_factory=list)  # hallazgos de bloques del validador
 
     def sentencias(self) -> list[Sentencia]:
         return [s for seccion in self.secciones for s in seccion.sentencias]

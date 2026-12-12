@@ -31,6 +31,11 @@ _COMPARADORES = {
     ">": ">", "gt": ">", "<": "<", "lt": "<", ">=": ">=", "ge": ">=", "<=": "<=", "le": "<=",
 }
 _ENVOLTORIOS = {"%str", "%nrstr", "%eval", "%sysevalf", "%quote", "%nrquote", "%bquote"}
+# Funciones de macro con la misma firma que la de datos (mcrolref, «Macro Functions»).
+_FUNCIONES_MACRO = {"%upcase": "upcase", "%lowcase": "lowcase", "%length": "length",
+                    "%substr": "substr", "%trim": "trim", "%left": "left", "%scan": "scan",
+                    "%index": "index", "%qupcase": "upcase", "%qlowcase": "lowcase",
+                    "%qsubstr": "substr", "%qtrim": "trim", "%qleft": "left"}
 
 
 class _NoEntendido(Exception):
@@ -189,6 +194,8 @@ class _Parser:
         args = self._args()
         if nombre in _ENVOLTORIOS and len(args) == 1:
             return args[0]
+        if nombre in _FUNCIONES_MACRO:
+            return Call(_FUNCIONES_MACRO[nombre], tuple(args), self.ev)
         if nombre in {"%sysfunc", "%qsysfunc"} and args and isinstance(args[0], Call):
             return args[0]
         if nombre in {"%sysfunc", "%qsysfunc"} and args and isinstance(args[0], Lit):

@@ -22,11 +22,18 @@ PAGINAS: dict[str, str] = {
     "Today": "today", "Year": "year", "Month": "month", "Day": "day",
     "MakeDate": "makedate", "AddMonths": "addmonths",
     "MonthStart": "monthstart", "MonthEnd": "monthend",
-    "Coalesce": "coalesce", "If": "conditional-functions", "Match": "match",
+    "Coalesce": "coalesce", "Null": "null-functions", "If": "conditional-functions",
+    "Match": "match",
     "WildMatch": "wildmatch", "IsNull": "null-functions",
     "Num": "formatting-functions", "Date": "formatting-functions", "Text": "formatting-functions",
     "Num#": "interpretation-functions", "Date#": "date-hash",
     "RowNo": "rowno", "ApplyMap": "applymap", "Peek": "peek", "Previous": "previous",
+    # Agregados de LOAD … GROUP BY, tablas y listas: los emite el script, no las expresiones.
+    "Sum": "sum", "Count": "counter-aggregation-functions",
+    "Avg": "statistical-aggregation-functions",
+    "Stdev": "statistical-aggregation-functions", "Min": "basic-aggregation-functions",
+    "Max": "basic-aggregation-functions", "Concat": "concat",
+    "NoOfRows": "noofrows", "NoOfTables": "table-functions", "TableName": "table-functions",
 }
 
 # Funciones que solo existen en el script de carga (catálogo `rules/qlik/catalogo/funciones.yaml`,

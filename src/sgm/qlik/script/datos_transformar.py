@@ -60,9 +60,7 @@ def _filtro_de_banderas(op: Operator, ctx: Contexto, entrada: str) -> list[Sente
         for src, _ in ctx.preds[op.id] if src in ctx.plan.graph
     )
     if solo_y and union_interna:
-        ctx.tabla_de[op.id] = entrada
-        ctx.usos_restantes[entrada] = ctx.usos_restantes.get(entrada, 1) + max(
-            0, len(ctx.succs[op.id]) - 1)
+        ctx.enlazar(op, entrada)
         return []
     return [ctx.pendiente(op, "Q-IN-FLAG-SIN-EQUIVALENTE",
                           "la condición usa banderas IN= de un MERGE que Qlik no conserva")]
@@ -112,14 +110,34 @@ def _asignacion(op: Operator, ctx: Contexto, entrada: str, a: dict) -> tuple[str
     return objetivo, texto, estado, motivo
 
 
+def _generar(op: Operator, ctx: Contexto) -> list[Sentencia]:
+    """DATA step sin `SET`: una sola fila con las variables asignadas (`AUTOGENERATE 1`)."""
+    lista, campos, estado, motivos = [], [], "soportado", []
+    for a in op.params.get("assignments", []):
+        objetivo, texto, est, motivo = _asignacion(op, ctx, "", a)
+        if est == "pendiente":
+            return [ctx.pendiente(op, motivo.split(":")[0], motivo)]
+        lista.append(f"{texto} AS [{objetivo}]")
+        campos.append(objetivo)
+        estado = _unir_estado(estado, est)
+        if motivo:
+            motivos.append(motivo)
+    salida = ctx.tabla_salida(op)
+    ctx.registrar(op, salida, campos)
+    return [Sentencia(f"[{salida}]:\nNoConcatenate\nLOAD {', '.join(lista)}\nAUTOGENERATE 1;",
+                      ctx.evidencia(op), estado, None, "; ".join(motivos) or None)]
+
+
 def derivar(op: Operator, ctx: Contexto) -> list[Sentencia]:
     entrada = _entrada(op, ctx)
     if entrada is None:
+        if op.params.get("assignments") and not ctx.preds[op.id]:
+            return _generar(op, ctx)
+        if not op.params.get("assignments") and not ctx.preds[op.id]:
+            return []  # un DATA step sin entrada ni asignaciones (`data _null_; format …`)
         return _sin_entrada(op, ctx)
     if not op.params.get("assignments"):  # sin columnas que calcular: la misma tabla
-        ctx.tabla_de[op.id] = entrada
-        ctx.usos_restantes[entrada] = ctx.usos_restantes.get(entrada, 1) + max(
-            0, len(ctx.succs[op.id]) - 1)
+        ctx.enlazar(op, entrada)
         return []
     agrega = op.params.get("modo") == "agrega"
     previos = ctx.campos.get(entrada)

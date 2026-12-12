@@ -13,8 +13,32 @@ from sgm.qlik.script.contexto import Contexto
 from sgm.qlik.script.control import traducir_bloque
 from sgm.qlik.script.datos import traducir_operador
 from sgm.qlik.script.modelo import Programa, Seccion, Sentencia
+from sgm.qlik.script.validar import validar_programa
 
 ENTORNO = "$(Must_Include=lib://sgm_config/entorno.qvs);"
+
+
+def _datos_leidos_por_variables(b: m.Bloque, plan: Plan) -> list[str]:
+    """Operadores cuya tabla lee un `VarDesdeDatos` que no nace de un `set_variable`
+    (`CALL SYMPUT`): cuentan como un consumidor más al decidir cuándo liberar la tabla."""
+    ids: list[str] = []
+
+    def visitar(n) -> None:
+        if isinstance(n, m.VarDesdeDatos):
+            if n.operador in plan.graph and plan.graph.operator(n.operador).kind != "set_variable":
+                ids.append(n.operador)
+        elif isinstance(n, m.Bloque):
+            for hijo in n.cuerpo:
+                visitar(hijo)
+        elif isinstance(n, m.Si):
+            visitar(n.entonces)
+            if n.sino is not None:
+                visitar(n.sino)
+        elif isinstance(n, (m.Repetir, m.RepetirMientras)):
+            visitar(n.cuerpo)
+
+    visitar(b)
+    return ids
 
 
 def _ids_en_control(b: m.Bloque) -> set[str]:
@@ -121,8 +145,11 @@ def emitir_plan(
             salida += emitir_op(op_id)
         return salida
 
+    for nodo_id in _datos_leidos_por_variables(control, plan):
+        ctx.usos_extra[nodo_id] += 1
     cuerpo = traducir_bloque(control, ctx, datos)
     cuerpo += [s for op_id in sorted(extras - ctx.emitidos) for s in emitir_op(op_id)]
     cabecera = [Sentencia("SET ErrorMode = 1;"), Sentencia(ENTORNO)]
     programa.secciones = _dividir(programa.nombre, [*cabecera, *cuerpo], bloques)
+    programa.validacion = [f"{h.codigo}: {h.motivo}" for h in validar_programa(programa)]
     return programa

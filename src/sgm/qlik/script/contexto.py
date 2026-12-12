@@ -32,6 +32,8 @@ class Contexto:
             self.preds[edge.dst].append((edge.src, edge.dataset))
             self.succs[edge.src].append(edge.dst)
         self.usos_restantes: dict[str, int] = {}
+        # Consumidores que no son operadores: cada `VarDesdeDatos` lee su tabla con `Peek`.
+        self.usos_extra: dict[str, int] = defaultdict(int)
         self.usos_fuente: dict[str, int] = defaultdict(int)  # dataset externo -> consumidores
         for op in plan.graph.operators():
             if op.kind == "read" and not self.preds[op.id] and op.params.get("dataset"):
@@ -86,6 +88,14 @@ class Contexto:
             return None
         return self.tabla_de.get(sintetica.id)
 
+    def enlazar(self, op: Operator, tabla: str) -> None:
+        """`op` no crea tabla: sus consumidores leen la misma que su productor."""
+        self.tabla_de[op.id] = tabla
+        self.usos_restantes[tabla] = (
+            self.usos_restantes.get(tabla, 1)
+            + max(0, len(self.succs[op.id]) - 1) + self.usos_extra[op.id]
+        )
+
     def consumir(self, tabla: str) -> list[Sentencia]:
         """Cuenta un uso de `tabla`; en el último uso la libera con `DROP TABLE`."""
         restantes = self.usos_restantes.get(tabla)
@@ -101,7 +111,7 @@ class Contexto:
             campos = [self.grafias(c.name) for c in op.schema]  # esquema de la pasada 9
         self.tabla_de[op.id] = tabla
         self.campos[tabla] = campos
-        self.usos_restantes[tabla] = max(1, len(self.succs[op.id]))
+        self.usos_restantes[tabla] = max(1, len(self.succs[op.id])) + self.usos_extra[op.id]
 
     # --- esquema y tipos --------------------------------------------------------------
     def tipos(self, op: Operator) -> dict[str, str]:
