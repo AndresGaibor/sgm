@@ -9971,3 +9971,9 @@ Corpus real, 4.424 proyectos (últimas versiones), `--workers 8`, líneas ponder
 - `simulador/proyeccion.py: ordenar` acepta `desc`/`asc` y la posición del campo (`load-statement.md`).
 - Corpus Qlik: 197 → 200 de 320 casos traducibles coinciden (62,5 %; meta 90 %); 3 casos salen de
   `qlik_pendientes.yaml`.
+
+## Hito 408 (2026-12-14). Publicación de los dos cambios OpenSpec pendientes
+
+- Se versionan los 10 archivos de `acelerar-ciclo-de-pruebas` y `subconsulta-from-y-escalares`
+  por petición expresa de publicar todo. No cambia el código ni el estado de las tareas.
+- Controles de cierre: Ruff y `tools/ci.py`. Sin cambios en las métricas del producto.
