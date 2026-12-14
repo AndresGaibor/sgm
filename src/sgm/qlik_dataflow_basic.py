@@ -6,7 +6,7 @@ import re
 from copy import deepcopy
 from typing import Any
 
-from sgm.ir.models import Evidence
+from sgm.ir.models import Column, Evidence
 from sgm.qlik_dataflow_conditionals import (
     conditional_qlik_expression,
     text_assignment_fits,
@@ -77,7 +77,10 @@ def _node(node_id: str, kind: str, params: dict, evidence: list[Evidence]) -> Da
 
 
 def _derive_nodes(
-    node_id: str, params: dict[str, Any], evidence: list[Evidence]
+    node_id: str,
+    params: dict[str, Any],
+    evidence: list[Evidence],
+    input_schema: list[Column] | None = None,
 ) -> list[DataFlowNode]:
     assignments = params.get("assignments")
     if not isinstance(assignments, list) or not assignments:
@@ -112,7 +115,11 @@ def _derive_nodes(
         elif isinstance(expression, str) and "conditional" in assignment:
             translated = conditional_qlik_expression(expression, conditional)
         else:
-            translated = _qlik_expression(expression) if isinstance(expression, str) else None
+            translated = (
+                _qlik_expression(expression, input_schema)
+                if isinstance(expression, str)
+                else None
+            )
         left = (
             re.fullmatch(
                 r"(?i)LEFT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)", expression.strip()
@@ -208,6 +215,11 @@ def _derive_nodes(
             notes[2] = (
                 "PROPCASE se limita a un campo simple y delimitadores por defecto. "
                 "La semántica de delimitadores, locale, charset y missing debe validarse en Qlik."
+            )
+        elif isinstance(expression, str) and re.match(r"(?i)CATS\s*\(", expression.strip()):
+            notes[2] = (
+                "CATS se limita a campos de texto simples con tipo demostrado; la conversión de "
+                "missing SAS a NULL Qlik, la longitud y la codificación deben validarse en Qlik."
             )
         elif left is not None:
             notes[2] = (

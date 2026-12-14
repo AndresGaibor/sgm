@@ -1,5 +1,14 @@
 # PROGRESS
 
+## Hito 385 (2026-12-14). Mapear CATS con campos de texto demostrados
+
+- Se añade un mapeo parcial de `CATS(campo1, campo2, ...)` para dos a cinco campos simples cuyo esquema de entrada demuestra tipo `String` con fuente `catalog`, `file_header` o `derived`. Emite `Trim([campo1]) & Trim([campo2]) ...`, conservando la regla SAS de quitar blancos iniciales y finales en argumentos de texto.
+- Sin esquema, con campo numérico/desconocido, argumentos anidados o más de cinco campos, `CATS` conserva `Pending:derive`. `CAT`, `CATX`, literales y conversión automática de argumentos numéricos no se incluyen; la longitud de salida, charset y missing/NULL requieren validación real. Evidencia: SAS LEFUNCTIONSREF p. 503; Qlik documenta [`Trim`](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Scripting/StringFunctions/Trim.htm), el operador [`&`](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Scripting/Operators/StringOperators.htm) y expresiones del componente [`Calculate fields`](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DataFlow/data-flow-processor-calculate-fields.htm).
+- La búsqueda textual en `tests/fixtures/sas/client/client_large.sas` encontró 124 coincidencias de `CATS`; no se afirma que todas satisfagan los límites del mapeo. Los 388 casos del corpus no contienen llamadas `CATS`, de modo que la cobertura integral no aumenta en este hito: **202/388 (52,06%)** sin esquemas y **207/388 (53,35%)** al aplicar esquemas completos de `caso.yaml`; sin pérdidas.
+- TDD: la prueba positiva con dos campos String falló antes del cambio; ahora pasa y se serializa a `.dfw`. Las formas sin esquema, con fuente no demostrada o campo no String permanecen pendientes. Suite DataFlow focal: **137 aprobadas**; Ruff focal limpio.
+- CI integral `uv run python tools/ci.py`: todo verde; **7.348 aprobadas, 655 omitidas, 145 xfailed**, Ruff, cruces del corpus, oráculo y tablero.
+- Sin OpenSpec ni ejecución de SAS, Qlik o tenant. Cambios aislados en `feature/sgm-sas-to-qlik-dataflow`; sin modificar `main` ni Talend y sin push.
+
 ## Hito 384 (2026-12-11). Ampliar MIN/MAX con tipos numéricos demostrados
 
 - `aggregate_node` acepta `MIN(campo)`/`MAX(campo)` simples solo con tipo numérico demostrado y alias simple. Para `GROUP BY`, genera operaciones Qlik Aggregate `Minimum`/`Maximum`; sin grupo, genera Qlik Script `Min`/`Max`.

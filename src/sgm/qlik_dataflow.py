@@ -202,7 +202,9 @@ def _nodes_for(
                             evidence=list(operator.evidence),
                         )
                     ]
-            return _derive_nodes(operator.id, operator.params, operator.evidence)
+            return _derive_nodes(
+                operator.id, operator.params, operator.evidence, input_schema
+            )
         if operator.kind == "join":
             mapped = join_node(operator.id, operator.params, operator.evidence, input_order)
             return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
@@ -264,7 +266,14 @@ def _nodes_for(
                 {"assignments", "outputs"}
             ):
                 continue
-            nodes.extend(_derive_nodes(step_id, step_params, operator.evidence))
+            nodes.extend(
+                _derive_nodes(
+                    step_id,
+                    step_params,
+                    operator.evidence,
+                    input_schema if index == 1 else None,
+                )
+            )
             schema_fields = None
         elif kind == "join":
             mapped = join_node(
