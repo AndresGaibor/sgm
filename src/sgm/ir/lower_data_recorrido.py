@@ -261,7 +261,8 @@ class _Recorrido:
         del bucle (hasta su `END`, en `fin`) no genera operadores aparte."""
         operador = self.b.op(
             "unsupported",
-            {"statement": self.stmts[index].text, "reason": reason, "codigo": codigo},
+            {"statement": self.stmts[index].text, "reason": reason, "codigo": codigo,
+             "body": [s.text for s in self.stmts[index + 1:fin]]},
             statement_ev,
             status="hueco",
             notes=[motivo],

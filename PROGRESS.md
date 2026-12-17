@@ -1,5 +1,17 @@
 # PROGRESS
 
+## Hito 424q (2026-12-17). Bucles numericos acotados
+
+- Se conserva el cuerpo de DO no traducido en la IR y se proponen scripts para incrementos
+  simples con DO UNTIL y DO iterativo de limite variable. DO WHILE multiplicativo se representa
+  para valores positivos que progresan al limite. Los casos restantes siguen pendientes.
+- Corpus fijo: 364/388 (93,81%) frente a 361/388 (93,04%), +0,77 puntos porcentuales.
+  Componentes serializables 383/614. Cero errores de compilacion. La meta de incremento superior
+  a tres puntos de este hito sigue pendiente.
+- Los scripts son candidatos parciales. Requieren comprobar tipos, missing, colisiones de campos,
+  nombres Resident y terminacion en Qlik. No se valido en tenant.
+- Pruebas focales, Ruff y CI local aprobados. Sin OpenSpec ni conexion al tenant.
+
 ## Hito 423q (2026-12-17). Estado entre filas y candidatos de union
 
 - Se incorporan candidatos Qlik Script para MERGE BY y UPDATE de clave simple, LAG/DIF de una posicion, acumulacion y ordenacion acotadas, y rutas DUPOUT. Se amplian SUBSTR como pseudovariable con longitud declarada y YRDIF con AGE. Se admiten entradas multiples declaradas para Script.

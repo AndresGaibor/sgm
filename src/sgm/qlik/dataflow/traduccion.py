@@ -20,6 +20,7 @@ from sgm.qlik.dataflow.group_last import (
     running_total_node,
 )
 from sgm.qlik.dataflow.lag_sas import lag_node
+from sgm.qlik.dataflow.loop_sas import loop_candidate
 from sgm.qlik.dataflow.merge_sas import merge_candidate, update_candidate
 from sgm.qlik.dataflow.models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik.dataflow.processors import distinct_node, join_node, sort_node, union_node
@@ -153,6 +154,10 @@ def _nodes_for(
         and set(operator.params) <= {"inputs", "outputs", "steps"}
     ):
         return []
+    if operator.kind == "unsupported":
+        candidate = loop_candidate(operator, input_order)
+        if candidate:
+            return [candidate]
     if operator.kind == "sort":
         all_sort = all_distinct_sort(operator.id, operator.params, operator.evidence, input_order)
         if all_sort:
