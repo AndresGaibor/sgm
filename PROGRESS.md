@@ -1,5 +1,17 @@
 # PROGRESS
 
+## Hito 426q (2026-12-17). Subconsultas escalares de agregacion
+
+- Se incorporan candidatos Script para subconsultas COUNT(*), SUM, AVG, MIN y MAX simples
+  sobre tablas internas con escritor unico, incluyendo sumas y restas de resultados.
+- Se conectan los endpoints de las tablas y se rechazan referencias ciclicas y expresiones
+  fuera del subconjunto. Los tipos, missing, tablas vacias y nombres Resident requieren
+  validacion en Qlik.
+- Corpus fijo: 367/388 (94,59%) frente a 366/388 (94,33%), +0,26 puntos porcentuales.
+  Componentes serializables 386/614. Cero errores de compilacion. La meta de mas de tres
+  puntos adicionales sigue pendiente.
+- Pruebas focales y cierre CI local. Sin OpenSpec ni conexion al tenant.
+
 ## Hito 425q (2026-12-17). Conexiones de JOIN SQL encadenados
 
 - Se resuelven los endpoints de JOIN contra los nodos DataFlow emitidos y se evitan aristas

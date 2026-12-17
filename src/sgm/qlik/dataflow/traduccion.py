@@ -25,6 +25,7 @@ from sgm.qlik.dataflow.merge_sas import merge_candidate, update_candidate
 from sgm.qlik.dataflow.models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik.dataflow.processors import distinct_node, join_node, sort_node, union_node
 from sgm.qlik.dataflow.rename_fields import rename_fields_nodes
+from sgm.qlik.dataflow.scalar_subqueries import scalar_subqueries
 from sgm.qlik.dataflow.select import node_with_schema, output_fields, remove_fields_node
 from sgm.qlik.dataflow.sort_sas import all_distinct_sort, duplicate_routes
 from sgm.qlik.dataflow.sql_wildcard import left_projection
@@ -850,6 +851,11 @@ def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> Data
         predecessors = graph.predecessors(op_id)
         input_schema = schema_by_operator.get(input_order[0]) if len(input_order) == 1 else None
         operator = graph.operator(op_id)
+        if operator.kind == "aggregate":
+            scalar = scalar_subqueries(graph, operator)
+            if scalar:
+                by_operator[op_id] = [scalar]
+                continue
         if operator.kind == "map" and len(input_order) > 2:
             steps = operator.params.get("steps") or []
             if steps and steps[0].get("kind") == "join":
@@ -1119,6 +1125,25 @@ def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> Data
                     (source.id, target.id, source_port),
                     DataFlowEdge(source.id, target.id, edge.dataset, source_port),
                 )
+    for node in nodes:
+        if node.kind != "Script" or "SGM_SCALAR_" not in node.params.get("script", ""):
+            continue
+        resolved = []
+        for source in node.params["input_order"]:
+            endpoints = nearest_source(source, "(interno)")
+            if len(endpoints) != 1:
+                break
+            resolved.append(endpoints[0][0].id)
+        if len(resolved) != len(node.params["input_order"]):
+            continue
+        script = node.params["script"]
+        for old, new in zip(node.params["input_order"], resolved, strict=True):
+            script = script.replace(f"[LOCAL_ONLY_{old}]", f"[LOCAL_ONLY_{new}]")
+            mapped_edges.setdefault(
+                (new, node.id, "DEFAULT"), DataFlowEdge(new, node.id, "(subconsulta)")
+            )
+        node.params["script"] = script
+        node.params["input_order"] = resolved
     edges.extend(mapped_edges.values())
     node_order = {node.id: index for index, node in enumerate(nodes)}
     edges.sort(key=lambda edge: node_order[edge.src])
