@@ -51,14 +51,16 @@ def special_expression(expression: str) -> tuple[str, set[str]] | None:
             {field.casefold()},
         )
     numeric_input = re.fullmatch(
-        r"(?i)INPUT\s*\(\s*([A-Za-z_]\w*)\s*,\s*(\d{1,2})\.(\d{1,2})\s*\)",
+        r"(?i)INPUT\s*\(\s*(?:LEFT\s*\(\s*([A-Za-z_]\w*)\s*\)|([A-Za-z_]\w*))"
+        r"\s*,\s*(\d{1,2})\.(\d{1,2})\s*\)",
         expression,
     )
     if numeric_input:
-        field, width, decimals = numeric_input.groups()
-        width, decimals = int(width), int(decimals)
-        if 1 <= width <= 32 and 1 <= decimals <= width:
-            value = f"Trim(Left([{field}], {width}))"
+        left_field, plain_field, width, decimals = numeric_input.groups()
+        field, width, decimals = left_field or plain_field, int(width), int(decimals)
+        if 1 <= width <= 32 and 1 <= decimals <= min(width, 31):
+            reference = f"LTrim([{field}])" if left_field else f"[{field}]"
+            value = f"Trim(Left({reference}, {width}))"
             number = f"Num#({value}, '#.############', '.', '')"
             scaled = f"{number} / (10 ^ {decimals})"
             return (

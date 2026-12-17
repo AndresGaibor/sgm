@@ -108,6 +108,22 @@ def _qlik_expression(expression: str, input_schema=None) -> tuple[str, set[str]]
                 else:
                     return None
             return " & ".join(rendered), fields
+    # Composiciones de texto sin opciones conservan el orden de evaluacion.
+    nested = re.fullmatch(
+        r"(?i)(COMPBL|STRIP|UPCASE|LOWCASE|COMPRESS)\s*\((.*)\)", expression
+    )
+    if nested and "(" in nested[2]:
+        inner = _qlik_expression(nested[2], input_schema)
+        if inner is not None:
+            name, value = nested[1].upper(), inner[0]
+            functions = {
+                "COMPBL": f"ReplaceRegEx({value}, ' {{2,}}', ' ')",
+                "STRIP": f"Trim({value})",
+                "UPCASE": f"Upper({value})",
+                "LOWCASE": f"Lower({value})",
+                "COMPRESS": f"PurgeChar({value}, ' ')",
+            }
+            return functions[name], inner[1]
     if _SIMPLE_FIELD.fullmatch(expression):
         return f"[{expression}]", {expression.casefold()}
     if re.fullmatch(r"[+-]?\d+", expression):

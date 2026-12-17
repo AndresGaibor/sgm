@@ -947,7 +947,7 @@ def test_derive_text_function_with_options_or_nested_argument_stays_pending():
         "COMPRESS(text, 'x', 'd')",
         "COMPRESS(text, '', 'ds')",
         "COMPRESS(text, 'é')",
-        "UPCASE(STRIP(text))",
+        "UPCASE(STRIP(text), 'a')",
         "UPCASE(text, 'a')",
     ):
         source = f"data work.out; set work.in; result={expression}; run;"

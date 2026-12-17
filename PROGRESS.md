@@ -1,5 +1,17 @@
 # PROGRESS
 
+## Hito 427q (2026-12-17). Composiciones de texto e INPUT decimal
+
+- Se amplian las composiciones de COMPBL, STRIP, UPCASE, LOWCASE y COMPRESS sin opciones,
+  y las formas INPUT con LEFT e informat w.d acotado. Referencias SAS LEFUNCTIONSREF
+  (COMPBL, STRIP, INPUT y LEFT) y LEFORINFORREF p. 744.
+- Corpus fijo 367/388 (94,59%), sin cambio en programas completos. Componentes
+  serializables 386/614. Cero errores de compilacion. Las expresiones nuevas no completan
+  los programas restantes por otros bloqueos.
+- Falta validar tipos, precision, missing y nombres en Qlik. Las macros externas y las
+  transferencias necesitan sus definiciones y decisiones de despliegue.
+- Pruebas focales y cierre CI local. Sin OpenSpec ni conexion al tenant.
+
 ## Hito 426q (2026-12-17). Subconsultas escalares de agregacion
 
 - Se incorporan candidatos Script para subconsultas COUNT(*), SUM, AVG, MIN y MAX simples
