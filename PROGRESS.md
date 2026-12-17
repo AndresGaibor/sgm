@@ -1,5 +1,19 @@
 # PROGRESS
 
+## Hito 430q (2026-12-17). PROC FREQ terminal unidimensional
+
+- DataFlow reconoce TABLES campo / OUT= y MISSING opcional sin pesos ni formatos explícitos.
+  Se emite candidato Qlik Script con COUNT y PERCENT y un destino terminal.
+  La IR no enlaza OUT=, por lo que las salidas consumidas quedan pendientes.
+- Referencias SAS/STAT: Output Data Sets y Missing Values, respectivamente
+  https://support.sas.com/documentation/cdl/en/statug/63962/HTML/default/statug_freq_sect020.htm
+  https://support.sas.com/documentation/cdl/en/statug/63033/HTML/default/statug_freq_sect016.htm
+- Corpus fijo 368/388 (94,85%), antes 367/388 (94,59%); 387/614 componentes.
+  Cero errores de compilación. La métrica es estructural local.
+- Pendiente validar missing, blancos, nombres Resident y precisión en Qlik. Las variantes con
+  pesos, múltiples tablas, opciones adicionales o consumidores posteriores quedan pendientes.
+- Sin OpenSpec ni conexión al tenant.
+
 ## Hito 429q (2026-12-17). Diagnóstico de dependencias externas DataFlow
 
 - Los informes individuales y de lote identifican macros sin definición e includes sin resolver,

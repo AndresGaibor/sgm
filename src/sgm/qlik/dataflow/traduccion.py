@@ -13,6 +13,7 @@ from sgm.qlik.dataflow.basic import _SIMPLE_FIELD, _derive_nodes, _node
 from sgm.qlik.dataflow.branches import lower_aggregate_consumer_map, lower_branched_map, lower_split
 from sgm.qlik.dataflow.conditionals import dataflow_filter_configuration
 from sgm.qlik.dataflow.filter_boolean import boolean_filter_nodes
+from sgm.qlik.dataflow.frequency import frequency_nodes
 from sgm.qlik.dataflow.group_last import (
     first_distinct_node,
     last_group_node,
@@ -851,6 +852,11 @@ def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> Data
         predecessors = graph.predecessors(op_id)
         input_schema = schema_by_operator.get(input_order[0]) if len(input_order) == 1 else None
         operator = graph.operator(op_id)
+        if operator.kind == "unsupported":
+            frequency = frequency_nodes(operator, input_order, graph)
+            if frequency:
+                by_operator[op_id] = frequency
+                continue
         if operator.kind == "aggregate":
             scalar = scalar_subqueries(graph, operator)
             if scalar:
@@ -1126,6 +1132,17 @@ def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> Data
                     DataFlowEdge(source.id, target.id, edge.dataset, source_port),
                 )
     for node in nodes:
+        if node.kind == "Script" and "SGM_FREQ_" in node.params.get("script", ""):
+            order = node.params["input_order"]
+            if len(order) == 1:
+                endpoints = nearest_source(order[0], "(interno)")
+                if len(endpoints) == 1:
+                    resolved = endpoints[0][0].id
+                    node.params["script"] = node.params["script"].replace(
+                        f"[LOCAL_ONLY_{order[0]}]", f"[LOCAL_ONLY_{resolved}]"
+                    )
+                    node.params["input_order"] = [resolved]
+            continue
         if node.kind != "Script" or "SGM_SCALAR_" not in node.params.get("script", ""):
             continue
         resolved = []
