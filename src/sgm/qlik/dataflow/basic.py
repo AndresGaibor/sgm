@@ -42,17 +42,21 @@ _IFN_IFC = re.compile(
 
 def _node(node_id: str, kind: str, params: dict, evidence: list[Evidence]) -> DataFlowNode:
     if kind == "filter" and isinstance(params.get("expression"), str):
-        from sgm.qlik.dataflow.conditionals import dataflow_filter_configuration
-        from sgm.qlik.dataflow.filter_lists import list_filter_configuration
+        from sgm.qlik.dataflow.filter_patterns import extended_filter_configuration
 
         expression = params["expression"]
-        config = list_filter_configuration(expression) or dataflow_filter_configuration(expression)
+        config = extended_filter_configuration(expression)
         if config is not None:
             params = {**params, "filter_config": config}
     component = _MAPPED_KINDS.get(kind)
     if kind == "filter":
         status = "parcial"
         notes = ["La equivalencia de la expresión SAS no está validada para Qlik DataFlow."]
+        if params.get("filter_config"):
+            notes.append(
+                "LIKE y missing requieren validar blancos finales, codificación y representación "
+                "de missing/NULL con el conector."
+            )
     elif kind in {"read", "read_file"}:
         status = "pendiente"
         notes = ["Falta configurar el recurso de origen en Qlik DataFlow."]

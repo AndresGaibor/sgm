@@ -98,7 +98,9 @@ def serialize_local_dfw(graph: DataFlowGraph) -> dict[str, Any]:
                 _require(len(incoming_edges) == 2, node, "Join requiere exactamente dos entradas.")
                 input_order = node.params.get("input_order", [])
                 _require(
-                    not input_order or input_order == [edge.src for edge in incoming_edges],
+                    not input_order
+                    or len(set(input_order)) == 2
+                    and set(input_order) == {edge.src for edge in incoming_edges},
                     node,
                     "Join no conserva el orden de entrada declarado.",
                 )
@@ -107,7 +109,9 @@ def serialize_local_dfw(graph: DataFlowGraph) -> dict[str, Any]:
                 _require(len(incoming_edges) >= 2, node, "Union requiere al menos dos entradas.")
                 input_order = node.params.get("input_order", [])
                 _require(
-                    not input_order or input_order == [edge.src for edge in incoming_edges],
+                    not input_order
+                    or len(set(input_order)) == len(incoming_edges)
+                    and set(input_order) == {edge.src for edge in incoming_edges},
                     node,
                     "Union no conserva el orden de entrada declarado.",
                 )
@@ -148,6 +152,10 @@ def serialize_local_dfw(graph: DataFlowGraph) -> dict[str, Any]:
     destination_counts: dict[str, int] = {}
     for edge in graph.edges:
         target_index = destination_counts.get(edge.dst, 0)
+        target = node_map[edge.dst]
+        order = target.params.get("input_order", [])
+        if target.kind in {"Join", "Union"} and edge.src in order:
+            target_index = order.index(edge.src)
         source_handles = handle_maps[edge.src]["outgoing"]
         target_handles = handle_maps[edge.dst]["incoming"]
         if not source_handles or target_index >= len(target_handles):
@@ -166,7 +174,7 @@ def serialize_local_dfw(graph: DataFlowGraph) -> dict[str, Any]:
                 "targetHandle": target_handles[target_index]["id"],
             }
         )
-        destination_counts[edge.dst] = target_index + 1
+        destination_counts[edge.dst] = destination_counts.get(edge.dst, 0) + 1
 
     dataflow_id = _id("dataflow")
     return {

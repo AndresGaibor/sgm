@@ -1,5 +1,13 @@
 # PROGRESS
 
+## Hito 416q (2026-12-17). Patrones LIKE, missing y puertos de entrada
+
+- Se emiten candidatos de filtro para LIKE literal con comodines SQL traducidos a regex y para pruebas de missing. Las combinaciones booleanas planas admiten estos predicados y rangos/listas. Se mantienen pendientes patrones dinámicos y combinaciones anidadas no representables.
+- Join y Union asignan los puertos según el orden lógico declarado, aunque las aristas estén en otro orden.
+- Corpus local 277/388 (71,39%) frente a 272/388 (70,10%); componentes serializables 293/576. La serialización no demuestra equivalencia en Qlik.
+- Referencias: SAS PROC SQL LIKE e IS; Qlik Filter processor. Queda por validar regex, blancos finales, codificación y missing/NULL en el motor y el conector.
+- Pruebas focales y Ruff aprobados. Cierre integral mediante CI local.
+
 ## Hito 415q (2026-12-17). Filtros de listas, rangos y booleanos
 
 - Se configuran comparaciones planas AND/OR, listas IN de literales homogéneos y rangos BETWEEN inclusivos mediante filtros Qlik. Las listas dinámicas o mixtas permanecen pendientes.

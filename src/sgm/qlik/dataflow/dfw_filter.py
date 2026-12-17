@@ -28,7 +28,7 @@ def filter_component(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
     if filter_config is not None:
         filters = filter_config.get("filters") if isinstance(filter_config, dict) else None
         logical = filter_config.get("logicalOpType") if isinstance(filter_config, dict) else None
-        operators = set(_FILTER_OPERATORS.values())
+        operators = set(_FILTER_OPERATORS.values()) | {"IS_NULL", "IS_NOT_NULL", "MATCH_REGEX"}
         if not (
             logical in {"ALL", "ANY"}
             and isinstance(filters, list)
@@ -40,7 +40,7 @@ def filter_component(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
                 and item.get("operator") in operators
                 and item.get("compareWith") == "VALUE"
                 and isinstance(item.get("value"), str)
-                and item.get("value")
+                and (item.get("value") or item.get("operator") in {"IS_NULL", "IS_NOT_NULL"})
                 and item.get("columnToCompareWith") == ""
                 for item in filters
             )
