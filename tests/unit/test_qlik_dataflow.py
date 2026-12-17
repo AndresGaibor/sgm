@@ -2197,6 +2197,15 @@ def test_parenthesized_integer_arithmetic_maps_with_shared_renderer():
     assert derived.params["fields"][0]["expression"] == "(([value] + 1) * 2)"
 
 
+def test_trim_concatenation_preserves_literal_spaces():
+    source = "data work.out; set work.in; result=trim(first)||' ('||trim(city)||')'; run;"
+    compiled, _ = compile_project({"p.sas": source})
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+    assert derived.params["fields"][0]["expression"] == (
+        "RTrim([first]) & ' (' & RTrim([city]) & ')'"
+    )
+
+
 def test_derive_coalescec_of_two_or_three_simple_fields_maps_in_order():
     for expression, expected in (
         (

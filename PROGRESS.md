@@ -1,5 +1,11 @@
 # PROGRESS
 
+## Hito 412q (2026-12-17). Concatenar TRIM y literales seguros
+
+- Se traducen cadenas explícitas con `TRIM(campo)` y literales ASCII acotados mediante `RTrim` y `&`. Se conservan los espacios internos de los literales. La longitud de salida y missing requieren validación en Qlik.
+- Medición estructural local 262/388 (67,53%) frente a 261/388 (67,27%). Sin conexión al tenant.
+- Cierre integral pendiente.
+
 ## Hito 411q (2026-12-17). Ampliar expresiones aritméticas y columnas SQL
 
 - Se reutiliza el renderizador compartido para aritmética entera con paréntesis y operadores básicos. En proyecciones SQL de una entrada, las referencias explícitas se representan con Calculate fields. División, decimales y funciones fuera del subconjunto permanecen pendientes.

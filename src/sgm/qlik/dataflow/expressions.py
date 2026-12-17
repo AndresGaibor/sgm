@@ -75,6 +75,25 @@ def _qlik_text_literal(expression: str) -> str | None:
 
 def _qlik_expression(expression: str, input_schema=None) -> tuple[str, set[str]] | None:
     expression = expression.strip()
+    if "||" in expression:
+        parts = re.findall(
+            r"(?:TRIM\s*\(\s*[A-Za-z_]\w*\s*\)|'[^']*'|\"[^\"]*\")", expression, re.I
+        )
+        if parts and re.fullmatch(
+            r"\s*" + r"\s*\|\|\s*".join(re.escape(part) for part in parts) + r"\s*",
+            expression,
+        ):
+            rendered, fields = [], set()
+            for part in parts:
+                match = re.fullmatch(r"(?i)TRIM\s*\(\s*([A-Za-z_]\w*)\s*\)", part)
+                if match:
+                    fields.add(match[1].casefold())
+                    rendered.append(f"RTrim([{match[1]}])")
+                elif part[1:-1].isascii() and re.fullmatch(r"[A-Za-z0-9 _()/-]*", part[1:-1]):
+                    rendered.append(f"'{part[1:-1]}'")
+                else:
+                    return None
+            return " & ".join(rendered), fields
     if _SIMPLE_FIELD.fullmatch(expression):
         return f"[{expression}]", {expression.casefold()}
     if re.fullmatch(r"[+-]?\d+", expression):
