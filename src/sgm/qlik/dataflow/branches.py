@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from sgm.ir.models import Evidence
@@ -18,6 +18,7 @@ class BranchMap:
     outputs: dict[str, tuple[str, str]]
     edges: list[DataFlowEdge]
     continuation: tuple[str, str] | None = None
+    consumers: dict[str, tuple[str, str]] = field(default_factory=dict)
 
 
 def _port(index: int) -> str:
@@ -216,3 +217,73 @@ def lower_branched_map(
     if merged_routes is None:
         return None
     return BranchMap(nodes, entry, merged_routes, edges, continuation)
+
+
+def lower_aggregate_consumer_map(
+    node_id: str,
+    params: dict[str, Any],
+    evidence: list[Evidence],
+    input_count: int,
+    consumers: dict[str, dict[str, Any]],
+) -> BranchMap | None:
+    """Baja filtros SQL fusionados solo si cada rama declara su agregado consumidor."""
+    branches = params.get("branches")
+    if (
+        input_count != 1
+        or params.get("steps") not in (None, [])
+        or not isinstance(branches, list)
+        or not 2 <= len(branches) <= 10
+        or len(consumers) != len(branches)
+    ):
+        return None
+    endpoints = {}
+    for branch in branches:
+        if (
+            not isinstance(branch, dict)
+            or branch.get("outputs") != []
+            or branch.get("continue")
+            or not isinstance(branch.get("consumer"), str)
+            or not isinstance(branch.get("expression"), str)
+        ):
+            return None
+        consumer_id = branch["consumer"]
+        consumer = consumers.get(consumer_id)
+        if (
+            consumer is None
+            or consumer.get("kind") != "aggregate"
+            or consumer.get("group_by") != []
+            or consumer_id in endpoints
+        ):
+            return None
+        config = dataflow_filter_configuration(branch["expression"])
+        if config is None:
+            simplified = simplify_to_flat_filter(branch["expression"])
+            if simplified is not None:
+                config = dataflow_filter_configuration(simplified)
+        if config is None:
+            return None
+        endpoints[consumer_id] = (len(endpoints), config, branch["expression"])
+
+    ports = [_port(index) for index in range(len(branches))]
+    fork = _fork(node_id, ports, evidence)
+    nodes = [fork]
+    edges = []
+    routes = {}
+    for consumer_id, (index, config, expression) in endpoints.items():
+        filter_id = f"{node_id}:branch:{index + 1}"
+        nodes.append(
+            DataFlowNode(
+                filter_id,
+                "Filter",
+                {"filter_config": config, "source_expression": expression},
+                "parcial",
+                notes=[
+                    "Filtro de rama SQL; missing/NULL y precedencia entre ramas requieren "
+                    "validación en DataFlow."
+                ],
+                evidence=list(evidence),
+            )
+        )
+        edges.append(DataFlowEdge(fork.id, filter_id, "(rama)", ports[index]))
+        routes[consumer_id] = (filter_id, "DEFAULT")
+    return BranchMap(nodes, fork.id, {}, edges, consumers=routes)

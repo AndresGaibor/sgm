@@ -7,19 +7,23 @@ from copy import deepcopy
 from typing import Any
 
 from sgm.ir.models import Column, Evidence
+from sgm.qlik.dataflow.aggregate_script import (
+    count_star_script_node,
+    scalar_aggregate_script_node,
+)
 from sgm.qlik.dataflow.models import DataFlowNode
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _AGGREGATE = re.compile(r"(?i)^(SUM|AVG|MEAN|MIN|MAX)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$")
-_OPERATION_BY_SAS = {
+_COUNT_STAR = re.compile(r"(?i)^COUNT\s*\(\s*\*\s*\)$")
+_COUNT_FIELD = re.compile(r"(?i)^COUNT\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*\)$")
+_AGGREGATE_OPERATIONS = {
     "SUM": "Sum",
     "AVG": "Average",
     "MEAN": "Average",
     "MIN": "Minimum",
     "MAX": "Maximum",
 }
-_COUNT_STAR = re.compile(r"(?i)^COUNT\s*\(\s*\*\s*\)$")
-_COUNT_FIELD = re.compile(r"(?i)^COUNT\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*\)$")
 _NUMERIC_TYPES = {"integer", "long", "double", "bigdecimal"}
 _GROUP_TYPES = _NUMERIC_TYPES | {"string", "date", "boolean"}
 
@@ -30,10 +34,29 @@ def aggregate_node(
     evidence: list[Evidence],
     input_order: list[str],
     input_schema: list[Column] | None,
+    input_kind: str | None = None,
 ) -> DataFlowNode:
-    """Mapea SUM/AVG/MEAN/MIN/MAX sobre campos tipados y claves simples demostradas."""
+    """Mapea agregados numéricos sobre campos tipados y claves simples demostradas."""
     if len(input_order) != 1:
         return _pending(node_id, params, evidence, "El agregado requiere exactamente una entrada.")
+    aggregations = params.get("aggregations")
+    expressions = (
+        [
+            item["expression"]
+            for item in aggregations
+            if isinstance(item, dict) and isinstance(item.get("expression"), str)
+        ]
+        if isinstance(aggregations, list)
+        else []
+    )
+    if any(_COUNT_STAR.fullmatch(expression.strip()) for expression in expressions):
+        return count_star_script_node(
+            node_id, params, evidence, input_order, input_schema, input_kind, aggregations
+        )
+    if params.get("group_by") == []:
+        return scalar_aggregate_script_node(
+            node_id, params, evidence, input_order, input_schema, input_kind, aggregations
+        )
     if not input_schema:
         return _pending(
             node_id, params, evidence, "Falta un esquema de entrada con tipos demostrados en la IR."
@@ -47,24 +70,6 @@ def aggregate_node(
             node_id, params, evidence, "El agregado requiere remezcla SAS no soportada."
         )
 
-    aggregations = params.get("aggregations")
-    expressions = (
-        [
-            item["expression"]
-            for item in aggregations
-            if isinstance(item, dict) and isinstance(item.get("expression"), str)
-        ]
-        if isinstance(aggregations, list)
-        else []
-    )
-    if any(_COUNT_STAR.fullmatch(expression.strip()) for expression in expressions):
-        return _pending(
-            node_id,
-            params,
-            evidence,
-            "SAS COUNT(*) cuenta todas las filas; Qlik Aggregate documenta Count sobre un campo "
-            "y no confirma un conteo de filas sin campo.",
-        )
     if any(_COUNT_FIELD.fullmatch(expression.strip()) for expression in expressions):
         return _pending(
             node_id,
@@ -140,7 +145,7 @@ def aggregate_node(
         mapped.append(
             {
                 "field": field,
-                "operation": _OPERATION_BY_SAS[match.group(1).upper()],
+                "operation": _AGGREGATE_OPERATIONS[match.group(1).upper()],
                 "output": alias,
             }
         )
@@ -170,7 +175,6 @@ def aggregate_node(
         status="parcial",
         notes=[
             "Falta validar valores missing SAS frente a NULL Qlik, precisión y tipo de salida.",
-            "Minimum y Maximum: enum MIN/MAX sin observar en un .dfw de Qlik.",
             "El orden final de campos del procesador debe verificarse en DataFlow.",
         ],
         evidence=list(evidence),

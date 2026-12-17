@@ -2775,6 +2775,19 @@ def test_continue_without_path_to_later_write_remains_pending():
     assert next(node for node in result.nodes if node.id == "map").kind == "Pending:map"
 
 
+def test_dead_simple_continuation_does_not_block_explicit_outputs():
+    source = """data work.a work.b;
+      set work.input;
+      if value >= 4 then output work.a;
+      output work.b;
+      count = 1;
+    run;"""
+    compiled, _ = compile_project({"p.sas": source})
+    result = map_graph(compiled["p.sas"].plan.graph)
+    assert not any(node.kind == "Pending:map" for node in result.nodes)
+    assert any(node.kind == "Fork" for node in result.nodes)
+
+
 def test_single_target_output_maps_condition_to_filter():
     source = """data work.out;
       set work.input;

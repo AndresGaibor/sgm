@@ -1,5 +1,12 @@
 # PROGRESS
 
+## Hito 409q (2026-12-17). Integrar agregados y concatenaciones de DataFlow
+
+- Se trasladan al paquete `qlik.dataflow` los agregados escalares con Qlik Script, `COUNT(*)`, rutas de filtros SQL hacia agregados y concatenaciones de texto tipado. Se conserva la separación del control dinámico de main.
+- Medición con `tools/medir_dataflow_corpus.py` sobre los mismos 388 casos: main 201/388 (51,80%), integración 254/388 (65,46%). Son 53 casos adicionales y ninguno perdido al comparar los identificadores. Es serialización estructural local. La equivalencia y ejecución en Qlik siguen sin comprobarse.
+- Las continuaciones sin consumidores ni escrituras pueden omitirse cuando contienen únicamente asignaciones simples sin efectos laterales. Las continuaciones con consumidores o expresiones fuera del subconjunto siguen pendientes.
+- Sin OpenSpec, acceso a tenant ni cambios en main o Talend. Verificación integral pendiente al redactar esta entrada.
+
 ## Hito 0. Repositorio nuevo
 
 - Fecha: 2026-10-30

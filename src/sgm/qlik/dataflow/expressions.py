@@ -6,6 +6,7 @@ import re
 from decimal import Decimal
 
 from sgm.qlik.dataflow.dates import qlik_date_expression
+from sgm.qlik.dataflow.expression_concat import cats_expression
 from sgm.qlik.dataflow.expression_counts import numeric_count_expression
 from sgm.qlik.dataflow.expression_extrema import extrema_expression
 from sgm.qlik.dataflow.expression_numeric import int_expression
@@ -72,7 +73,7 @@ def _qlik_text_literal(expression: str) -> str | None:
         return None
     return f"'{value}'"
 
-def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
+def _qlik_expression(expression: str, input_schema=None) -> tuple[str, set[str]] | None:
     expression = expression.strip()
     if _SIMPLE_FIELD.fullmatch(expression):
         return f"[{expression}]", {expression.casefold()}
@@ -81,6 +82,10 @@ def _qlik_expression(expression: str) -> tuple[str, set[str]] | None:
     text_literal = _qlik_text_literal(expression)
     if text_literal is not None:
         return text_literal, set()
+
+    concatenation = cats_expression(expression, input_schema)
+    if concatenation is not None:
+        return concatenation
 
     extrema = extrema_expression(expression)
     if extrema is not None:

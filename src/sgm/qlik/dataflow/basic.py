@@ -6,7 +6,7 @@ import re
 from copy import deepcopy
 from typing import Any
 
-from sgm.ir.models import Evidence
+from sgm.ir.models import Column, Evidence
 from sgm.qlik.dataflow.conditionals import (
     conditional_qlik_expression,
     text_assignment_fits,
@@ -37,6 +37,7 @@ _IFN_IFC = re.compile(
     r"(?P<false>[A-Za-z_][A-Za-z0-9_]*)"
     r"(?:\s*,\s*(?P<missing>[A-Za-z_][A-Za-z0-9_]*))?\s*\)"
 )
+
 
 def _node(node_id: str, kind: str, params: dict, evidence: list[Evidence]) -> DataFlowNode:
     component = _MAPPED_KINDS.get(kind)
@@ -77,7 +78,10 @@ def _node(node_id: str, kind: str, params: dict, evidence: list[Evidence]) -> Da
 
 
 def _derive_nodes(
-    node_id: str, params: dict[str, Any], evidence: list[Evidence]
+    node_id: str,
+    params: dict[str, Any],
+    evidence: list[Evidence],
+    input_schema: list[Column] | None = None,
 ) -> list[DataFlowNode]:
     assignments = params.get("assignments")
     if not isinstance(assignments, list) or not assignments:
@@ -112,11 +116,11 @@ def _derive_nodes(
         elif isinstance(expression, str) and "conditional" in assignment:
             translated = conditional_qlik_expression(expression, conditional)
         else:
-            translated = _qlik_expression(expression) if isinstance(expression, str) else None
-        left = (
-            re.fullmatch(
-                r"(?i)LEFT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)", expression.strip()
+            translated = (
+                _qlik_expression(expression, input_schema) if isinstance(expression, str) else None
             )
+        left = (
+            re.fullmatch(r"(?i)LEFT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)", expression.strip())
             if isinstance(expression, str) and conditional is None
             else None
         )
@@ -142,8 +146,7 @@ def _derive_nodes(
         }
         declared = params.get("declared") or {}
         declared_matches_target = not declared or (
-            isinstance(target, str)
-            and declared == {target.casefold(): ["Double", None]}
+            isinstance(target, str) and declared == {target.casefold(): ["Double", None]}
         )
         if translated is not None:
             text_fit = text_assignment_fits(declared, target, expression, conditional)
@@ -179,9 +182,7 @@ def _derive_nodes(
                 "Fmod conserva el signo del dividendo, pero no replica el ajuste de precisión "
                 "de MOD SAS; divisor cero y missing/NULL deben validarse en DataFlow."
             )
-        elif isinstance(expression, str) and re.match(
-            r"(?i)(N|NMISS)\s*\(", expression.strip()
-        ):
+        elif isinstance(expression, str) and re.match(r"(?i)(N|NMISS)\s*\(", expression.strip()):
             notes[2] = (
                 "N/NMISS requieren argumentos numéricos y las guardas asumen que missing SAS "
                 "llega como NULL Qlik; tipo y missing especiales deben validarse en DataFlow."
@@ -320,10 +321,7 @@ def _derive_nodes(
                 "Missing/NULL, fechas inválidas y ejecución de MakeDate en Qlik DataFlow "
                 "requieren validación real.",
             ]
-        elif (
-            isinstance(expression, str)
-            and date_expression_kind(expression.strip()) == "weekday"
-        ):
+        elif isinstance(expression, str) and date_expression_kind(expression.strip()) == "weekday":
             notes = [
                 "WEEKDAY se limita a un campo que contiene seriales de fecha SAS; la expresión "
                 "ajusta la época y fija domingo como día 0 en Qlik. El tipo, missing/NULL y "
@@ -333,9 +331,9 @@ def _derive_nodes(
             isinstance(expression, str)
             and date_expression_kind(expression.strip()) == "date_component"
         ):
-            function = re.match(
-                r"(?i)(YEAR|MONTH|DAY|QTR)\s*\(", expression.strip()
-            ).group(1).upper()
+            function = (
+                re.match(r"(?i)(YEAR|MONTH|DAY|QTR)\s*\(", expression.strip()).group(1).upper()
+            )
             notes = [
                 f"{function} requiere que el campo sea una fecha SAS serial; el tipo, "
                 "missing/NULL y ejecución en Qlik DataFlow deben validarse.",

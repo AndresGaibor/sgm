@@ -9,7 +9,7 @@ from functools import lru_cache
 from sgm.ir.models import Column, Graph, Operator
 from sgm.qlik.dataflow.aggregates import aggregate_node
 from sgm.qlik.dataflow.basic import _SIMPLE_FIELD, _derive_nodes, _node
-from sgm.qlik.dataflow.branches import lower_branched_map
+from sgm.qlik.dataflow.branches import lower_aggregate_consumer_map, lower_branched_map
 from sgm.qlik.dataflow.conditionals import dataflow_filter_configuration
 from sgm.qlik.dataflow.models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik.dataflow.processors import distinct_node, join_node, sort_node, union_node
@@ -174,10 +174,9 @@ def _nodes_for(
                     _projection_field(item["expression"], input_dataset) for item in assignments
                 ]
                 outputs = [item["target"] for item in assignments]
-                if (
-                    len({name.casefold() for name in names}) == len(names)
-                    and len({name.casefold() for name in outputs}) == len(outputs)
-                ):
+                if len({name.casefold() for name in names}) == len(names) and len(
+                    {name.casefold() for name in outputs}
+                ) == len(outputs):
                     pairs = [
                         [source, target]
                         for source, target in zip(names, outputs, strict=True)
@@ -202,7 +201,7 @@ def _nodes_for(
                             evidence=list(operator.evidence),
                         )
                     ]
-            return _derive_nodes(operator.id, operator.params, operator.evidence)
+            return _derive_nodes(operator.id, operator.params, operator.evidence, input_schema)
         if operator.kind == "join":
             mapped = join_node(operator.id, operator.params, operator.evidence, input_order)
             return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
@@ -227,7 +226,12 @@ def _nodes_for(
         if operator.kind == "aggregate":
             return [
                 aggregate_node(
-                    operator.id, operator.params, operator.evidence, input_order, input_schema
+                    operator.id,
+                    operator.params,
+                    operator.evidence,
+                    input_order,
+                    input_schema,
+                    input_kind,
                 )
             ]
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
@@ -259,7 +263,11 @@ def _nodes_for(
                 {"assignments", "outputs"}
             ):
                 continue
-            nodes.extend(_derive_nodes(step_id, step_params, operator.evidence))
+            nodes.extend(
+                _derive_nodes(
+                    step_id, step_params, operator.evidence, input_schema if index == 1 else None
+                )
+            )
             schema_fields = None
         elif kind == "join":
             mapped = join_node(
@@ -306,11 +314,7 @@ def map_graph(graph: Graph) -> DataFlowGraph:
     """Representa la IR sin certificar equivalencias ni crear recursos Qlik."""
 
     def continuation_reaches_write(op_id: str) -> bool:
-        pending = [
-            edge.dst
-            for edge in graph.out_edges(op_id)
-            if edge.dataset == "(interno)"
-        ]
+        pending = [edge.dst for edge in graph.out_edges(op_id) if edge.dataset == "(interno)"]
         visited = set()
         while pending:
             current = pending.pop()
@@ -323,6 +327,7 @@ def map_graph(graph: Graph) -> DataFlowGraph:
         return False
 
     distinct_projections = {}
+    dead_continuations = set()
     for op_id in graph.topological():
         operator = graph.operator(op_id)
         if operator.kind != "dedup" or operator.origin != "proc_sql_work":
@@ -350,30 +355,84 @@ def map_graph(graph: Graph) -> DataFlowGraph:
             distinct_projections[projection.id] = names
     by_operator = {}
     branch_maps = {}
+    schema_by_operator = {operator.id: operator.schema for operator in graph.operators()}
+    scalar_input_routes = {}
     for op_id in graph.topological():
         input_order = _input_order(graph, op_id)
         predecessors = graph.predecessors(op_id)
-        input_schema = graph.operator(input_order[0]).schema if len(input_order) == 1 else None
+        input_schema = schema_by_operator.get(input_order[0]) if len(input_order) == 1 else None
         operator = graph.operator(op_id)
         if operator.kind == "map" and "branches" in operator.params:
+            consumers = {
+                consumer_id: {
+                    "kind": graph.operator(consumer_id).kind,
+                    **graph.operator(consumer_id).params,
+                }
+                for consumer_id in graph.successors(op_id)
+            }
+            routed = lower_aggregate_consumer_map(
+                operator.id, operator.params, operator.evidence, len(input_order), consumers
+            )
+            if routed is not None and set(routed.consumers) == set(consumers):
+                by_operator[op_id] = routed.nodes
+                branch_maps[op_id] = routed
+                for consumer_id, endpoint in routed.consumers.items():
+                    scalar_input_routes[consumer_id] = (endpoint[0], input_schema)
+                continue
             lowered = lower_branched_map(
                 operator.id, operator.params, operator.evidence, len(input_order)
             )
             if lowered is not None and lowered.continuation is not None:
                 if not continuation_reaches_write(op_id):
-                    lowered = None
+                    internal = [
+                        edge.dst for edge in graph.out_edges(op_id) if edge.dataset == "(interno)"
+                    ]
+                    if internal and all(
+                        graph.operator(dst).kind == "derive"
+                        and not graph.successors(dst)
+                        and not graph.operator(dst).params.get("outputs")
+                        and set(graph.operator(dst).params).issubset(
+                            {"assignments", "modo", "declared_outputs", "outputs"}
+                        )
+                        and all(
+                            isinstance(item, dict)
+                            and set(item).issubset({"target", "expression", "origin"})
+                            and isinstance(item.get("target"), str)
+                            and _SIMPLE_FIELD.fullmatch(item["target"])
+                            and item.get("origin") in {None, "columna"}
+                            and isinstance(item.get("expression"), str)
+                            and re.fullmatch(r"[+-]?\d+|[A-Za-z_]\w*", item["expression"])
+                            for item in graph.operator(dst).params.get("assignments", [])
+                        )
+                        for dst in internal
+                    ):
+                        dead_continuations.update(internal)
+                    else:
+                        lowered = None
             if lowered is not None:
                 by_operator[op_id] = lowered.nodes
                 if lowered.entry is not None:
                     branch_maps[op_id] = lowered
                 continue
+        if op_id in dead_continuations:
+            by_operator[op_id] = []
+            continue
+        original_input_order = input_order
+        routed_input = scalar_input_routes.get(op_id)
+        if routed_input is not None:
+            input_order = [routed_input[0]]
+            input_schema = routed_input[1]
         by_operator[op_id] = _nodes_for(
             operator,
             input_order,
             distinct_projections.get(op_id),
             input_schema,
-            _projected_fields(graph, input_order),
-            graph.operator(predecessors[0]).kind if len(predecessors) == 1 else None,
+            _projected_fields(graph, original_input_order),
+            "filter"
+            if routed_input
+            else graph.operator(predecessors[0]).kind
+            if len(predecessors) == 1
+            else None,
             graph.operator(predecessors[0]).params.get("dataset")
             if len(predecessors) == 1
             else None,
@@ -418,7 +477,13 @@ def map_graph(graph: Graph) -> DataFlowGraph:
 
     mapped_edges = {}
     for edge in graph.edges():
-        for source, source_port in nearest_source(edge.src, edge.dataset):
+        routed_source = branch_maps.get(edge.src)
+        if routed_source is not None and edge.dst in routed_source.consumers:
+            endpoint = routed_source.consumers[edge.dst]
+            sources = ((node_by_id[endpoint[0]], endpoint[1]),)
+        else:
+            sources = nearest_source(edge.src, edge.dataset)
+        for source, source_port in sources:
             for target in nearest_target(edge.dst):
                 mapped_edges.setdefault(
                     (source.id, target.id, source_port),

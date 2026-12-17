@@ -119,8 +119,11 @@ def run(graph: Graph, ctx: PassContext) -> PassLog:
         log.created.append(merged.id)
         log.merged += [op.id for op in chain]
         existente = next(
-            (x for x in ctx.plan.pending if chain[0].kind == "join"
-             and x.signature == chain[0].signature),
+            (
+                x
+                for x in ctx.plan.pending
+                if chain[0].kind == "join" and x.signature == chain[0].signature
+            ),
             None,
         )
         if existente is not None:
@@ -132,10 +135,18 @@ def run(graph: Graph, ctx: PassContext) -> PassLog:
                 Pending(
                     signature=chain[0].signature,
                     options=[
-                        {"opcion": "tMap", "confianza": "alta", "supuesto": "join dentro del tMap",
-                         "aplicado": False},
-                        {"opcion": "tJoin", "confianza": "media", "supuesto": "join suelto",
-                         "aplicado": False},
+                        {
+                            "opcion": "tMap",
+                            "confianza": "alta",
+                            "supuesto": "join dentro del tMap",
+                            "aplicado": False,
+                        },
+                        {
+                            "opcion": "tJoin",
+                            "confianza": "media",
+                            "supuesto": "join suelto",
+                            "aplicado": False,
+                        },
                     ],
                     default="tMap",
                 )
@@ -148,15 +159,19 @@ def run(graph: Graph, ctx: PassContext) -> PassLog:
         if len(group) < 2:
             continue
         ops = [op for _, read, filt in group for op in (read, filt)]
-        params = {
-            "branches": [
-                {
-                    "expression": flt.params.get("expression", ""),
-                    "outputs": list(flt.params.get("outputs", [])),
-                }
-                for _, _, flt in group
-            ]
-        }
+        branches = []
+        for _, _, flt in group:
+            destinations = list(flt.params.get("outputs", []))
+            branch = {"expression": flt.params.get("expression", ""), "outputs": destinations}
+            consumers = graph.successors(flt.id)
+            if (
+                not destinations
+                and len(consumers) == 1
+                and graph.operator(consumers[0]).kind == "aggregate"
+            ):
+                branch["consumer"] = consumers[0]
+            branches.append(branch)
+        params = {"branches": branches}
         merged = Operator(
             id=builder.next_id(),
             kind="map",

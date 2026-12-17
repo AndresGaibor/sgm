@@ -40,9 +40,7 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
             "Remove fields requiere nombres simples y únicos.",
         )
         return "field-remover", {
-            "selectors": [
-                {"$path_name": name, "path": name, "selected": True} for name in names
-            ],
+            "selectors": [{"$path_name": name, "path": name, "selected": True} for name in names],
             "$state": "CONFIGURED",
         }
     if node.kind == "Select fields":
@@ -148,8 +146,7 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
         )
         return "sort", {
             "sortFields": [
-                {"fieldPath": item["name"], "sortOrder": item["order"].upper()}
-                for item in fields
+                {"fieldPath": item["name"], "sortOrder": item["order"].upper()} for item in fields
             ],
             "$state": "CONFIGURED",
         }
@@ -235,4 +232,8 @@ def component_for_node(node: DataFlowNode) -> tuple[str, dict[str, Any]]:
             ],
             "$state": "CONFIGURED",
         }
+    if node.kind == "Script":
+        script = params.get("script")
+        _require(isinstance(script, str) and bool(script.strip()), node, "Script requiere código.")
+        return "script", {"script": script, "$state": "CONFIGURED"}
     raise ValueError(f"Nodo {node.id} ({node.kind}): procesador no representable en `.dfw` local.")
