@@ -1427,9 +1427,8 @@ def test_scan_simple_field_with_explicit_delimiters_maps_to_subfield_regex():
         )
 
 
-def test_scan_default_modifiers_dynamic_arguments_and_compounds_stay_pending():
+def test_scan_modifiers_dynamic_arguments_and_compounds_stay_pending():
     for expression in (
-        "SCAN(text, 2)",
         "SCAN(text, 2, ',|', 'M')",
         "SCAN(text, occurrence, ',')",
         "SCAN(TRIM(text), 2, ',')",
@@ -1598,12 +1597,8 @@ def test_numeric_input_w_informat_stays_pending_when_target_is_declared_string()
     assert derived.kind == "Pending:derive"
 
 
-def test_numeric_input_keeps_scaled_and_non_numeric_informats_pending():
+def test_numeric_input_keeps_unsupported_informats_pending():
     for expression in (
-        "INPUT(IMPORTE, 8.2)",
-        "INPUT(CODIGO, 6.2)",
-        "INPUT(TEXTO, 6.2)",
-        "INPUT(TEXTO, 8.2)",
         "INPUT(text, 8.31)",
         "INPUT(text, YYMMDD10.)",
         "INPUT(LEFT(text), 33.)",

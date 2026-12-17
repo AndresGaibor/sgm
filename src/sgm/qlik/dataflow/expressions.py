@@ -10,6 +10,7 @@ from sgm.qlik.dataflow.expression_concat import cats_expression
 from sgm.qlik.dataflow.expression_counts import numeric_count_expression
 from sgm.qlik.dataflow.expression_extrema import extrema_expression
 from sgm.qlik.dataflow.expression_numeric import int_expression
+from sgm.qlik.dataflow.expression_special import special_expression
 from sgm.qlik.dataflow.expression_text import replacement_expression
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -113,6 +114,10 @@ def _qlik_expression(expression: str, input_schema=None) -> tuple[str, set[str]]
     numeric_count = numeric_count_expression(expression)
     if numeric_count is not None:
         return numeric_count
+
+    special = special_expression(expression)
+    if special is not None:
+        return special
 
     scan = _SCAN_FUNCTION.fullmatch(expression)
     if scan is not None:

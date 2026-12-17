@@ -9,7 +9,7 @@ from functools import lru_cache
 from sgm.ir.models import Column, Graph, Operator
 from sgm.qlik.dataflow.aggregates import aggregate_node
 from sgm.qlik.dataflow.basic import _SIMPLE_FIELD, _derive_nodes, _node
-from sgm.qlik.dataflow.branches import lower_aggregate_consumer_map, lower_branched_map
+from sgm.qlik.dataflow.branches import lower_aggregate_consumer_map, lower_branched_map, lower_split
 from sgm.qlik.dataflow.conditionals import dataflow_filter_configuration
 from sgm.qlik.dataflow.filter_boolean import boolean_filter_nodes
 from sgm.qlik.dataflow.models import DataFlowEdge, DataFlowGraph, DataFlowNode
@@ -612,6 +612,12 @@ def map_graph(graph: Graph) -> DataFlowGraph:
         predecessors = graph.predecessors(op_id)
         input_schema = schema_by_operator.get(input_order[0]) if len(input_order) == 1 else None
         operator = graph.operator(op_id)
+        if operator.kind == "split":
+            split = lower_split(operator.id, operator.params, operator.evidence, len(input_order))
+            if split is not None:
+                by_operator[op_id] = split.nodes
+                branch_maps[op_id] = split
+                continue
         if operator.kind == "map" and "branches" in operator.params:
             consumers = {
                 consumer_id: {

@@ -1,5 +1,12 @@
 # PROGRESS
 
+## Hito 419q (2026-12-17). Funciones acotadas y salidas múltiples
+
+- Se añaden SCAN con delimitadores ASCII por defecto, DATEPART, MISSING e INPUT numérico w.d con escala implícita. Se representa OUTPUT a varios destinos mediante Filter y Fork con puertos explícitos.
+- Corpus fijo 306/388 (78,87%) frente a 293/388 (75,52%), +3,35 puntos porcentuales y 13 programas nuevos sin pérdidas. Componentes serializables 316/533. Cero errores de compilación.
+- Referencias SAS LE Functions Reference pp. 1507, 619, 1218 y LE Formats and Informats Reference para informat numérico. Qlik Calculate fields, Filter y Fork requieren validación en el motor, especialmente tipos, espacios, precisión y missing/NULL.
+- Pruebas focales y CI local para el cierre. Sin OpenSpec ni conexión al tenant.
+
 ## Hito 418q (2026-12-17). Concatenaciones y macros estáticas
 
 - Se incorporan SET con varias entradas y OUTER UNION CORR con columnas explícitas como candidatos Union. Se admite RENAME seguido de KEEP explícito y se omite la configuración %LET estática ya resuelta. Se amplían las asignaciones condicionales acotadas con campo alternativo.

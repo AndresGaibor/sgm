@@ -219,6 +219,40 @@ def lower_branched_map(
     return BranchMap(nodes, entry, merged_routes, edges, continuation)
 
 
+def lower_split(
+    node_id: str, params: dict[str, Any], evidence: list[Evidence], input_count: int
+) -> BranchMap | None:
+    """Distribuye una misma fila a destinos OUTPUT explícitos."""
+    targets = params.get("targets")
+    if (
+        input_count != 1
+        or not isinstance(targets, list)
+        or not 2 <= len(targets) <= 10
+        or not all(isinstance(target, str) and target for target in targets)
+        or len({target.casefold() for target in targets}) != len(targets)
+        or params.get("branch") not in {None, "then"}
+    ):
+        return None
+    condition = params.get("condition")
+    config = dataflow_filter_configuration(condition) if condition else None
+    if condition and config is None:
+        return None
+    fork = _fork(node_id + ":fork", [_port(i) for i in range(len(targets))], evidence)
+    nodes, edges = [fork], []
+    source = fork.id
+    if config is not None:
+        filter_node = DataFlowNode(
+            node_id + ":filter", "Filter",
+            {"filter_config": config, "source_expression": condition}, "parcial",
+            ["Validar missing/NULL del filtro SAS en Qlik."], list(evidence),
+        )
+        nodes.insert(0, filter_node)
+        edges.append(DataFlowEdge(filter_node.id, fork.id, "(salidas)"))
+        source = filter_node.id
+    outputs = {target.casefold(): (fork.id, _port(i)) for i, target in enumerate(targets)}
+    return BranchMap(nodes, source, outputs, edges)
+
+
 def lower_aggregate_consumer_map(
     node_id: str,
     params: dict[str, Any],
