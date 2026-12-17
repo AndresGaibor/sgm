@@ -68,19 +68,19 @@ def safe_dir(name: str) -> str:
     return f"{stem}-{hashlib.sha1(name.encode()).hexdigest()[:8]}"
 
 
-def _translate(entry: Entry) -> ProjectResult:
+def _translate(entry: Entry, external_files: dict[str, str] | None = None) -> ProjectResult:
     try:
         text = entry.read()
     except (OSError, zipfile.BadZipFile) as error:
         return ProjectResult(entry.name, "ilegible", error=f"{type(error).__name__}: {error}"[:300])
     if Path(entry.name).suffix.lower() == ".sas":
-        return translate_program(entry.name, text, [(1, "archivo")], "sas")
-    return translate_cpf_text(entry.name, text)
+        return translate_program(entry.name, text, [(1, "archivo")], "sas", external_files)
+    return translate_cpf_text(entry.name, text, external_files)
 
 
-def _run(task: tuple[Entry, str | None]) -> dict[str, Any]:
-    entry, out_dir = task
-    result = _translate(entry)
+def _run(task: tuple[Entry, str | None, dict[str, str] | None]) -> dict[str, Any]:
+    entry, out_dir, external_files = task
+    result = _translate(entry, external_files)
     folder = safe_dir(entry.name)
     components = []
     for component in result.components:
@@ -118,10 +118,11 @@ def _run(task: tuple[Entry, str | None]) -> dict[str, Any]:
 
 
 def translate_all(
-    entries: list[Entry], out_dir: Path | None, workers: int = 1
+    entries: list[Entry], out_dir: Path | None, workers: int = 1,
+    external_files: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     """Traduce todos los proyectos; con `workers > 1` los reparte entre procesos."""
-    tasks = [(entry, str(out_dir) if out_dir else None) for entry in entries]
+    tasks = [(entry, str(out_dir) if out_dir else None, external_files) for entry in entries]
     if workers <= 1:
         return [_run(task) for task in tasks]
     with ProcessPoolExecutor(max_workers=workers) as pool:

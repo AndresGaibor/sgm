@@ -1,5 +1,15 @@
 # PROGRESS
 
+## Hito 428q (2026-12-17). Bibliotecas externas para DataFlow
+
+- El destino qlik-dataflow recibe ahora --externos y propaga las fuentes SAS al compilador
+  en archivos individuales y lotes paralelos. Se conserva la configuracion local de env.
+- Pruebas con macros proporcionadas comprueban la salida y el procesamiento paralelo.
+- Corpus fijo 367/388 (94,59%), componentes 386/614, cero errores de compilacion.
+  Sin aumento de programas completos. Las macros ausentes siguen pendientes.
+- La cobertura mide estructura local. Falta validar equivalencia y ejecucion en Qlik.
+  Sin OpenSpec ni conexion al tenant. Cierre CI local.
+
 ## Hito 427q (2026-12-17). Composiciones de texto e INPUT decimal
 
 - Se amplian las composiciones de COMPBL, STRIP, UPCASE, LOWCASE y COMPRESS sin opciones,

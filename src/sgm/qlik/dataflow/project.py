@@ -12,6 +12,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
+from sgm.catalog.config import Env, load_env
 from sgm.compile import compile_project
 from sgm.ingest.cpf_programa import program_from_cpf
 from sgm.ir.desplegar import plan_desplegado
@@ -89,12 +90,17 @@ def _block_of(line: int | None, starts: list[tuple[int, str]]) -> str | None:
 
 
 def translate_program(
-    name: str, source: str, starts: list[tuple[int, str]], origin: str
+    name: str, source: str, starts: list[tuple[int, str]], origin: str,
+    external_files: dict[str, str] | None = None,
 ) -> ProjectResult:
     """Compila, mapea a DataFlow y serializa cada componente por separado."""
     result = ProjectResult(name, origin, blocks=len(starts), lines=source.count("\n"))
     try:
-        compiled, _ = compile_project({name: unwrap_impala_execute(source)})
+        env: Env | None = None
+        if external_files:
+            env = load_env()
+            env.external_files.update(external_files)
+        compiled, _ = compile_project({name: unwrap_impala_execute(source)}, env=env)
         plan, _ = plan_desplegado(compiled[name].plan)
         graph = map_graph(plan.graph, plan.formatos)
         fuera = operadores_que_requieren_script(plan)
@@ -136,7 +142,9 @@ def translate_program(
     return result
 
 
-def translate_cpf_text(name: str, text: str) -> ProjectResult:
+def translate_cpf_text(
+    name: str, text: str, external_files: dict[str, str] | None = None
+) -> ProjectResult:
     """Traduce el texto de un `.cpf`; un archivo ilegible devuelve un resultado con `error`."""
     try:
         source, starts, origin = program_from_cpf(text)
@@ -144,4 +152,4 @@ def translate_cpf_text(name: str, text: str) -> ProjectResult:
         return ProjectResult(name, "invalido", error=str(error)[:300])
     if not source.strip():
         return ProjectResult(name, origin, error="sin bloques de código")
-    return translate_program(name, source, starts, origin)
+    return translate_program(name, source, starts, origin, external_files)

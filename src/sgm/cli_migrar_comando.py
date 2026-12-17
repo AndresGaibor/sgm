@@ -212,7 +212,7 @@ def migrar_command(
         if destino == "qlik-script":
             migrar_qlik_script(lista, out, lista_externos, omitidas)
         elif destino == "qlik-dataflow":
-            migrar_dataflow(lista, out, workers, omitidas)
+            migrar_dataflow(lista, out, workers, omitidas, lista_externos)
         else:
             migrar_qlik_mixto(lista, out, lista_externos, omitidas)
         return
