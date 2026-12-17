@@ -1,5 +1,16 @@
 # PROGRESS
 
+## Hito 429q (2026-12-17). Diagnóstico de dependencias externas DataFlow
+
+- Los informes individuales y de lote identifican macros sin definición e includes sin resolver,
+  sin publicar argumentos de macros. Los proyectos con dependencias o control dinámico requieren revisión.
+- El informe del corpus agrega frecuencias de macros e includes por programa. Se detectaron
+  14 programas con web_drop_table sin definición. Los ZIP revisados no contienen su definición.
+- Medición local: 367/388 (94,59%) programas serializables, 386/614 componentes,
+  cero errores de compilación. Sin aumento de cobertura estructural. No se verificó ejecución en Qlik.
+- Decisión: conservar pendientes las dependencias ausentes hasta recibir sus fuentes.
+- Sin OpenSpec ni conexión al tenant.
+
 ## Hito 428q (2026-12-17). Bibliotecas externas para DataFlow
 
 - El destino qlik-dataflow recibe ahora --externos y propaga las fuentes SAS al compilador

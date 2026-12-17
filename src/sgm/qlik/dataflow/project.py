@@ -8,6 +8,7 @@ Los que no se pueden serializar quedan con su motivo; nunca se inventa un nodo.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
@@ -53,6 +54,8 @@ class ProjectResult:
     error: str | None = None
     components: list[ComponentResult] = field(default_factory=list)
     pending_kinds: Counter[str] = field(default_factory=Counter)
+    external_requirements: list[str] = field(default_factory=list)
+    unresolved_macros: list[str] = field(default_factory=list)
 
     @property
     def serializable(self) -> list[ComponentResult]:
@@ -100,7 +103,19 @@ def translate_program(
         if external_files:
             env = load_env()
             env.external_files.update(external_files)
-        compiled, _ = compile_project({name: unwrap_impala_execute(source)}, env=env)
+        compiled, analysis = compile_project({name: unwrap_impala_execute(source)}, env=env)
+        result.external_requirements = sorted({
+            re.split(r"[/\\]", raw)[-1].strip("' \"")
+            for _, raw, _ in analysis.unresolved_includes
+            if re.fullmatch(r"[\w./\\-]+", raw)
+        })
+        result.unresolved_macros = sorted({
+            match[1].lower()
+            for op in compiled[name].plan.graph.operators()
+            if op.kind == "unsupported" and op.params.get("reason") == "MACRO_NO_EXPANDIDA"
+            for match in [re.match(r"%([A-Za-z_]\w*)", str(op.params.get("statement", "")))]
+            if match
+        })
         plan, _ = plan_desplegado(compiled[name].plan)
         graph = map_graph(plan.graph, plan.formatos)
         fuera = operadores_que_requieren_script(plan)

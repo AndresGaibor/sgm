@@ -27,6 +27,12 @@ def medir_programa(archivo: Path) -> dict[str, Any]:
     resultado = translate_program(archivo.parent.name, texto, [(1, "archivo")], "sas")
     return {
         "programa": archivo.parent.name,
+        "requiere_revision": bool(
+            resultado.requiere_script or resultado.external_requirements
+            or resultado.unresolved_macros
+        ),
+        "macros_sin_definicion": resultado.unresolved_macros,
+        "requisitos_externos": resultado.external_requirements,
         "error": resultado.error,
         "componentes": len(resultado.components),
         "serializables": len(resultado.serializable),
@@ -43,10 +49,20 @@ def medir(corpus: Path) -> dict[str, Any]:
     pendientes: Counter[str] = Counter()
     for fila in filas:
         pendientes.update(fila["pendientes"])
+    macros: Counter[str] = Counter()
+    externos: Counter[str] = Counter()
+    for fila in filas:
+        macros.update(fila["macros_sin_definicion"])
+        externos.update(fila["requisitos_externos"])
     aceptados = sum(1 for fila in filas if fila["aceptado"])
     return {
         "programas": len(filas),
         "aceptados": aceptados,
+        "aceptados_sin_bloqueos_externos": sum(
+            1 for fila in filas if fila["aceptado"] and not fila["requiere_revision"]
+        ),
+        "macros_sin_definicion": dict(macros.most_common()),
+        "requisitos_externos": dict(externos.most_common()),
         "no_serializables": len(filas) - aceptados,
         "componentes": sum(fila["componentes"] for fila in filas),
         "componentes_serializables": sum(fila["serializables"] for fila in filas),
@@ -65,6 +81,7 @@ def main() -> None:
     resumen = (
         f"{informe['aceptados']}/{informe['programas']} programas con .dfw serializable "
         f"({100 * informe['aceptados'] / max(informe['programas'], 1):.2f}%); "
+        f"{informe['aceptados_sin_bloqueos_externos']} aceptados sin bloqueos externos detectados; "
         f"componentes serializables {informe['componentes_serializables']}/"
         f"{informe['componentes']}; {informe['con_error']} con error."
     )

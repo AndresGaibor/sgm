@@ -114,6 +114,9 @@ def _run(task: tuple[Entry, str | None, dict[str, str] | None]) -> dict[str, Any
         "error": result.error,
         "componentes": components,
         "pendientes": dict(result.pending_kinds),
+        "requiere_script": result.requiere_script,
+        "requisitos_externos": result.external_requirements,
+        "macros_sin_definicion": result.unresolved_macros,
     }
 
 
@@ -151,9 +154,15 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
         done = sum(1 for c in data if c["dfw"])
         data_total += len(data)
         data_done += done
-        if not data:
+        blocked = bool(
+            item.get("requiere_script") or item.get("requisitos_externos")
+            or item.get("macros_sin_definicion")
+        )
+        if blocked:
+            states["requiere_revision"] += 1
+        elif not data:
             states["sin_datos"] += 1
-        elif done == len(data):
+        elif done == len(data) and not blocked:
             states["completo"] += 1
         elif done:
             states["parcial"] += 1
