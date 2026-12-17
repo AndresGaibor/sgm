@@ -198,6 +198,24 @@ def _derive_nodes(
             text_fit = text_assignment_fits(declared, target, expression, conditional)
             if text_fit is not None:
                 declared_matches_target = text_fit
+            elif (
+                isinstance(target, str)
+                and isinstance(expression, str)
+                and "||" in expression
+                and conditional is None
+                and isinstance(declared, dict)
+                and set(declared) == {target.casefold()}
+            ):
+                spec = declared[target.casefold()]
+                if (
+                    isinstance(spec, list)
+                    and len(spec) == 2
+                    and spec[0] == "String"
+                    and type(spec[1]) is int
+                    and 0 < spec[1] <= 32767
+                ):
+                    translated = f"Left({translated[0]}, {spec[1]})", translated[1]
+                    declared_matches_target = True
         supported = (
             isinstance(target, str)
             and _SIMPLE_FIELD.fullmatch(target) is not None

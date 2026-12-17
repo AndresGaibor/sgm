@@ -14,6 +14,7 @@ from sgm.qlik.dataflow.conditionals import dataflow_filter_configuration
 from sgm.qlik.dataflow.models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik.dataflow.processors import distinct_node, join_node, sort_node, union_node
 from sgm.qlik.dataflow.select import node_with_schema, output_fields, remove_fields_node
+from sgm.qlik.expresiones import render
 
 
 def _projection_field(expression: object, input_dataset: object) -> str | None:
@@ -271,6 +272,55 @@ def _nodes_for(
             ):
                 continue
             assignments = step_params.get("assignments")
+            if join_qualifiers and isinstance(assignments, list) and assignments:
+                fields = []
+                for item in assignments:
+                    if not isinstance(item, dict) or not isinstance(item.get("target"), str):
+                        break
+                    target, expression = item["target"], item.get("expression")
+                    if not _SIMPLE_FIELD.fullmatch(target) or not isinstance(expression, str):
+                        break
+                    if item.get("origin") == "columna":
+                        parts = expression.split(".")
+                        if len(parts) != 2 or parts[0].casefold() not in join_qualifiers:
+                            break
+                        if not _SIMPLE_FIELD.fullmatch(parts[1]):
+                            break
+                        rendered = f"[{parts[1]}]"
+                    elif re.match(r"(?i)^CASE\s+WHEN\s+", expression):
+                        translated = render(
+                            expression,
+                            contexto="dataflow",
+                            sql=True,
+                            columna=lambda table, field: field,
+                        )
+                        if translated.texto is None or any(
+                            match.casefold() not in join_qualifiers
+                            for match in re.findall(r"\b([A-Za-z_]\w*)\.[A-Za-z_]\w*", expression)
+                        ):
+                            break
+                        rendered = translated.texto
+                    else:
+                        break
+                    fields.append({"name": target, "expression": rendered})
+                if len(fields) == len(assignments) and any(
+                    re.match(r"(?i)^CASE\s+WHEN\s+", item["expression"]) for item in assignments
+                ):
+                    nodes.append(
+                        DataFlowNode(
+                            step_id,
+                            "Calculate fields",
+                            {"fields": fields},
+                            "parcial",
+                            notes=[
+                                "CASE SQL sobre campos del join; NULL y nombres "
+                                "requieren validación."
+                            ],
+                            evidence=list(operator.evidence),
+                        )
+                    )
+                    schema_fields = None
+                    continue
             if join_qualifiers and isinstance(assignments, list):
                 normalized = []
                 for item in assignments:

@@ -1,5 +1,10 @@
 # PROGRESS
 
+## Hito 413q (2026-12-17). Longitud declarada y CASE tras joins
+
+- Se admite concatenación TRIM con longitud de destino explícita mediante Left y CASE SQL acotado sobre campos de un join. NULL, colisiones de nombres y longitud de caracteres requieren validación real.
+- Corpus local 264/388 (68,04%) frente a 262/388 (67,53%). Se mide serialización estructural, sin ejecución en Qlik. Cierre integral pendiente.
+
 ## Hito 412q (2026-12-17). Concatenar TRIM y literales seguros
 
 - Se traducen cadenas explícitas con `TRIM(campo)` y literales ASCII acotados mediante `RTrim` y `&`. Se conservan los espacios internos de los literales. La longitud de salida y missing requieren validación en Qlik.

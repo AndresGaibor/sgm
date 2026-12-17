@@ -2206,6 +2206,13 @@ def test_trim_concatenation_preserves_literal_spaces():
     )
 
 
+def test_declared_length_limits_concatenation():
+    source = "data work.out; set work.in; length result $ 6; result=trim(first)||'-OK'; run;"
+    compiled, _ = compile_project({"p.sas": source})
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+    assert derived.params["fields"][0]["expression"] == "Left(RTrim([first]) & '-OK', 6)"
+
+
 def test_derive_coalescec_of_two_or_three_simple_fields_maps_in_order():
     for expression, expected in (
         (
