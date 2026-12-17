@@ -121,11 +121,11 @@ def test_sql_single_source_qualified_projection_rejects_unresolved_qualifier():
 
 def test_sql_projection_keeps_existing_calculation_and_data_step_mappings():
     sql, _ = compile_project(
-        {"p.sas": "proc sql; create table work.out as select amount + 1 as total from work.in; quit;"}
+        {
+            "p.sas": "proc sql; create table work.out as select amount + 1 as total from work.in; quit;"
+        }
     )
-    data_step, _ = compile_project(
-        {"p.sas": "data work.out; set work.in; amount=amount; run;"}
-    )
+    data_step, _ = compile_project({"p.sas": "data work.out; set work.in; amount=amount; run;"})
 
     sql_nodes = map_graph(sql["p.sas"].plan.graph).nodes
     data_step_nodes = map_graph(data_step["p.sas"].plan.graph).nodes
@@ -161,9 +161,7 @@ def test_left_compound_argument_remains_pending():
 
 
 def test_trimn_simple_field_maps_to_rtrim_as_partial():
-    compiled, _ = compile_project(
-        {"p.sas": "data work.out; set work.in; result=trimn(text); run;"}
-    )
+    compiled, _ = compile_project({"p.sas": "data work.out; set work.in; result=trimn(text); run;"})
 
     derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
 
@@ -246,9 +244,7 @@ def test_ifn_and_ifc_compound_arguments_remain_pending():
 
 
 def test_int_simple_field_maps_toward_zero_and_keeps_sas_fuzz_tolerance():
-    compiled, _ = compile_project(
-        {"p.sas": "data work.out; set work.in; result=int(value); run;"}
-    )
+    compiled, _ = compile_project({"p.sas": "data work.out; set work.in; result=int(value); run;"})
 
     derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
 
@@ -311,11 +307,7 @@ def test_sql_projection_with_multiple_inputs_is_not_reclassified_as_field_select
         Operator(
             "projection",
             "derive",
-            {
-                "assignments": [
-                    {"target": "id", "expression": "id", "origin": "columna"}
-                ]
-            },
+            {"assignments": [{"target": "id", "expression": "id", "origin": "columna"}]},
             origin="proc_sql_work",
         )
     )
@@ -491,9 +483,7 @@ def test_derive_maps_signed_integer_literal_assignments():
 
 
 def test_derive_keeps_decimal_literal_assignment_pending():
-    compiled, _ = compile_project(
-        {"p.sas": "data work.out; set work.in; result=1.5; run;"}
-    )
+    compiled, _ = compile_project({"p.sas": "data work.out; set work.in; result=1.5; run;"})
 
     derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
 
@@ -502,19 +492,14 @@ def test_derive_keeps_decimal_literal_assignment_pending():
 
 
 def test_derive_maps_conditional_integer_assignment():
-    source = (
-        "data work.out; set work.in; if value > 2000 then flag=1; "
-        "else flag=0; run;"
-    )
+    source = "data work.out; set work.in; if value > 2000 then flag=1; else flag=0; run;"
     compiled, _ = compile_project({"p.sas": source})
 
     derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
 
     assert derived.kind == "Calculate fields"
     assert derived.status == "parcial"
-    assert derived.params["fields"] == [
-        {"name": "flag", "expression": "If([value] > 2000, 1, 0)"}
-    ]
+    assert derived.params["fields"] == [{"name": "flag", "expression": "If([value] > 2000, 1, 0)"}]
     assert derived.params["source_assignment"] == {
         "target": "flag",
         "expression": "1",
@@ -526,8 +511,7 @@ def test_derive_maps_conditional_integer_assignment():
 
 def test_derive_keeps_conditional_integer_assignment_with_compound_condition_pending():
     source = (
-        "data work.out; set work.in; if value > 2000 and active=1 then flag=1; "
-        "else flag=0; run;"
+        "data work.out; set work.in; if value > 2000 and active=1 then flag=1; else flag=0; run;"
     )
     compiled, _ = compile_project({"p.sas": source})
 
@@ -602,9 +586,7 @@ def test_derive_maps_safe_text_literal_and_rejects_unsafe_literals():
 
         assert derived.kind == "Calculate fields"
         assert derived.status == "parcial"
-        assert derived.params["fields"] == [
-            {"name": "result", "expression": f"'{expected}'"}
-        ]
+        assert derived.params["fields"] == [{"name": "result", "expression": f"'{expected}'"}]
         assert derived.params["source_assignment"]["expression"] == literal
 
     for literal in ("''", "'O''NEIL'", "'é'", "'&ANIO.'", "' padded '"):
@@ -644,8 +626,7 @@ def test_derive_maps_nested_text_branches_with_declared_string_length():
     assert derived.params["fields"] == [
         {
             "name": "nivel",
-            "expression": "If([saldo] >= 2000, 'ALTO', "
-            "If([saldo] >= 500, 'MEDIO', 'BAJO'))",
+            "expression": "If([saldo] >= 2000, 'ALTO', If([saldo] >= 500, 'MEDIO', 'BAJO'))",
         }
     ]
     assert derived.params["source_assignment"]["conditional"]["branches"] == [
@@ -669,10 +650,7 @@ def test_derive_keeps_text_branches_pending_when_declared_string_is_too_short():
 
 
 def test_derive_keeps_text_branches_pending_when_implicit_string_is_too_short():
-    source = (
-        "data work.out; set work.in; "
-        "if value > 0 then nivel='A'; else nivel='LARGO'; run;"
-    )
+    source = "data work.out; set work.in; if value > 0 then nivel='A'; else nivel='LARGO'; run;"
     compiled, _ = compile_project({"p.sas": source})
 
     derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
@@ -703,8 +681,7 @@ def test_derive_maps_select_when_text_literals_and_keeps_value_lists_pending():
     assert derived.params["fields"] == [
         {
             "name": "y",
-            "expression": "If(([x] = 1) or ([x] = 2), 'a', "
-            "If([x] = 3, 'b', 'c'))",
+            "expression": "If(([x] = 1) or ([x] = 2), 'a', If([x] = 3, 'b', 'c'))",
         }
     ]
     serialize_local_dfw(map_graph(compiled["p.sas"].plan.graph))
@@ -725,7 +702,8 @@ def test_derive_maps_single_argument_text_functions_with_simple_fields():
 
         assert derived.kind == "Calculate fields"
         expression = (
-            f"{qlik_function}([text], ' ')" if sas_function == "COMPRESS"
+            f"{qlik_function}([text], ' ')"
+            if sas_function == "COMPRESS"
             else f"{qlik_function}([text])"
         )
         assert derived.params["fields"] == [{"name": "result", "expression": expression}]
@@ -753,9 +731,7 @@ def test_propcase_simple_field_maps_to_capitalize_and_serializes():
 
     assert derived.kind == "Calculate fields"
     assert derived.status == "parcial"
-    assert derived.params["fields"] == [
-        {"name": "result", "expression": "Capitalize([text])"}
-    ]
+    assert derived.params["fields"] == [{"name": "result", "expression": "Capitalize([text])"}]
     assert derived.params["source_assignment"]["expression"] == "propcase(text)"
     assert derived.evidence
     assert "delimitadores" in " ".join(derived.notes).lower()
@@ -855,8 +831,7 @@ def test_derive_maps_find_ascii_literal_with_case_modifier_or_positive_start():
         ("FIND(text, 'b', 'i')", "Index(Upper([text]), 'B')"),
         (
             "FIND(text, 'c', , 4)",
-            "If(Index(Mid([text], 4), 'c') = 0, 0, "
-            "Index(Mid([text], 4), 'c') + 3)",
+            "If(Index(Mid([text], 4), 'c') = 0, 0, Index(Mid([text], 4), 'c') + 3)",
         ),
     ):
         compiled, _ = compile_project(
@@ -1096,7 +1071,8 @@ def test_compress_space_modifier_corpus_case_serializes_to_local_dfw():
 
     assert serialized["dataflow"]["graph"]["nodes"]
     assert any(
-        node.params.get("fields") == [
+        node.params.get("fields")
+        == [
             {
                 "name": "RESULTADO",
                 "expression": "PurgeChar([TEXTO], ' ' & Chr(9) & Chr(10) & Chr(11) & Chr(12) & Chr(13) & Chr(160))",
@@ -1144,7 +1120,8 @@ def test_compbl_corpus_case_serializes_to_local_dfw():
 
     assert serialized["dataflow"]["graph"]["nodes"]
     assert any(
-        node.params.get("fields") == [
+        node.params.get("fields")
+        == [
             {
                 "name": "RESULTADO",
                 "expression": "ReplaceRegEx([TEXTO], ' {2,}', ' ')",
@@ -1197,7 +1174,8 @@ def test_mod_corpus_case_serializes_to_local_dfw():
 
     assert serialized["dataflow"]["graph"]["nodes"]
     assert any(
-        node.params.get("fields") == [
+        node.params.get("fields")
+        == [
             {
                 "name": "RESULTADO",
                 "expression": "Fmod([DIVIDENDO], [DIVISOR])",
@@ -1327,8 +1305,7 @@ def test_n_and_nmiss_corpus_cases_serialize_to_local_dfw():
 
         assert serialized["dataflow"]["graph"]["nodes"]
         assert any(
-            node.params.get("fields")
-            and "IsNull(" in node.params["fields"][0]["expression"]
+            node.params.get("fields") and "IsNull(" in node.params["fields"][0]["expression"]
             for node in mapped.nodes
         )
 
@@ -1476,9 +1453,7 @@ def test_scan_default_modifiers_dynamic_arguments_and_compounds_stay_pending():
     ),
 )
 def test_scan_cases_in_local_corpus_serialize_to_dataflow(case_id):
-    source_path = (
-        Path(__file__).parents[1] / "corpus" / "L4" / case_id / "programa.sas"
-    )
+    source_path = Path(__file__).parents[1] / "corpus" / "L4" / case_id / "programa.sas"
     compiled, _ = compile_project({"p.sas": source_path.read_text(encoding="utf-8")})
 
     document = serialize_local_dfw(map_graph(compiled["p.sas"].plan.graph))
@@ -1489,10 +1464,7 @@ def test_scan_cases_in_local_corpus_serialize_to_dataflow(case_id):
         for node in processors
     ]
     expressions = [
-        field["expressionStatement"]
-        for fields in calculate_fields
-        if fields
-        for field in fields
+        field["expressionStatement"] for fields in calculate_fields if fields for field in fields
     ]
     assert any("SubFieldRegEx" in expression for expression in expressions)
 
@@ -1506,13 +1478,11 @@ def test_scan_cases_in_local_corpus_serialize_to_dataflow(case_id):
         ),
         (
             "SUM(a, b, c)",
-            "If(IsNull([a]) and IsNull([b]) and IsNull([c]), Null(), "
-            "RangeSum([a], [b], [c]))",
+            "If(IsNull([a]) and IsNull([b]) and IsNull([c]), Null(), RangeSum([a], [b], [c]))",
         ),
         (
             "MEAN(a, b, c)",
-            "If(IsNull([a]) and IsNull([b]) and IsNull([c]), Null(), "
-            "RangeAvg([a], [b], [c]))",
+            "If(IsNull([a]) and IsNull([b]) and IsNull([c]), Null(), RangeAvg([a], [b], [c]))",
         ),
         ("MEAN(a)", "If(IsNull([a]), Null(), RangeAvg([a]))"),
     ),
@@ -2256,8 +2226,7 @@ def test_derive_coalescec_simple_field_with_nonempty_ascii_fallback_maps():
     assert derived.params["fields"] == [
         {
             "name": "ciudad_ok",
-            "expression": "If(IsNull([CIUDAD]) or Len(Trim([CIUDAD])) = 0, "
-            "'SIN CIUDAD', [CIUDAD])",
+            "expression": "If(IsNull([CIUDAD]) or Len(Trim([CIUDAD])) = 0, 'SIN CIUDAD', [CIUDAD])",
         }
     ]
     assert derived.params["source_assignment"]["expression"] == expression
@@ -2658,9 +2627,10 @@ def test_branched_map_reduces_else_if_boolean_absorption_to_or_filter():
 
 
 def test_boolean_reduction_preserves_case_sensitive_string_literals():
-    assert simplify_to_flat_filter(
-        "status = 'X' or (not (status = 'X') and code = 1)"
-    ) == "(code = 1) or (status = 'X')"
+    assert (
+        simplify_to_flat_filter("status = 'X' or (not (status = 'X') and code = 1)")
+        == "(code = 1) or (status = 'X')"
+    )
 
 
 def test_branched_map_supports_mixed_conditional_and_unconditional_routes():
@@ -2712,12 +2682,14 @@ def test_branched_map_merges_repeated_output_with_union_all():
 
     document = serialize_local_dfw(result)
     union = next(
-        node for node in document["dataflow"]["graph"]["nodes"]
+        node
+        for node in document["dataflow"]["graph"]["nodes"]
         if node["component"]["type"] == "union"
     )
     assert union["component"]["properties"]["configuration"]["unionAll"] is True
     incoming = [
-        edge for edge in document["dataflow"]["graph"]["edges"]
+        edge
+        for edge in document["dataflow"]["graph"]["edges"]
         if edge["targetHandle"] in {item["id"] for item in union["handles"]["incoming"]}
     ]
     assert len(incoming) == 2
@@ -2741,9 +2713,7 @@ def test_branched_map_preserves_continue_to_later_output():
     assert node_kinds[continue_edge.src] == "Fork"
     assert continue_edge.src_port == "OPTIONAL_1"
     assert [
-        edge.dataset.casefold()
-        for edge in result.edges
-        if node_kinds[edge.dst] == "Target"
+        edge.dataset.casefold() for edge in result.edges if node_kinds[edge.dst] == "Target"
     ] == ["work.early", "work.late"]
 
     serialize_local_dfw(result)
@@ -2786,6 +2756,17 @@ def test_dead_simple_continuation_does_not_block_explicit_outputs():
     result = map_graph(compiled["p.sas"].plan.graph)
     assert not any(node.kind == "Pending:map" for node in result.nodes)
     assert any(node.kind == "Fork" for node in result.nodes)
+
+
+def test_sql_projection_after_filter_and_join_serializes():
+    source = """proc import datafile='a.csv' out=work.a dbms=csv replace; run;
+    proc import datafile='b.csv' out=work.b dbms=csv replace; run;
+    proc sql; create table work.c as select a.id, b.nombre
+    from work.a a inner join work.b b on a.id=b.id; quit;"""
+    compiled, _ = compile_project({"p.sas": source})
+    result = map_graph(compiled["p.sas"].plan.graph)
+    assert any(node.kind == "Select fields" for node in result.nodes)
+    serialize_local_dfw(result)
 
 
 def test_single_target_output_maps_condition_to_filter():

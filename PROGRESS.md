@@ -1,5 +1,11 @@
 # PROGRESS
 
+## Hito 410q (2026-12-17). Proyectar columnas después de filtros y joins
+
+- Se mapean proyecciones explícitas de columnas después de filtros y joins a Select fields. Los calificadores se aceptan cuando aparecen en las claves del join. COALESCE de campo calificado y literal se representa con If/IsNull en Calculate fields, con validación de missing y tipos pendiente.
+- El corpus estructural local pasa de 254/388 (65,46%) a 259/388 (66,75%). Frente a main (201/388), son 58 casos adicionales y cero pérdidas por identificador. No se ha validado ejecución en Qlik.
+- Pruebas focales y Ruff aprobados. Cierre integral pendiente.
+
 ## Hito 409q (2026-12-17). Integrar agregados y concatenaciones de DataFlow
 
 - Se trasladan al paquete `qlik.dataflow` los agregados escalares con Qlik Script, `COUNT(*)`, rutas de filtros SQL hacia agregados y concatenaciones de texto tipado. Se conserva la separación del control dinámico de main.

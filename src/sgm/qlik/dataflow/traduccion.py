@@ -254,6 +254,7 @@ def _nodes_for(
 
     nodes = []
     schema_fields = [column.name for column in input_schema] if input_schema else None
+    join_qualifiers = set()
     for index, step in enumerate(steps, 1):
         step_id = f"{operator.id}:step:{index}"
         kind = str(step.get("kind", "unknown"))
@@ -263,6 +264,117 @@ def _nodes_for(
                 {"assignments", "outputs"}
             ):
                 continue
+            assignments = step_params.get("assignments")
+            if join_qualifiers and isinstance(assignments, list):
+                normalized = []
+                for item in assignments:
+                    if not isinstance(item, dict) or not isinstance(item.get("expression"), str):
+                        normalized.append(item)
+                        continue
+                    expression = item["expression"]
+                    match = re.fullmatch(
+                        r"(?i)COALESCE\s*\(\s*([A-Za-z_]\w*)\.([A-Za-z_]\w*)\s*,\s*"
+                        r"('(?:[A-Za-z0-9_ ]*)'|[+-]?\d+)\s*\)",
+                        expression,
+                    )
+                    if match and match.group(1).casefold() in join_qualifiers:
+                        field, fallback = match.group(2, 3)
+                        target = item.get("target")
+                        if isinstance(target, str) and _SIMPLE_FIELD.fullmatch(target):
+                            normalized.append({**item, "qlik_coalesce": (field, fallback)})
+                            continue
+                    normalized.append(item)
+                if normalized != assignments and all(
+                    isinstance(item, dict)
+                    and isinstance(item.get("target"), str)
+                    and _SIMPLE_FIELD.fullmatch(item["target"])
+                    for item in normalized
+                ):
+                    if all(
+                        isinstance(item, dict)
+                        and (
+                            item.get("qlik_coalesce")
+                            or (
+                                item.get("origin") == "columna"
+                                and isinstance(item.get("expression"), str)
+                                and len(item["expression"].split(".")) == 2
+                                and item["expression"].split(".")[0].casefold() in join_qualifiers
+                                and _SIMPLE_FIELD.fullmatch(item["expression"].split(".")[1])
+                            )
+                        )
+                        for item in normalized
+                    ):
+                        fields = []
+                        for item in normalized:
+                            if "qlik_coalesce" in item:
+                                field, fallback = item["qlik_coalesce"]
+                                rendered = f"If(IsNull([{field}]), {fallback}, [{field}])"
+                            else:
+                                field = item["expression"].rsplit(".", 1)[-1]
+                                rendered = f"[{field}]"
+                            fields.append({"name": item["target"], "expression": rendered})
+                        nodes.append(
+                            DataFlowNode(
+                                step_id,
+                                "Calculate fields",
+                                {"fields": fields},
+                                "parcial",
+                                notes=[
+                                    "COALESCE con literal conserva la sustitución de NULL; "
+                                    "missing SAS y tipos requieren validación."
+                                ],
+                                evidence=list(operator.evidence),
+                            )
+                        )
+                        schema_fields = None
+                        continue
+            if (
+                index > 1
+                and isinstance(assignments, list)
+                and assignments
+                and set(step_params) <= {"assignments", "outputs"}
+                and all(
+                    isinstance(item, dict)
+                    and item.get("origin") == "columna"
+                    and isinstance(item.get("target"), str)
+                    and _SIMPLE_FIELD.fullmatch(item["target"])
+                    and isinstance(item.get("expression"), str)
+                    and (
+                        _SIMPLE_FIELD.fullmatch(item["expression"])
+                        or (
+                            len(item["expression"].split(".")) == 2
+                            and item["expression"].split(".")[0].casefold() in join_qualifiers
+                            and _SIMPLE_FIELD.fullmatch(item["expression"].split(".")[1])
+                        )
+                    )
+                    for item in assignments
+                )
+            ):
+                names = [item["expression"].rsplit(".", 1)[-1] for item in assignments]
+                targets = [item["target"] for item in assignments]
+                # Un nombre repetido en las entradas de un Join necesita desambiguación.
+                # La proyección no puede reconstruir dos campos con el mismo nombre.
+                if len({name.casefold() for name in names}) == len(names) and len(
+                    {name.casefold() for name in targets}
+                ) == len(targets):
+                    nodes.append(
+                        DataFlowNode(
+                            step_id,
+                            "Select fields",
+                            {
+                                "mode": "keep",
+                                "names": names,
+                                "pairs": [
+                                    [a, b] for a, b in zip(names, targets, strict=True) if a != b
+                                ],
+                            },
+                            "parcial",
+                            notes=["Proyección explícita de columnas SAS."],
+                            evidence=list(operator.evidence),
+                        )
+                    )
+                    schema_fields = targets
+                    continue
             nodes.extend(
                 _derive_nodes(
                     step_id, step_params, operator.evidence, input_schema if index == 1 else None
@@ -277,6 +389,13 @@ def _nodes_for(
                 input_order if index == 1 else [],
             )
             nodes.append(mapped or _node(step_id, kind, step_params, operator.evidence))
+            if mapped is not None and mapped.kind == "Join":
+                join_qualifiers = {
+                    key.rsplit(".", 1)[0].casefold()
+                    for pair in step_params.get("keys", [])
+                    for key in pair
+                    if isinstance(key, str) and "." in key
+                }
             schema_fields = None
         elif kind in {"select", "rename"}:
             if kind == "select" and step_params.get("mode") == "drop" and schema_fields is None:
