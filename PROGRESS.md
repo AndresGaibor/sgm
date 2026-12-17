@@ -1,5 +1,11 @@
 # PROGRESS
 
+## Hito 411q (2026-12-17). Ampliar expresiones aritméticas y columnas SQL
+
+- Se reutiliza el renderizador compartido para aritmética entera con paréntesis y operadores básicos. En proyecciones SQL de una entrada, las referencias explícitas se representan con Calculate fields. División, decimales y funciones fuera del subconjunto permanecen pendientes.
+- Corpus fijo: 261/388 (67,27%) frente a 259/388 (66,75%) del hito anterior. Serialización estructural local. La equivalencia de missing y la ejecución en Qlik requieren validación.
+- Pruebas focales y Ruff aprobados. Cierre integral pendiente.
+
 ## Hito 410q (2026-12-17). Proyectar columnas después de filtros y joins
 
 - Se mapean proyecciones explícitas de columnas después de filtros y joins a Select fields. Los calificadores se aceptan cuando aparecen en las claves del join. COALESCE de campo calificado y literal se representa con If/IsNull en Calculate fields, con validación de missing y tipos pendiente.

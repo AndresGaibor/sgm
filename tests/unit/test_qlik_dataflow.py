@@ -595,6 +595,7 @@ def test_derive_maps_safe_text_literal_and_rejects_unsafe_literals():
         )
         derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
         assert derived.kind == "Pending:derive"
+        assert derived.status == "pendiente"
 
 
 def test_derive_respects_declared_string_length_for_text_literal_assignment():
@@ -2174,7 +2175,6 @@ def test_derive_division_by_zero_or_variable_and_other_unverified_arithmetic_sta
         "value / divisor",
         "value / 2.5",
         "value + 1.5",
-        "(value + 1) * 2",
         "value ** 2",
     ):
         source = f"data work.out; set work.in; result={expression}; run;"
@@ -2186,6 +2186,15 @@ def test_derive_division_by_zero_or_variable_and_other_unverified_arithmetic_sta
         assert derived.status == "pendiente"
         assert derived.params["assignments"] == [{"target": "result", "expression": expression}]
         assert "conversor" in " ".join(derived.notes).lower()
+
+
+def test_parenthesized_integer_arithmetic_maps_with_shared_renderer():
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=(value + 1) * 2; run;"}
+    )
+    derived = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+    assert derived.kind == "Calculate fields"
+    assert derived.params["fields"][0]["expression"] == "(([value] + 1) * 2)"
 
 
 def test_derive_coalescec_of_two_or_three_simple_fields_maps_in_order():

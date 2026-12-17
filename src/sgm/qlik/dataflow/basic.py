@@ -19,6 +19,7 @@ from sgm.qlik.dataflow.expressions import (
     _qlik_expression,
 )
 from sgm.qlik.dataflow.models import DataFlowNode
+from sgm.qlik.expresiones import render
 
 _MAPPED_KINDS = {
     "read": "Source",
@@ -82,6 +83,7 @@ def _derive_nodes(
     params: dict[str, Any],
     evidence: list[Evidence],
     input_schema: list[Column] | None = None,
+    sql_projection: bool = False,
 ) -> list[DataFlowNode]:
     assignments = params.get("assignments")
     if not isinstance(assignments, list) or not assignments:
@@ -97,6 +99,26 @@ def _derive_nodes(
         target = assignment.get("target")
         expression = assignment.get("expression")
         conditional = assignment.get("conditional")
+        if (
+            sql_projection
+            and assignment.get("origin") == "columna"
+            and isinstance(target, str)
+            and isinstance(expression, str)
+            and _SIMPLE_FIELD.fullmatch(expression)
+            and target.casefold() == expression.casefold()
+            and set(assignment) <= {"target", "expression", "origin"}
+        ):
+            nodes.append(
+                DataFlowNode(
+                    assignment_id,
+                    "Calculate fields",
+                    {"fields": [{"name": target, "expression": f"[{expression}]"}]},
+                    "parcial",
+                    notes=["Proyección SQL de columna explícita."],
+                    evidence=list(evidence),
+                )
+            )
+            continue
         ifn_ifc = (
             _IFN_IFC.fullmatch(expression.strip())
             if isinstance(expression, str) and conditional is None
@@ -119,6 +141,30 @@ def _derive_nodes(
             translated = (
                 _qlik_expression(expression, input_schema) if isinstance(expression, str) else None
             )
+            if (
+                translated is None
+                and isinstance(expression, str)
+                and re.fullmatch(r"[A-Za-z0-9_\s()+*\-]+", expression)
+                and re.search(r"[+*\-]", expression)
+                and "(" in expression
+                and "**" not in expression
+                and not re.search(r"\d\s*\.\s*\d", expression)
+                and not re.search(r"[A-Za-z_]\w*\s*\(", expression)
+            ):
+                shared = render(expression, contexto="dataflow", valor=True)
+                if shared.texto is not None:
+                    translated = shared.texto, {field.casefold() for field in shared.columnas}
+            if (
+                translated is None
+                and sql_projection
+                and isinstance(expression, str)
+                and re.fullmatch(r"[A-Za-z0-9_\s()+*\-]+", expression)
+                and "**" not in expression
+                and not re.search(r"[A-Za-z_]\w*\s*\(|\d\s*\.\s*\d", expression)
+            ):
+                shared = render(expression, contexto="dataflow", sql=True, valor=True)
+                if shared.texto is not None:
+                    translated = shared.texto, {field.casefold() for field in shared.columnas}
         left = (
             re.fullmatch(r"(?i)LEFT\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)", expression.strip())
             if isinstance(expression, str) and conditional is None

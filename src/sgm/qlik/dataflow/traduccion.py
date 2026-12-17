@@ -201,7 +201,13 @@ def _nodes_for(
                             evidence=list(operator.evidence),
                         )
                     ]
-            return _derive_nodes(operator.id, operator.params, operator.evidence, input_schema)
+            return _derive_nodes(
+                operator.id,
+                operator.params,
+                operator.evidence,
+                input_schema,
+                sql_projection=operator.origin == "proc_sql_work" and len(input_order) == 1,
+            )
         if operator.kind == "join":
             mapped = join_node(operator.id, operator.params, operator.evidence, input_order)
             return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
@@ -377,7 +383,11 @@ def _nodes_for(
                     continue
             nodes.extend(
                 _derive_nodes(
-                    step_id, step_params, operator.evidence, input_schema if index == 1 else None
+                    step_id,
+                    step_params,
+                    operator.evidence,
+                    input_schema if index == 1 else None,
+                    sql_projection=index > 1 and steps[index - 2].get("kind") in {"filter", "join"},
                 )
             )
             schema_fields = None
