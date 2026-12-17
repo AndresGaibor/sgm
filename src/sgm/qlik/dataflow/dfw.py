@@ -105,6 +105,15 @@ def serialize_local_dfw(graph: DataFlowGraph) -> dict[str, Any]:
                     "Join no conserva el orden de entrada declarado.",
                 )
                 names = ["DEFAULT", "LOOKUP"]
+            elif node.kind == "Script" and len(incoming_edges) > 1:
+                order = node.params.get("input_order", [])
+                _require(
+                    len(order) == len(incoming_edges)
+                    and set(order) == {edge.src for edge in incoming_edges},
+                    node,
+                    "Script no conserva el orden de entrada declarado.",
+                )
+                names = ["DEFAULT", *[f"OPTIONAL_{i}" for i in range(1, len(order))]]
             elif node.kind == "Union":
                 _require(len(incoming_edges) >= 2, node, "Union requiere al menos dos entradas.")
                 input_order = node.params.get("input_order", [])
@@ -154,7 +163,7 @@ def serialize_local_dfw(graph: DataFlowGraph) -> dict[str, Any]:
         target_index = destination_counts.get(edge.dst, 0)
         target = node_map[edge.dst]
         order = target.params.get("input_order", [])
-        if target.kind in {"Join", "Union"} and edge.src in order:
+        if target.kind in {"Join", "Union", "Script"} and edge.src in order:
             target_index = order.index(edge.src)
         source_handles = handle_maps[edge.src]["outgoing"]
         target_handles = handle_maps[edge.dst]["incoming"]

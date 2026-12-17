@@ -1,5 +1,13 @@
 # PROGRESS
 
+## Hito 423q (2026-12-17). Estado entre filas y candidatos de union
+
+- Se incorporan candidatos Qlik Script para MERGE BY y UPDATE de clave simple, LAG/DIF de una posicion, acumulacion y ordenacion acotadas, y rutas DUPOUT. Se amplian SUBSTR como pseudovariable con longitud declarada y YRDIF con AGE. Se admiten entradas multiples declaradas para Script.
+- Corpus fijo 361/388 (93,04%) frente a 343/388 (88,40%), +4,64 puntos porcentuales. Componentes serializables 380/614. Cero errores de compilacion. La metrica mide serializacion estructural local.
+- Queda validar en Qlik nombres Resident, orden, retencion y precedencia de campos de MERGE, indicadores IN, claves repetidas de UPDATE, missing/NULL y tipos. Los candidatos Script requieren revision antes de uso productivo.
+- Referencias SAS LEFUNCTIONSREF LAG, DIF, YRDIF y SUBSTR, LRCON MERGE y UPDATE, PROC SORT. Qlik Script processor y Peek documentan cargas Resident y estado entre filas. Sin OpenSpec ni acceso al tenant.
+- Pruebas focales y cierre CI local.
+
 ## Hito 421q (2026-12-17). Proyecciones SQL y configuración estática
 
 - Se omiten declaraciones estáticas LIBNAME y FILENAME ya reemplazadas por el frontend. Se amplían proyecciones SQL calificadas y DISTINCT sobre columnas proyectadas, agregados SQL simples y actualizaciones condicionales con auxiliares. Se añade LENGTHC como candidato.

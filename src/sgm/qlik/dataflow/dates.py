@@ -33,7 +33,7 @@ _INTNX_FUNCTION = re.compile(
 _YRDIF_FUNCTION = re.compile(
     r"(?i)YRDIF\s*\(\s*(?P<start>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
     r"(?P<end>[A-Za-z_][A-Za-z0-9_]*)\s*,\s*(?P<quote>['\"])(?P<basis>"
-    r"30/360|ACT/ACT|ACT/360|ACT/365)(?P=quote)\s*\)"
+    r"30/360|ACT/ACT|ACT/360|ACT/365|AGE)(?P=quote)\s*\)"
 )
 
 
@@ -219,7 +219,7 @@ def qlik_date_expression(expression: str) -> tuple[str, set[str]] | None:
             return f"{_thirty_360_days(start, end)} / 360", {
                 start.casefold(), end.casefold()
             }
-        if basis.upper() == "ACT/ACT":
+        if basis.upper() in {"ACT/ACT", "AGE"}:
             return _act_act_year_fraction(start, end), {
                 start.casefold(), end.casefold()
             }

@@ -19,6 +19,7 @@ from sgm.qlik.dataflow.expressions import (
     _qlik_expression,
 )
 from sgm.qlik.dataflow.models import DataFlowNode
+from sgm.qlik.dataflow.substr_sas import substring_assignment
 from sgm.qlik.expresiones import render
 
 _MAPPED_KINDS = {
@@ -213,40 +214,71 @@ def _derive_nodes(
             and translated is not None
         )
         conditional_update = (
-            isinstance(target, str) and _SIMPLE_FIELD.fullmatch(target)
+            isinstance(target, str)
+            and _SIMPLE_FIELD.fullmatch(target)
             and isinstance(conditional, dict)
             and str(conditional.get("otherwise", "")).casefold() == target.casefold()
-            and isinstance(expression, str) and re.fullmatch(r"[+-]?\d+", expression.strip())
+            and isinstance(expression, str)
+            and re.fullmatch(r"[+-]?\d+", expression.strip())
             and translated is not None
         )
+        substring = substring_assignment(target, expression, params.get("declared"))
         if (
-            (update or conditional_update) and not extra_assignment_params
+            substring
+            and conditional is None
+            and not extra_assignment_params
+            and not params.get("estado")
+        ):
+            translated = substring, {target.casefold()}
+            update = True
+        if (
+            (update or conditional_update)
+            and not extra_assignment_params
             and not params.get("estado")
             and params.get("modo") in {None, "agrega"}
-            and (not params.get("declared") or target.casefold() not in params["declared"])
+            and (
+                substring
+                or not params.get("declared")
+                or target.casefold() not in params["declared"]
+            )
         ):
             temporary = "SGM_UPDATE_" + re.sub(r"[^A-Za-z0-9_]", "_", assignment_id)
-            nodes.extend([
-                DataFlowNode(
-                    assignment_id + ":calculate", "Calculate fields",
-                    {"fields": [{"name": temporary, "expression": translated[0]}]},
-                    "parcial", ["Validar tipo y ausencia de colisión del campo auxiliar."],
-                    list(evidence),
-                ),
-                DataFlowNode(
-                    assignment_id + ":remove", "Remove fields", {"names": [target]},
-                    "parcial", ["Retira la versión anterior del campo."], list(evidence),
-                ),
-                DataFlowNode(
-                    assignment_id, "Calculate fields",
-                    {"fields": [{"name": target, "expression": f"[{temporary}]"}]},
-                    "parcial", ["Restituye el nombre original del campo."], list(evidence),
-                ),
-                DataFlowNode(
-                    assignment_id + ":cleanup", "Remove fields", {"names": [temporary]},
-                    "parcial", ["Retira el campo auxiliar."], list(evidence),
-                ),
-            ])
+            nodes.extend(
+                [
+                    DataFlowNode(
+                        assignment_id + ":calculate",
+                        "Calculate fields",
+                        {"fields": [{"name": temporary, "expression": translated[0]}]},
+                        "parcial",
+                        ["Validar tipo y ausencia de colisión del campo auxiliar."],
+                        list(evidence),
+                    ),
+                    DataFlowNode(
+                        assignment_id + ":remove",
+                        "Remove fields",
+                        {"names": [target]},
+                        "parcial",
+                        ["Retira la versión anterior del campo."],
+                        list(evidence),
+                    ),
+                    DataFlowNode(
+                        assignment_id,
+                        "Calculate fields",
+                        {"fields": [{"name": target, "expression": f"[{temporary}]"}]},
+                        "parcial",
+                        ["Restituye el nombre original del campo."],
+                        list(evidence),
+                    ),
+                    DataFlowNode(
+                        assignment_id + ":cleanup",
+                        "Remove fields",
+                        {"names": [temporary]},
+                        "parcial",
+                        ["Retira el campo auxiliar."],
+                        list(evidence),
+                    ),
+                ]
+            )
             continue
         declared = params.get("declared") or {}
         declared_matches_target = not declared or (

@@ -6,13 +6,56 @@ from sgm.ir.models import Evidence
 from sgm.qlik.dataflow.models import DataFlowNode
 
 
+def running_total_node(node_id: str, params: dict, evidence: list[Evidence], inputs: list[str]):
+    """Suma retenida sin BY con contribución numérica simple."""
+    program = params.get("programa")
+    if (
+        len(inputs) != 1
+        or params.get("reason") != "by_group"
+        or params.get("by") != []
+        or not isinstance(program, list)
+        or len(program) != 1
+        or not isinstance(program[0], dict)
+        or program[0].get("op") != "suma"
+    ):
+        return None
+    target, value = program[0].get("target"), program[0].get("expr")
+    if (
+        not isinstance(target, str)
+        or not re.fullmatch(r"[A-Za-z_]\w*", target)
+        or not isinstance(value, str)
+        or not re.fullmatch(r"[A-Za-z_]\w*|\d+", value)
+        or target.casefold() == value.casefold()
+    ):
+        return None
+    source, dest = f"LOCAL_ONLY_{inputs[0]}", f"LOCAL_ONLY_{node_id}"
+    contribution = value if value.isdecimal() else f"Alt([{value}], 0)"
+    script = (
+        f"{dest}:\nNoConcatenate LOAD *, "
+        f"RangeSum(Peek('{target}'), {contribution}) as [{target}] "
+        f"Resident [{source}];\nDrop Table [{source}];"
+    )
+    return DataFlowNode(
+        node_id,
+        "Script",
+        {"script": script, "input_order": inputs},
+        "parcial",
+        ["Validar orden, tipo numérico, missing y ausencia del campo destino."],
+        list(evidence),
+    )
+
+
 def first_distinct_node(node_id: str, params: dict, evidence: list[Evidence], inputs: list[str]):
     """NODUPKEY sobre entrada ordenada por una clave explícita."""
     keys = params.get("by")
     if (
-        len(inputs) != 1 or not isinstance(keys, list) or len(keys) != 1
-        or not isinstance(keys[0], str) or not re.fullmatch(r"[A-Za-z_]\w*", keys[0])
-        or params.get("keep") != "first" or params.get("duplicate_outputs")
+        len(inputs) != 1
+        or not isinstance(keys, list)
+        or len(keys) != 1
+        or not isinstance(keys[0], str)
+        or not re.fullmatch(r"[A-Za-z_]\w*", keys[0])
+        or params.get("keep") != "first"
+        or params.get("duplicate_outputs")
     ):
         return None
     key = keys[0]
@@ -26,20 +69,33 @@ def first_distinct_node(node_id: str, params: dict, evidence: list[Evidence], in
         f"{dest}:\nNoConcatenate LOAD * Resident [{temp}] Where [SGM_FIRST_FLAG]=1;\n"
         f"Drop Field [SGM_FIRST_FLAG] From [{dest}];\nDrop Tables [{temp}], [{source}];"
     )
-    return DataFlowNode(node_id, "Script", {"script": script, "input_order": inputs}, "parcial",
-                        ["Validar estabilidad de empates, orden SAS, missing/NULL y colisiones. "
-                         "La selección depende del orden de entrada al script."], list(evidence))
+    return DataFlowNode(
+        node_id,
+        "Script",
+        {"script": script, "input_order": inputs},
+        "parcial",
+        [
+            "Validar estabilidad de empates, orden SAS, missing/NULL y colisiones. "
+            "La selección depende del orden de entrada al script."
+        ],
+        list(evidence),
+    )
 
 
 def last_group_node(node_id: str, params: dict, evidence: list[Evidence], inputs: list[str]):
     """Selecciona la última fila por grupo usando el orden de entrada del flujo."""
     keys, program = params.get("by"), params.get("programa")
     if (
-        len(inputs) != 1 or params.get("reason") != "by_group"
-        or not isinstance(keys, list) or len(keys) != 1
-        or not isinstance(keys[0], str) or not re.fullmatch(r"[A-Za-z_]\w*", keys[0])
-        or not isinstance(program, list) or len(program) != 1
-        or not isinstance(program[0], dict) or program[0].get("op") != "filtra"
+        len(inputs) != 1
+        or params.get("reason") != "by_group"
+        or not isinstance(keys, list)
+        or len(keys) != 1
+        or not isinstance(keys[0], str)
+        or not re.fullmatch(r"[A-Za-z_]\w*", keys[0])
+        or not isinstance(program, list)
+        or len(program) != 1
+        or not isinstance(program[0], dict)
+        or program[0].get("op") != "filtra"
         or str(program[0].get("cond", "")).casefold() != f"last.{keys[0]}".casefold()
     ):
         return None
@@ -59,19 +115,31 @@ def last_group_node(node_id: str, params: dict, evidence: list[Evidence], inputs
         f"Drop Fields [SGM_ROW_INDEX], [SGM_LAST_FLAG] From [{target}];\n"
         f"Drop Tables [SGM_INDEX_{node_id}], [SGM_REVERSE_{node_id}], [{source}];"
     )
-    return DataFlowNode(node_id, "Script", {"script": script, "input_order": inputs}, "parcial",
-                        ["Requiere entrada agrupada por BY, auxiliares libres y validación de "
-                         "orden y missing/NULL en Qlik."], list(evidence))
+    return DataFlowNode(
+        node_id,
+        "Script",
+        {"script": script, "input_order": inputs},
+        "parcial",
+        [
+            "Requiere entrada agrupada por BY, auxiliares libres y validación de "
+            "orden y missing/NULL en Qlik."
+        ],
+        list(evidence),
+    )
 
 
 def running_group_node(node_id: str, params: dict, evidence: list[Evidence], inputs: list[str]):
     """Acumulador SUM SAS reiniciado en FIRST de una clave, con orden de entrada preservado."""
     keys, program = params.get("by"), params.get("programa")
     if (
-        len(inputs) != 1 or params.get("reason") != "by_group"
-        or not isinstance(keys, list) or len(keys) != 1
-        or not isinstance(keys[0], str) or not re.fullmatch(r"[A-Za-z_]\w*", keys[0])
-        or not isinstance(program, list) or not all(isinstance(p, dict) for p in program)
+        len(inputs) != 1
+        or params.get("reason") != "by_group"
+        or not isinstance(keys, list)
+        or len(keys) != 1
+        or not isinstance(keys[0], str)
+        or not re.fullmatch(r"[A-Za-z_]\w*", keys[0])
+        or not isinstance(program, list)
+        or not all(isinstance(p, dict) for p in program)
     ):
         return None
     statements = list(program)
@@ -84,12 +152,16 @@ def running_group_node(node_id: str, params: dict, evidence: list[Evidence], inp
     if (
         reset.get("op") != "si"
         or str(reset.get("cond", "")).casefold() != f"first.{key}".casefold()
-        or reset.get("target") != target or reset.get("expr") != "0"
-        or add.get("op") != "suma" or not isinstance(target, str)
+        or reset.get("target") != target
+        or reset.get("expr") != "0"
+        or add.get("op") != "suma"
+        or not isinstance(target, str)
         or not re.fullmatch(r"[A-Za-z_]\w*", target)
-        or not isinstance(value, str) or not re.fullmatch(r"[A-Za-z_]\w*|\d+", value)
+        or not isinstance(value, str)
+        or not re.fullmatch(r"[A-Za-z_]\w*|\d+", value)
         or target.casefold() in {key.casefold(), value.casefold()}
-        or retained and (retained.get("names") != [target] or retained.get("valor") != "0")
+        or retained
+        and (retained.get("names") != [target] or retained.get("valor") != "0")
     ):
         return None
     key_change = f"IsNull([{key}])<>IsNull(Peek('{key}')) or [{key}]<>Peek('{key}')"
@@ -101,6 +173,14 @@ def running_group_node(node_id: str, params: dict, evidence: list[Evidence], inp
         f"RangeSum(Peek('{target}'), {contribution})) as [{target}] "
         f"Resident [{source}];\nDrop Table [{source}];"
     )
-    return DataFlowNode(node_id, "Script", {"script": script, "input_order": inputs}, "parcial",
-                        ["Requiere orden BY, acumulador ausente en entrada y conversión "
-                         "de missing numérico a NULL verificada."], list(evidence))
+    return DataFlowNode(
+        node_id,
+        "Script",
+        {"script": script, "input_order": inputs},
+        "parcial",
+        [
+            "Requiere orden BY, acumulador ausente en entrada y conversión "
+            "de missing numérico a NULL verificada."
+        ],
+        list(evidence),
+    )

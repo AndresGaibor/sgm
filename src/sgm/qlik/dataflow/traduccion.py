@@ -13,11 +13,20 @@ from sgm.qlik.dataflow.basic import _SIMPLE_FIELD, _derive_nodes, _node
 from sgm.qlik.dataflow.branches import lower_aggregate_consumer_map, lower_branched_map, lower_split
 from sgm.qlik.dataflow.conditionals import dataflow_filter_configuration
 from sgm.qlik.dataflow.filter_boolean import boolean_filter_nodes
-from sgm.qlik.dataflow.group_last import first_distinct_node, last_group_node, running_group_node
+from sgm.qlik.dataflow.group_last import (
+    first_distinct_node,
+    last_group_node,
+    running_group_node,
+    running_total_node,
+)
+from sgm.qlik.dataflow.lag_sas import lag_node
+from sgm.qlik.dataflow.merge_sas import merge_candidate, update_candidate
 from sgm.qlik.dataflow.models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik.dataflow.processors import distinct_node, join_node, sort_node, union_node
 from sgm.qlik.dataflow.rename_fields import rename_fields_nodes
 from sgm.qlik.dataflow.select import node_with_schema, output_fields, remove_fields_node
+from sgm.qlik.dataflow.sort_sas import all_distinct_sort, duplicate_routes
+from sgm.qlik.dataflow.sql_wildcard import left_projection
 from sgm.qlik.dataflow.user_formats import expand_user_formats
 from sgm.qlik.expresiones import render
 
@@ -70,9 +79,16 @@ def _format_assignments(
         fields.append({"name": target, "expression": expanded})
     if not fields:
         return None
-    return [DataFlowNode(operator.id, "Calculate fields", {"fields": fields}, "parcial",
-                         ["Validar tipo, ancho y comparación del formato SAS."],
-                         list(operator.evidence))]
+    return [
+        DataFlowNode(
+            operator.id,
+            "Calculate fields",
+            {"fields": fields},
+            "parcial",
+            ["Validar tipo, ancho y comparación del formato SAS."],
+            list(operator.evidence),
+        )
+    ]
 
 
 def _input_order(graph: Graph, operator_id: str) -> list[str]:
@@ -128,11 +144,26 @@ def _nodes_for(
     formats: list[FormatoUsuario] | None = None,
 ) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
+    if (
+        operator.kind == "map"
+        and steps == []
+        and len(input_order) == 1
+        and isinstance(operator.params.get("inputs"), list)
+        and len(operator.params["inputs"]) == 1
+        and set(operator.params) <= {"inputs", "outputs", "steps"}
+    ):
+        return []
+    if operator.kind == "sort":
+        all_sort = all_distinct_sort(operator.id, operator.params, operator.evidence, input_order)
+        if all_sort:
+            return [all_sort]
     if operator.kind != "map":
         if operator.kind == "stateful_row":
             last = (
                 last_group_node(operator.id, operator.params, operator.evidence, input_order)
                 or running_group_node(operator.id, operator.params, operator.evidence, input_order)
+                or running_total_node(operator.id, operator.params, operator.evidence, input_order)
+                or lag_node(operator.id, operator.params, operator.evidence, input_order)
             )
             if last:
                 return [last]
@@ -307,6 +338,20 @@ def _nodes_for(
                 sql_projection=operator.origin == "proc_sql_work" and len(input_order) == 1,
             )
         if operator.kind == "join":
+            if operator.origin == "data_step" and operator.params.get("join_type") is None:
+                candidate = merge_candidate(
+                    operator.id,
+                    {**operator.params, "join_type": "full"},
+                    operator.evidence,
+                    input_order,
+                )
+                if candidate:
+                    return [candidate]
+            merge = merge_candidate(
+                operator.id, operator.params, operator.evidence, input_order
+            ) or update_candidate(operator.id, operator.params, operator.evidence, input_order)
+            if merge:
+                return [merge]
             mapped = join_node(operator.id, operator.params, operator.evidence, input_order)
             return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
         if operator.kind == "union":
@@ -370,6 +415,14 @@ def _nodes_for(
             ):
                 continue
             assignments = step_params.get("assignments")
+            if index > 1 and any(step.get("kind") == "join" for step in steps[: index - 1]):
+                wildcard = left_projection(
+                    step_id, assignments, join_qualifiers, input_order, operator.evidence
+                )
+                if wildcard:
+                    nodes.append(wildcard)
+                    schema_fields = None
+                    continue
             if (
                 index == 2
                 and steps[0].get("kind") == "filter"
@@ -377,27 +430,43 @@ def _nodes_for(
                 and _single_source_wildcard(assignments, input_dataset)
             ):
                 continue
-            if index > 1 and isinstance(assignments, list) and assignments and all(
-                isinstance(item, dict) and item.get("origin") == "columna"
-                and isinstance(item.get("target"), str) and _SIMPLE_FIELD.fullmatch(item["target"])
-                and isinstance(item.get("expression"), str)
-                and re.fullmatch(r"[A-Za-z_]\w*\.[A-Za-z_]\w*", item["expression"])
-                and item["expression"].split(".")[0].casefold()
-                == str(input_dataset or "").rsplit(".", 1)[-1].casefold()
-                for item in assignments
+            if (
+                index > 1
+                and isinstance(assignments, list)
+                and assignments
+                and all(
+                    isinstance(item, dict)
+                    and item.get("origin") == "columna"
+                    and isinstance(item.get("target"), str)
+                    and _SIMPLE_FIELD.fullmatch(item["target"])
+                    and isinstance(item.get("expression"), str)
+                    and re.fullmatch(r"[A-Za-z_]\w*\.[A-Za-z_]\w*", item["expression"])
+                    and item["expression"].split(".")[0].casefold()
+                    == str(input_dataset or "").rsplit(".", 1)[-1].casefold()
+                    for item in assignments
+                )
             ):
                 names = [item["expression"].split(".")[1] for item in assignments]
                 targets = [item["target"] for item in assignments]
                 if len(set(map(str.casefold, names))) == len(names) and len(
                     set(map(str.casefold, targets))
                 ) == len(targets):
-                    nodes.append(DataFlowNode(
-                        step_id, "Select fields",
-                        {"mode": "keep", "names": names, "pairs": [
-                            [a, b] for a, b in zip(names, targets, strict=True) if a != b
-                        ]}, "parcial", ["Proyección de una fuente SQL; validar esquema."],
-                        list(operator.evidence),
-                    ))
+                    nodes.append(
+                        DataFlowNode(
+                            step_id,
+                            "Select fields",
+                            {
+                                "mode": "keep",
+                                "names": names,
+                                "pairs": [
+                                    [a, b] for a, b in zip(names, targets, strict=True) if a != b
+                                ],
+                            },
+                            "parcial",
+                            ["Proyección de una fuente SQL; validar esquema."],
+                            list(operator.evidence),
+                        )
+                    )
                     schema_fields = targets
                     continue
             if join_qualifiers and isinstance(assignments, list) and assignments:
@@ -613,8 +682,11 @@ def _nodes_for(
             if kind == "select" and renamed_keep_fields is not None:
                 nodes.append(
                     DataFlowNode(
-                        step_id, "Select fields", {"mode": "keep", "names": renamed_keep_fields},
-                        "parcial", ["KEEP explícito tras RENAME; validar esquema."],
+                        step_id,
+                        "Select fields",
+                        {"mode": "keep", "names": renamed_keep_fields},
+                        "parcial",
+                        ["KEEP explícito tras RENAME; validar esquema."],
                         list(operator.evidence),
                     )
                 )
@@ -696,7 +768,8 @@ def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> Data
                 projected = steps[-1].get("params", {}).get("assignments")
         names = operator.params.get("by")
         if (
-            isinstance(names, list) and names
+            isinstance(names, list)
+            and names
             and all(isinstance(n, str) and _SIMPLE_FIELD.fullmatch(n) for n in names)
             and operator.schema
             and [c.name.casefold() for c in operator.schema] == [n.casefold() for n in names]
@@ -705,7 +778,8 @@ def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> Data
             and isinstance(projected, list)
             and len(projected) == len(names)
             and all(
-                isinstance(item, dict) and item.get("origin") == "columna"
+                isinstance(item, dict)
+                and item.get("origin") == "columna"
                 and item.get("target") == name
                 and isinstance(item.get("expression"), str)
                 and (
@@ -744,8 +818,10 @@ def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> Data
         lengths = operator.params.get("input_lengths")
         types = operator.params.get("input_types")
         if (
-            operator.kind == "read_file" and not operator.schema
-            and isinstance(lengths, dict) and isinstance(types, dict)
+            operator.kind == "read_file"
+            and not operator.schema
+            and isinstance(lengths, dict)
+            and isinstance(types, dict)
         ):
             schema_by_operator[operator.id] = [
                 Column(name, "String", length, "derived")
@@ -768,12 +844,54 @@ def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> Data
         predecessors = graph.predecessors(op_id)
         input_schema = schema_by_operator.get(input_order[0]) if len(input_order) == 1 else None
         operator = graph.operator(op_id)
+        if operator.kind == "map" and len(input_order) in {2, 3}:
+            steps = operator.params.get("steps")
+            if isinstance(steps, list) and steps and steps[0].get("kind") == "join":
+                join_params = dict(steps[0].get("params") or {})
+                flags = []
+                for source in input_order:
+                    reads = [
+                        graph.operator(p)
+                        for p in predecessors
+                        if graph.operator(p).kind == "read" and source in _input_order(graph, p)
+                    ]
+                    flags.append(reads[0].params.get("in") if len(reads) == 1 else None)
+                if all(isinstance(flag, str) for flag in flags):
+                    join_params["in_flags"] = flags
+                    candidate = merge_candidate(
+                        operator.id + ":merge", join_params, operator.evidence, input_order
+                    )
+                    if candidate and len(steps) == 2 and steps[1].get("kind") == "select":
+                        names = steps[1].get("params", {}).get("names")
+                        if isinstance(names, list) and all(
+                            isinstance(n, str) and _SIMPLE_FIELD.fullmatch(n) for n in names
+                        ):
+                            by_operator[op_id] = [
+                                candidate,
+                                DataFlowNode(
+                                    operator.id,
+                                    "Select fields",
+                                    {"mode": "keep", "names": names},
+                                    "parcial",
+                                    ["Validar indicadores IN= y missing."],
+                                    operator.evidence,
+                                ),
+                            ]
+                            continue
         if operator.kind == "dedup" and len(predecessors) == 1:
             previous = graph.operator(predecessors[0])
             if (
-                previous.kind == "sort" and previous.params.get("by") == operator.params.get("by")
+                previous.kind == "sort"
+                and previous.params.get("by") == operator.params.get("by")
                 and not any(previous.params.get("descending") or [])
             ):
+                routed = duplicate_routes(
+                    operator.id, operator.params, operator.evidence, input_order
+                )
+                if routed:
+                    by_operator[op_id] = routed.nodes
+                    branch_maps[op_id] = routed
+                    continue
                 distinct = first_distinct_node(
                     operator.id, operator.params, operator.evidence, input_order
                 )

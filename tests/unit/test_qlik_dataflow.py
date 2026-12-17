@@ -1667,8 +1667,14 @@ def test_yrdif_actual_fixed_year_bases_map_to_day_difference_fraction():
         assert derived.evidence
         assert any("missing/null" in note.lower() for note in derived.notes)
 
+    compiled, _ = compile_project(
+        {"p.sas": "data work.out; set work.in; result=YRDIF(start_date,end_date,'AGE'); run;"}
+    )
+    age = map_graph(compiled["p.sas"].plan.graph).nodes[1]
+    assert age.kind == "Calculate fields"
+    assert "366" in age.params["fields"][0]["expression"]
+
     for expression in (
-        "YRDIF(start_date, end_date, 'AGE')",
         "YRDIF(start_date, end_date)",
         "YRDIF(start_date, end_date, basis)",
     ):
