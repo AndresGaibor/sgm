@@ -398,6 +398,12 @@ def _nodes_for(
                     and (
                         _SIMPLE_FIELD.fullmatch(item["expression"])
                         or (
+                            index == 2
+                            and steps[0].get("kind") == "filter"
+                            and input_kind == "read"
+                            and _projection_field(item["expression"], input_dataset) is not None
+                        )
+                        or (
                             len(item["expression"].split(".")) == 2
                             and item["expression"].split(".")[0].casefold() in join_qualifiers
                             and _SIMPLE_FIELD.fullmatch(item["expression"].split(".")[1])

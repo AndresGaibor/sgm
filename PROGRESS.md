@@ -1,5 +1,12 @@
 # PROGRESS
 
+## Hito 414q (2026-12-17). Proyección calificada después de filtro
+
+- Se reconoce la proyección SQL de columnas calificadas cuando el calificador coincide con la única fuente y sigue a un filtro. Se mantienen los controles de nombres únicos y las advertencias de esquema.
+- Corpus fijo, serialización local: 265/388 (68,30%) frente a 264/388 (68,04%). Componentes serializables 280/576. No se ha ejecutado en Qlik.
+- Decisión: rechazar calificadores de otra fuente. Quedan pendientes las proyecciones ambiguas y la validación en el motor.
+- Pruebas: suite integral y Ruff mediante el cierre de CI local.
+
 ## Hito 413q (2026-12-17). Longitud declarada y CASE tras joins
 
 - Se admite concatenación TRIM con longitud de destino explícita mediante Left y CASE SQL acotado sobre campos de un join. NULL, colisiones de nombres y longitud de caracteres requieren validación real.
