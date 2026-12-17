@@ -130,6 +130,35 @@ def _act_act_year_fraction(start: str, end: str) -> str:
 
 def qlik_date_expression(expression: str) -> tuple[str, set[str]] | None:
     """Traduce solo formas de fecha cuyo intervalo o base SAS es explícito."""
+    date_input = re.fullmatch(
+        r"(?i)INPUT\s*\(\s*([A-Za-z_]\w*)\s*,\s*YYMMDD10\.\s*\)", expression
+    )
+    if date_input:
+        field = date_input[1]
+        return f"Date#([{field}], 'YYYY-MM-DD') - {_SAS_DATE_SERIAL_OFFSET}", {field.casefold()}
+    date_output = re.fullmatch(
+        r"(?i)PUT\s*\(\s*([A-Za-z_]\w*)\s*,\s*DATE9\.\s*\)", expression
+    )
+    if date_output:
+        field = date_output[1]
+        return (
+            f"Upper(Text(Date([{field}] + {_SAS_DATE_SERIAL_OFFSET}, 'DDMMMYYYY')))",
+            {field.casefold()},
+        )
+    constant_mdy = re.fullmatch(
+        r"(?i)MDY\s*\(\s*(\d{1,2})\s*,\s*(\d{1,2})\s*,\s*(\d{4})\s*\)", expression
+    )
+    if constant_mdy:
+        from datetime import date
+
+        month, day, year = map(int, constant_mdy.groups())
+        try:
+            date(year, month, day)
+        except ValueError:
+            return None
+        if year < 1582:
+            return None
+        return f"MakeDate({year}, {month}, {day}) - {_SAS_DATE_SERIAL_OFFSET}", set()
     weekday = _WEEKDAY_FUNCTION.fullmatch(expression)
     if weekday is not None:
         field = weekday.group(1)

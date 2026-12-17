@@ -27,10 +27,10 @@ def test_sql_distinct_projects_explicit_simple_columns_and_keeps_sort_dedup_pend
     nodupkey, _ = compile_project(
         {"p.sas": "proc sort data=work.input out=work.out nodupkey; by id; run;"}
     )
-    assert any(
-        node.kind == "Pending:dedup"
-        for node in map_graph(nodupkey["p.sas"].plan.graph).nodes
-    )
+    script = next(node for node in map_graph(nodupkey["p.sas"].plan.graph).nodes
+                  if node.kind == "Script")
+    assert "SGM_FIRST_FLAG" in script.params["script"]
+    assert "estabilidad" in " ".join(script.notes)
 
 
 def test_sql_distinct_star_and_expressions_remain_pending():

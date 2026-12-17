@@ -1601,7 +1601,7 @@ def test_numeric_input_w_informat_stays_pending_when_target_is_declared_string()
 def test_numeric_input_keeps_unsupported_informats_pending():
     for expression in (
         "INPUT(text, 8.31)",
-        "INPUT(text, YYMMDD10.)",
+        "INPUT(text, YYMMDD8.)",
         "INPUT(LEFT(text), 33.)",
     ):
         source = f"data work.out; set work.in; result={expression}; run;"
@@ -2138,7 +2138,7 @@ def test_put_other_formats_and_compound_values_stay_pending():
         "PUT(MES, Z2.1)",
         "PUT(MES + 1, Z2.)",
         "PUT(ESTADO, $Z2.)",
-        "PUT(FECHA, DATE9.)",
+        "PUT(FECHA, DATE7.)",
     ):
         compiled, _ = compile_project(
             {"p.sas": f"data work.out; set work.in; result={expression}; run;"}

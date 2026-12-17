@@ -54,7 +54,16 @@ def aggregate_node(
         )
         for item in items
     )
-    if not input_schema and (mixed or numeric_sql):
+    scalar_count = (
+        params.get("group_by") == [] and isinstance(items, list) and len(items) == 1
+        and isinstance(items[0], dict)
+        and isinstance(items[0].get("expression"), str)
+        and _COUNT_FIELD.fullmatch(items[0]["expression"].strip())
+    )
+    if (not input_schema and (mixed or numeric_sql or scalar_count)) or (
+        mixed and input_schema
+        and all(c.source not in {"catalog", "file_header"} for c in input_schema)
+    ):
         candidate = sql_aggregate_candidate(
             node_id, params, evidence, input_order, input_schema, input_kind
         )

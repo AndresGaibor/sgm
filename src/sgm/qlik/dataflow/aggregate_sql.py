@@ -22,7 +22,7 @@ def sql_aggregate_candidate(
 ) -> DataFlowNode | None:
     """Acepta solo claves y llamadas simples sin remezcla ni alias ambiguos."""
     if (
-        input_kind not in {"read", "read_file", "filter", "map", "join", "derive"}
+        input_kind not in {"read", "read_file", "filter", "map", "join", "derive", "aggregate"}
         or len(input_order) != 1
     ):
         return None

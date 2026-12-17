@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 from typing import Any
 
 from sgm.qlik.dataflow.expressions import (
@@ -117,6 +118,15 @@ def dataflow_filter_configuration(expression: Any) -> dict[str, Any] | None:
     if not isinstance(expression, str) or not expression.strip():
         return None
     value = _strip_outer_parentheses(expression)
+    arithmetic = re.fullmatch(
+        r"([A-Za-z_]\w*\s*(?:<=|>=|<>|=|<|>)\s*)([+-]?\d+(?:\.\d+)?)"
+        r"\s*([*+-])\s*([+-]?\d+(?:\.\d+)?)", value
+    )
+    if arithmetic:
+        prefix, left, operator, right = arithmetic.groups()
+        a, b = Decimal(left), Decimal(right)
+        result = a * b if operator == "*" else a + b if operator == "+" else a - b
+        value = prefix + format(result, "f")
     conjunction = _split_boolean(value, "and")
     disjunction = _split_boolean(value, "or")
     if len(conjunction) > 1 and len(disjunction) > 1:

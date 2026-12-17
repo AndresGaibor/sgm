@@ -14,6 +14,7 @@ from typing import Any
 
 from sgm.compile import compile_project
 from sgm.ingest.cpf_programa import program_from_cpf
+from sgm.ir.desplegar import plan_desplegado
 from sgm.qlik.dataflow.control import CODIGO, operadores_que_requieren_script
 from sgm.qlik.dataflow.dfw import serialize_local_dfw
 from sgm.qlik.dataflow.models import DataFlowGraph
@@ -94,8 +95,8 @@ def translate_program(
     result = ProjectResult(name, origin, blocks=len(starts), lines=source.count("\n"))
     try:
         compiled, _ = compile_project({name: unwrap_impala_execute(source)})
-        plan = compiled[name].plan
-        graph = map_graph(plan.graph)
+        plan, _ = plan_desplegado(compiled[name].plan)
+        graph = map_graph(plan.graph, plan.formatos)
         fuera = operadores_que_requieren_script(plan)
         if fuera:
             quitar = {n.id for n in graph.nodes if n.id.split(".")[0] in fuera}

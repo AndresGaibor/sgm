@@ -10064,3 +10064,14 @@ Corpus real, 4.424 proyectos (últimas versiones), `--workers 8`, líneas ponder
 - Se versionan los 10 archivos de `acelerar-ciclo-de-pruebas` y `subconsulta-from-y-escalares`
   por petición expresa de publicar todo. No cambia el código ni el estado de las tareas.
 - Controles de cierre: Ruff y `tools/ci.py`. Sin cambios en las métricas del producto.
+
+## Hito 422q (2026-12-17). Plantillas estáticas y expresiones SAS adicionales
+
+- Se despliegan las instancias estáticas de la IR antes de mapear DataFlow.
+- Se amplían agregados sobre entradas transformadas, fechas YYMMDD10/DATE9 y MDY constante,
+  formatos discretos declarados, aritmética constante en filtros y REVERSE con ancho conocido.
+- Se proponen scripts LAST, acumulación FIRST y NODUPKEY para una clave BY. Requiere orden de entrada, auxiliares libres y
+  validación de missing/NULL y nombres Resident en Qlik.
+- Corpus fijo 343/388 (88,40%) frente a 330/388 (85,05%), +3,35 puntos porcentuales.
+  Componentes serializables 362/614; cero errores de compilación. Sin validación en tenant.
+- Decisión: se conserva pendiente YRDIF AGE por diferencias de semántica en años bisiestos.

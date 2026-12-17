@@ -6,16 +6,19 @@ import re
 from copy import deepcopy
 from functools import lru_cache
 
+from sgm.ir.formatos_usuario import FormatoUsuario
 from sgm.ir.models import Column, Graph, Operator
 from sgm.qlik.dataflow.aggregates import aggregate_node
 from sgm.qlik.dataflow.basic import _SIMPLE_FIELD, _derive_nodes, _node
 from sgm.qlik.dataflow.branches import lower_aggregate_consumer_map, lower_branched_map, lower_split
 from sgm.qlik.dataflow.conditionals import dataflow_filter_configuration
 from sgm.qlik.dataflow.filter_boolean import boolean_filter_nodes
+from sgm.qlik.dataflow.group_last import first_distinct_node, last_group_node, running_group_node
 from sgm.qlik.dataflow.models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik.dataflow.processors import distinct_node, join_node, sort_node, union_node
 from sgm.qlik.dataflow.rename_fields import rename_fields_nodes
 from sgm.qlik.dataflow.select import node_with_schema, output_fields, remove_fields_node
+from sgm.qlik.dataflow.user_formats import expand_user_formats
 from sgm.qlik.expresiones import render
 
 
@@ -32,6 +35,44 @@ def _projection_field(expression: object, input_dataset: object) -> str | None:
     ):
         return match.group(2)
     return None
+
+
+def _single_source_wildcard(assignments: object, dataset: object) -> bool:
+    if not isinstance(dataset, str) or not isinstance(assignments, list) or len(assignments) != 1:
+        return False
+    item = assignments[0]
+    return (
+        isinstance(item, dict)
+        and item.get("origin") == "columna"
+        and item.get("target") == "*"
+        and isinstance(item.get("expression"), str)
+        and item["expression"].casefold() == dataset.rsplit(".", 1)[-1].casefold() + ".*"
+    )
+
+
+def _format_assignments(
+    assignments: list, formats: list[FormatoUsuario], operator: Operator
+) -> list[DataFlowNode] | None:
+    fields = []
+    for item in assignments:
+        if not isinstance(item, dict) or set(item) != {"target", "expression"}:
+            return None
+        target, expression = item["target"], item["expression"]
+        if not isinstance(target, str) or not _SIMPLE_FIELD.fullmatch(target):
+            return None
+        if not isinstance(expression, str):
+            return None
+        expanded = expand_user_formats(expression, formats)
+        if expanded == expression or not re.fullmatch(r"(?i)PUT\s*\(.*\)", expression):
+            return None
+        if re.search(r"\b" + re.escape(target) + r"\b", expression, re.I):
+            return None
+        fields.append({"name": target, "expression": expanded})
+    if not fields:
+        return None
+    return [DataFlowNode(operator.id, "Calculate fields", {"fields": fields}, "parcial",
+                         ["Validar tipo, ancho y comparación del formato SAS."],
+                         list(operator.evidence))]
 
 
 def _input_order(graph: Graph, operator_id: str) -> list[str]:
@@ -84,9 +125,17 @@ def _nodes_for(
     positional_fields: list[str] | None = None,
     input_kind: str | None = None,
     input_dataset: str | None = None,
+    formats: list[FormatoUsuario] | None = None,
 ) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if operator.kind != "map":
+        if operator.kind == "stateful_row":
+            last = (
+                last_group_node(operator.id, operator.params, operator.evidence, input_order)
+                or running_group_node(operator.id, operator.params, operator.evidence, input_order)
+            )
+            if last:
+                return [last]
         if (
             operator.kind == "unsupported"
             and operator.status == "reemplazado"
@@ -173,6 +222,18 @@ def _nodes_for(
             )
             return [mapped or _node(operator.id, operator.kind, operator.params, operator.evidence)]
         if operator.kind == "derive":
+            assignments = operator.params.get("assignments")
+            if formats and isinstance(assignments, list):
+                expanded = _format_assignments(assignments, formats, operator)
+                if expanded is not None:
+                    return expanded
+            if (
+                operator.origin == "proc_sql_work"
+                and input_kind == "read"
+                and len(input_order) == 1
+                and _single_source_wildcard(assignments, input_dataset)
+            ):
+                return []
             if distinct_projection:
                 return [
                     DataFlowNode(
@@ -309,6 +370,13 @@ def _nodes_for(
             ):
                 continue
             assignments = step_params.get("assignments")
+            if (
+                index == 2
+                and steps[0].get("kind") == "filter"
+                and input_kind == "read"
+                and _single_source_wildcard(assignments, input_dataset)
+            ):
+                continue
             if index > 1 and isinstance(assignments, list) and assignments and all(
                 isinstance(item, dict) and item.get("origin") == "columna"
                 and isinstance(item.get("target"), str) and _SIMPLE_FIELD.fullmatch(item["target"])
@@ -596,7 +664,7 @@ def _nodes_for(
     return nodes or [_node(operator.id, operator.kind, operator.params, operator.evidence)]
 
 
-def map_graph(graph: Graph) -> DataFlowGraph:
+def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> DataFlowGraph:
     """Representa la IR sin certificar equivalencias ni crear recursos Qlik."""
 
     def continuation_reaches_write(op_id: str) -> bool:
@@ -672,12 +740,66 @@ def map_graph(graph: Graph) -> DataFlowGraph:
     by_operator = {}
     branch_maps = {}
     schema_by_operator = {operator.id: operator.schema for operator in graph.operators()}
+    for operator in graph.operators():
+        lengths = operator.params.get("input_lengths")
+        types = operator.params.get("input_types")
+        if (
+            operator.kind == "read_file" and not operator.schema
+            and isinstance(lengths, dict) and isinstance(types, dict)
+        ):
+            schema_by_operator[operator.id] = [
+                Column(name, "String", length, "derived")
+                for name, length in lengths.items()
+                if types.get(name) == "caracter" and type(length) is int and 0 < length <= 64
+            ]
+    for op_id in graph.topological():
+        operator = graph.operator(op_id)
+        parents = graph.predecessors(op_id)
+        if operator.kind == "read" and len(parents) == 1:
+            schema_by_operator[op_id] = schema_by_operator.get(parents[0])
+        elif operator.kind == "derive" and operator.schema:
+            schema_by_operator[op_id] = [
+                Column(c.name, c.type, c.length, "derived") if c.source == "code" else c
+                for c in operator.schema
+            ]
     scalar_input_routes = {}
     for op_id in graph.topological():
         input_order = _input_order(graph, op_id)
         predecessors = graph.predecessors(op_id)
         input_schema = schema_by_operator.get(input_order[0]) if len(input_order) == 1 else None
         operator = graph.operator(op_id)
+        if operator.kind == "dedup" and len(predecessors) == 1:
+            previous = graph.operator(predecessors[0])
+            if (
+                previous.kind == "sort" and previous.params.get("by") == operator.params.get("by")
+                and not any(previous.params.get("descending") or [])
+            ):
+                distinct = first_distinct_node(
+                    operator.id, operator.params, operator.evidence, input_order
+                )
+                if distinct:
+                    by_operator[op_id] = [distinct]
+                    continue
+        if (
+            operator.kind == "derive"
+            and len(predecessors) == 1
+            and graph.operator(predecessors[0]).kind == "split"
+            and not graph.successors(op_id)
+            and not operator.params.get("outputs")
+            and set(operator.params) <= {"assignments", "modo", "declared_outputs", "outputs"}
+            and isinstance(operator.params.get("assignments"), list)
+            and all(
+                isinstance(item, dict)
+                and set(item) <= {"target", "expression", "origin"}
+                and isinstance(item.get("target"), str)
+                and _SIMPLE_FIELD.fullmatch(item["target"])
+                and isinstance(item.get("expression"), str)
+                and re.fullmatch(r"[+-]?\d+|[A-Za-z_]\w*(?:\s*[+*-]\s*\d+)?", item["expression"])
+                for item in operator.params["assignments"]
+            )
+        ):
+            by_operator[op_id] = []
+            continue
         if operator.kind == "split":
             split = lower_split(operator.id, operator.params, operator.evidence, len(input_order))
             if split is not None:
@@ -761,6 +883,7 @@ def map_graph(graph: Graph) -> DataFlowGraph:
             graph.operator(predecessors[0]).params.get("dataset")
             if len(predecessors) == 1
             else None,
+            formats,
         )
     nodes = [node for group in by_operator.values() for node in group]
     edges = []

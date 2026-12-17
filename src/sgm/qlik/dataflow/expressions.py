@@ -76,6 +76,19 @@ def _qlik_text_literal(expression: str) -> str | None:
 
 def _qlik_expression(expression: str, input_schema=None) -> tuple[str, set[str]] | None:
     expression = expression.strip()
+    reverse = re.fullmatch(r"(?i)REVERSE\s*\(\s*([A-Za-z_]\w*)\s*\)", expression)
+    if reverse and input_schema:
+        field = reverse[1]
+        column = next((c for c in input_schema if c.name.casefold() == field.casefold()), None)
+        if column and column.type == "String" and column.length and 0 < column.length <= 64:
+            # El ancho declarado limita la cantidad de posiciones que hay que invertir.
+            value = f"RTrim([{field}])"
+            parts = [
+                f"If(Len({value}) >= {i}, Mid({value}, Len({value}) - {i} + 1, 1), '')"
+                for i in range(1, column.length + 1)
+            ]
+            padding = f"Repeat(' ', RangeMax(0, {column.length} - Len({value})))"
+            return f"{padding} & {' & '.join(parts)}", {field.casefold()}
     if "||" in expression:
         parts = re.findall(
             r"(?:TRIM\s*\(\s*[A-Za-z_]\w*\s*\)|'[^']*'|\"[^\"]*\")", expression, re.I

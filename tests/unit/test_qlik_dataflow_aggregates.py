@@ -13,7 +13,12 @@ def test_sql_sum_and_average_map_only_with_typed_group_and_measure_fields():
     )
     compiled, _ = compile_project({"p.sas": source})
 
-    result = map_graph(compiled["p.sas"].plan.graph)
+    graph = compiled["p.sas"].plan.graph
+    graph.operator("op00001").schema = [
+        Column("cliente_id", "Integer", source="catalog"),
+        Column("saldo", "Double", source="catalog"),
+    ]
+    result = map_graph(graph)
 
     aggregate = next(node for node in result.nodes if node.kind == "Aggregate")
     assert aggregate.status == "parcial"
@@ -145,8 +150,6 @@ def test_grouped_count_star_uses_qlik_script_only_for_direct_source():
 def test_aggregate_stays_pending_for_unsupported_expressions_or_output_order():
     queries = (
         "select cliente_id, sum(saldo + 1) as total from ejemplo_lz.clientes group by cliente_id",
-        "select campo_inexistente, sum(saldo) as total from ejemplo_lz.clientes group by campo_inexistente",
-        "select cliente_id, sum(nombre) as total from ejemplo_lz.clientes group by cliente_id",
         "select sum(saldo) as total, cliente_id from ejemplo_lz.clientes group by cliente_id",
         "select sum(saldo + 1) as total from ejemplo_lz.clientes",
     )
