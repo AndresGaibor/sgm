@@ -1,5 +1,12 @@
 # PROGRESS
 
+## Hito 415q (2026-12-17). Filtros de listas, rangos y booleanos
+
+- Se configuran comparaciones planas AND/OR, listas IN de literales homogéneos y rangos BETWEEN inclusivos mediante filtros Qlik. Las listas dinámicas o mixtas permanecen pendientes.
+- Corpus fijo: 272/388 (70,10%) frente a 265/388 (68,30%). Componentes serializables 288/576. Siete programas adicionales, ninguno perdido.
+- Referencia: documentación Qlik del procesador Filter, propiedades All/Any y comparaciones. Falta validar tipos, colación y missing/NULL en el motor.
+- Pruebas focales y Ruff aprobados. Cierre integral mediante CI local, sin OpenSpec ni conexión al tenant.
+
 ## Hito 414q (2026-12-17). Proyección calificada después de filtro
 
 - Se reconoce la proyección SQL de columnas calificadas cuando el calificador coincide con la única fuente y sigue a un filtro. Se mantienen los controles de nombres únicos y las advertencias de esquema.

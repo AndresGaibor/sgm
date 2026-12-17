@@ -41,6 +41,14 @@ _IFN_IFC = re.compile(
 
 
 def _node(node_id: str, kind: str, params: dict, evidence: list[Evidence]) -> DataFlowNode:
+    if kind == "filter" and isinstance(params.get("expression"), str):
+        from sgm.qlik.dataflow.conditionals import dataflow_filter_configuration
+        from sgm.qlik.dataflow.filter_lists import list_filter_configuration
+
+        expression = params["expression"]
+        config = list_filter_configuration(expression) or dataflow_filter_configuration(expression)
+        if config is not None:
+            params = {**params, "filter_config": config}
     component = _MAPPED_KINDS.get(kind)
     if kind == "filter":
         status = "parcial"
