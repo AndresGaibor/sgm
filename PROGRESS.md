@@ -1,5 +1,12 @@
 # PROGRESS
 
+## Hito 420q (2026-12-17). Agregación SQL y actualización de campos
+
+- Se generan candidatos Qlik Script para GROUP BY simple y agregados SQL SUM, AVG, MIN, MAX, COUNT(*) y COUNT de campo con guarda de missing, incluido DISTINCT. Se conservan las restricciones de entrada y orden de salida. Las actualizaciones aritméticas del propio campo usan un auxiliar y lo retiran.
+- Corpus fijo 318/388 (81,96%) frente a 306/388 (78,87%), +3,09 puntos porcentuales y 12 programas adicionales sin pérdidas. Componentes serializables 328/533. Cero errores de compilación. Se conservan pendientes los agregados simples sin tipo demostrado.
+- Referencias SAS SQL Procedure User’s Guide, summary-function, y Qlik Count script function. Falta comprobar missing SAS especiales, NULL/vacío, tipos, nombres Resident y ejecución real en el tenant.
+- Pruebas focales, Ruff y CI local para el cierre. Sin OpenSpec ni conexión al tenant.
+
 ## Hito 419q (2026-12-17). Funciones acotadas y salidas múltiples
 
 - Se añaden SCAN con delimitadores ASCII por defecto, DATEPART, MISSING e INPUT numérico w.d con escala implícita. Se representa OUTPUT a varios destinos mediante Filter y Fork con puertos explícitos.

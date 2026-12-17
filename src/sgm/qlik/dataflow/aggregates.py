@@ -11,6 +11,7 @@ from sgm.qlik.dataflow.aggregate_script import (
     count_star_script_node,
     scalar_aggregate_script_node,
 )
+from sgm.qlik.dataflow.aggregate_sql import sql_aggregate_candidate
 from sgm.qlik.dataflow.models import DataFlowNode
 
 _SIMPLE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -39,6 +40,19 @@ def aggregate_node(
     """Mapea agregados numéricos sobre campos tipados y claves simples demostradas."""
     if len(input_order) != 1:
         return _pending(node_id, params, evidence, "El agregado requiere exactamente una entrada.")
+    # Conserva rutas nativas tipadas y las restricciones del agregado simple.
+    items = params.get("aggregations")
+    mixed = isinstance(items, list) and len(items) > 1 and any(
+        isinstance(item, dict) and isinstance(item.get("expression"), str)
+        and re.match(r"(?i)^COUNT\s*\(", item["expression"].strip())
+        for item in items
+    )
+    if not input_schema and mixed:
+        candidate = sql_aggregate_candidate(
+            node_id, params, evidence, input_order, input_schema, input_kind
+        )
+        if candidate is not None:
+            return candidate
     aggregations = params.get("aggregations")
     expressions = (
         [

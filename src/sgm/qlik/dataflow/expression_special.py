@@ -9,6 +9,17 @@ import re
 
 def special_expression(expression: str) -> tuple[str, set[str]] | None:
     """Traduce formas de campo simple; tipos y codificación requieren validación."""
+    comparison = re.fullmatch(
+        r"\s*\(?\s*([A-Za-z_][A-Za-z0-9_]*)\s*(<=|>=|<>|=|<|>)\s*"
+        r"([+-]?\d+(?:\.\d+)?)\s*\)?\s*", expression
+    )
+    if comparison:
+        field, operator, literal = comparison.groups()
+        missing_result = int(operator in {"<", "<=", "<>"})
+        return (
+            f"If(IsNull([{field}]), {missing_result}, If([{field}] {operator} {literal}, 1, 0))",
+            {field.casefold()},
+        )
     scan = re.fullmatch(
         r"(?i)SCAN\s*\(\s*([A-Za-z_]\w*)\s*,\s*([1-9]\d{0,3})\s*\)", expression
     )

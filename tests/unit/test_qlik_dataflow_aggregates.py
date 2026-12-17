@@ -221,7 +221,7 @@ def test_count_star_can_share_script_with_sum_when_input_types_are_proven():
     assert any(node["component"]["type"] == "script" for node in serialized)
 
 
-def test_count_star_with_sum_stays_pending_without_proven_input_types():
+def test_count_star_with_sum_uses_sql_numeric_requirement_as_candidate():
     source = (
         "proc sql; create table work.out as "
         "select region, count(*) as rows, sum(amount) as total "
@@ -231,8 +231,10 @@ def test_count_star_with_sum_stays_pending_without_proven_input_types():
 
     result = map_graph(compiled["p.sas"].plan.graph)
 
-    aggregate = next(node for node in result.nodes if node.kind == "Pending:aggregate")
-    assert "requieren tipos de entrada demostrados" in aggregate.notes[0]
+    aggregate = next(node for node in result.nodes if node.kind == "Script")
+    assert aggregate.status == "parcial"
+    assert "Count(1)" in aggregate.params["script"]
+    assert "Sum([amount])" in aggregate.params["script"]
 
 
 def test_count_star_with_sum_rejects_a_proven_non_numeric_field():

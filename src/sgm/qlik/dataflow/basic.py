@@ -202,6 +202,44 @@ def _derive_nodes(
             "origin",
             "conditional",
         }
+        update = (
+            isinstance(target, str)
+            and isinstance(expression, str)
+            and conditional is None
+            and re.fullmatch(
+                rf"(?i)\s*{re.escape(target)}\s*[+*/-]\s*[+-]?\d+(?:\.\d+)?\s*",
+                expression,
+            )
+            and translated is not None
+        )
+        if (
+            update and not extra_assignment_params and not params.get("estado")
+            and params.get("modo") in {None, "agrega"}
+            and not params.get("declared")
+        ):
+            temporary = "SGM_UPDATE_" + re.sub(r"[^A-Za-z0-9_]", "_", assignment_id)
+            nodes.extend([
+                DataFlowNode(
+                    assignment_id + ":calculate", "Calculate fields",
+                    {"fields": [{"name": temporary, "expression": translated[0]}]},
+                    "parcial", ["Validar tipo y ausencia de colisión del campo auxiliar."],
+                    list(evidence),
+                ),
+                DataFlowNode(
+                    assignment_id + ":remove", "Remove fields", {"names": [target]},
+                    "parcial", ["Retira la versión anterior del campo."], list(evidence),
+                ),
+                DataFlowNode(
+                    assignment_id, "Calculate fields",
+                    {"fields": [{"name": target, "expression": f"[{temporary}]"}]},
+                    "parcial", ["Restituye el nombre original del campo."], list(evidence),
+                ),
+                DataFlowNode(
+                    assignment_id + ":cleanup", "Remove fields", {"names": [temporary]},
+                    "parcial", ["Retira el campo auxiliar."], list(evidence),
+                ),
+            ])
+            continue
         declared = params.get("declared") or {}
         declared_matches_target = not declared or (
             isinstance(target, str) and declared == {target.casefold(): ["Double", None]}
