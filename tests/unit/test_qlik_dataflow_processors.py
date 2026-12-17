@@ -181,12 +181,11 @@ def test_proc_sql_union_maps_only_matching_explicit_projection_names():
         ]
 
 
-def test_union_with_positional_name_mismatch_or_outer_union_corr_stays_pending():
+def test_union_with_positional_name_mismatch_stays_pending():
     for clause, left_projection, right_projection in (
         ("union all", "select id, label from work.lefts", "select label, id from work.rights"),
         ("union all", "select id, label from work.lefts", "select id, description from work.rights"),
         ("union all", "select * from work.lefts", "select * from work.rights"),
-        ("outer union corr", "select id, label from work.lefts", "select id, label from work.rights"),
     ):
         source = (
             "proc sql; create table work.out as "

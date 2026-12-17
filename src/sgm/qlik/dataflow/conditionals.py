@@ -227,7 +227,12 @@ def conditional_qlik_expression(
     else:
         return None
 
-    otherwise = _literal(conditional["otherwise"])
+    fallback = conditional["otherwise"]
+    otherwise = _literal(fallback)
+    if otherwise is None and isinstance(fallback, str) and re.fullmatch(
+        r"[A-Za-z_][A-Za-z0-9_]*", fallback
+    ):
+        otherwise = (f"[{fallback}]", "field")
     if otherwise is None:
         return None
     results = []
@@ -237,7 +242,9 @@ def conditional_qlik_expression(
             return None
         condition = _condition(branch["condition"])
         result = _literal(branch["expression"])
-        if condition is None or result is None or result[1] != otherwise[1]:
+        if condition is None or result is None:
+            return None
+        if result[1] != ("number" if otherwise[1] == "field" else otherwise[1]):
             return None
         conditions.append(condition)
         results.append(result[0])
@@ -245,7 +252,10 @@ def conditional_qlik_expression(
     rendered = otherwise[0]
     for (condition, _fields), result in reversed(list(zip(conditions, results, strict=True))):
         rendered = f"If({condition}, {result}, {rendered})"
-    return rendered, set().union(*(fields for _, fields in conditions))
+    fields = set().union(*(fields for _, fields in conditions))
+    if otherwise[1] == "field":
+        fields.add(fallback.casefold())
+    return rendered, fields
 
 
 def text_assignment_fits(

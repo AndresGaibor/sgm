@@ -85,6 +85,51 @@ def union_node(
     input_order: list[str],
 ) -> DataFlowNode | None:
     branches = params.get("columns_by_branch")
+    if (
+        params.get("outer_union_corr") is True
+        and params.get("all") is True
+        and params.get("sources") == []
+        and isinstance(branches, list)
+        and len(branches) == len(input_order) >= 2
+        and all(
+            isinstance(branch, list)
+            and branch
+            and all(isinstance(name, str) and _SIMPLE_FIELD.fullmatch(name) for name in branch)
+            and len({name.casefold() for name in branch}) == len(branch)
+            for branch in branches
+        )
+    ):
+        return DataFlowNode(
+            node_id, "Union",
+            {
+                "union_all": True,
+                "input_order": list(input_order),
+                "source_params": deepcopy(params),
+            },
+            "parcial",
+            ["OUTER UNION CORR alinea nombres y conserva columnas no comunes. "
+             "Validar tipos y missing/NULL en Qlik."],
+            list(evidence),
+        )
+    if (
+        len(input_order) >= 2
+        and isinstance(params.get("sources"), list)
+        and len(params["sources"]) == len(input_order)
+        and all(isinstance(name, str) and name for name in params["sources"])
+        and set(params) <= {"sources", "outputs"}
+    ):
+        return DataFlowNode(
+            node_id, "Union",
+            {
+                "union_all": True,
+                "input_order": list(input_order),
+                "source_params": deepcopy(params),
+            },
+            "parcial",
+            ["SET concatena observaciones. Validar orden, tipos y campos ausentes en Qlik."],
+            list(evidence),
+        )
+    branches = params.get("columns_by_branch")
     supported = (
         len(input_order) >= 2
         and isinstance(params.get("all"), bool)

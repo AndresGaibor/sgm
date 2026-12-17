@@ -1,5 +1,12 @@
 # PROGRESS
 
+## Hito 418q (2026-12-17). Concatenaciones y macros estáticas
+
+- Se incorporan SET con varias entradas y OUTER UNION CORR con columnas explícitas como candidatos Union. Se admite RENAME seguido de KEEP explícito y se omite la configuración %LET estática ya resuelta. Se amplían las asignaciones condicionales acotadas con campo alternativo.
+- Medición local del corpus fijo frente al informe 417: 281/388 (72,42%) a 293/388 (75,52%), aumento de 12 programas y 3,09 puntos porcentuales sin pérdidas. Componentes serializables 302/532. Cero errores de compilación.
+- La aceptación es estructural. Quedan por verificar en Qlik tipos, colisiones de nombres, orden y missing/NULL. Referencias SAS SET y PROC SQL OUTER UNION CORR, y documentación Qlik del procesador Union.
+- Pruebas y Ruff mediante CI local. Sin OpenSpec ni conexión al tenant.
+
 ## Hito 417q (2026-12-17). Condiciones mixtas y renombrado
 
 - Las condiciones mixtas AND/OR de comparaciones literales se representan con Calculate fields, Filter y Remove fields. Se admiten prefijos LIKE acotados y rangos numéricos inclusivos. Se retira el campo auxiliar.

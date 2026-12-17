@@ -232,7 +232,16 @@ def _derive_nodes(
             isinstance(target, str)
             and _SIMPLE_FIELD.fullmatch(target) is not None
             and translated is not None
-            and target.casefold() not in translated[1]
+            and (
+                target.casefold() not in translated[1]
+                or (
+                    isinstance(conditional, dict)
+                    and isinstance(conditional.get("otherwise"), str)
+                    and conditional["otherwise"].casefold() == target.casefold()
+                    and isinstance(expression, str)
+                    and re.fullmatch(r"[+-]?\d+", expression.strip())
+                )
+            )
             and not extra_assignment_params
             and declared_matches_target
             and not params.get("estado")

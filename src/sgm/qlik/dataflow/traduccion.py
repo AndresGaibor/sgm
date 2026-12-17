@@ -87,6 +87,17 @@ def _nodes_for(
 ) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if operator.kind != "map":
+        if (
+            operator.kind == "unsupported"
+            and operator.status == "reemplazado"
+            and operator.params.get("reason") == "CONFIGURACION"
+            and not operator.params.get("macro_refs")
+            and re.fullmatch(
+                r"(?is)%let\s+[A-Za-z_]\w*\s*=\s*(?:[^&%]*|%str\([^()&%]*\))",
+                str(operator.params.get("statement", "")),
+            )
+        ):
+            return []
         if operator.kind == "filter":
             expanded = boolean_filter_nodes(
                 operator.id, operator.params.get("expression"), operator.evidence
@@ -272,6 +283,7 @@ def _nodes_for(
         return [_node(operator.id, operator.kind, operator.params, operator.evidence)]
 
     nodes = []
+    renamed_keep_fields = None
     schema_fields = [column.name for column in input_schema] if input_schema else None
     join_qualifiers = set()
     for index, step in enumerate(steps, 1):
@@ -476,6 +488,35 @@ def _nodes_for(
                 }
             schema_fields = None
         elif kind in {"select", "rename"}:
+            if kind == "rename" and schema_fields is None and index < len(steps):
+                following = steps[index]
+                keep = following.get("params", {})
+                pairs = step_params.get("pairs")
+                names = keep.get("names")
+                renamed = rename_fields_nodes(step_id, step_params, operator.evidence)
+                if (
+                    following.get("kind") == "select"
+                    and keep.get("mode") == "keep"
+                    and isinstance(names, list)
+                    and len(names) > 1
+                    and all(isinstance(n, str) and _SIMPLE_FIELD.fullmatch(n) for n in names)
+                    and renamed
+                    and {b.casefold() for _, b in pairs} <= {n.casefold() for n in names}
+                ):
+                    nodes.extend(renamed)
+                    renamed_keep_fields = names
+                    continue
+            if kind == "select" and renamed_keep_fields is not None:
+                nodes.append(
+                    DataFlowNode(
+                        step_id, "Select fields", {"mode": "keep", "names": renamed_keep_fields},
+                        "parcial", ["KEEP explícito tras RENAME; validar esquema."],
+                        list(operator.evidence),
+                    )
+                )
+                schema_fields = renamed_keep_fields
+                renamed_keep_fields = None
+                continue
             if kind == "rename" and schema_fields is None and index == len(steps):
                 renamed = rename_fields_nodes(step_id, step_params, operator.evidence)
                 if renamed:
