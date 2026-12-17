@@ -47,7 +47,14 @@ def aggregate_node(
         and re.match(r"(?i)^COUNT\s*\(", item["expression"].strip())
         for item in items
     )
-    if not input_schema and mixed:
+    numeric_sql = isinstance(items, list) and any(
+        isinstance(item, dict) and re.fullmatch(
+            r"(?i)\s*(SUM|AVG|MEAN)\s*\(\s*[A-Za-z_]\w*\s*\)\s*",
+            str(item.get("expression", "")),
+        )
+        for item in items
+    )
+    if not input_schema and (mixed or numeric_sql):
         candidate = sql_aggregate_candidate(
             node_id, params, evidence, input_order, input_schema, input_kind
         )

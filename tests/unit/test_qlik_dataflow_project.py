@@ -9,7 +9,7 @@ from sgm.qlik.dataflow.project import translate_cpf_text
 
 _CHAIN = "proc sql; create table work.out as select b, a as renamed from work.src; quit;"
 _UNKNOWN = (
-    "proc sql; create table work.agg as select ciudad, sum(total) as ventas "
+    "proc sql; create table work.agg as select ciudad, sum(total + 1) as ventas "
     "from work.v group by ciudad; quit;"
 )
 

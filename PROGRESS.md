@@ -1,5 +1,12 @@
 # PROGRESS
 
+## Hito 421q (2026-12-17). Proyecciones SQL y configuración estática
+
+- Se omiten declaraciones estáticas LIBNAME y FILENAME ya reemplazadas por el frontend. Se amplían proyecciones SQL calificadas y DISTINCT sobre columnas proyectadas, agregados SQL simples y actualizaciones condicionales con auxiliares. Se añade LENGTHC como candidato.
+- Corpus fijo 330/388 (85,05%) frente a 318/388 (81,96%), +3,09 puntos porcentuales, 12 programas nuevos sin pérdidas. Componentes serializables 338/528. Cero errores de compilación.
+- Las equivalencias siguen siendo parciales. Se deben validar nombres, colisiones, tipos, espacios y missing/NULL en Qlik. Las declaraciones de conexión requieren configurar los orígenes reales.
+- Pruebas focales, Ruff y CI local para el cierre. Sin OpenSpec ni acceso al tenant.
+
 ## Hito 420q (2026-12-17). Agregación SQL y actualización de campos
 
 - Se generan candidatos Qlik Script para GROUP BY simple y agregados SQL SUM, AVG, MIN, MAX, COUNT(*) y COUNT de campo con guarda de missing, incluido DISTINCT. Se conservan las restricciones de entrada y orden de salida. Las actualizaciones aritméticas del propio campo usan un auxiliar y lo retiran.

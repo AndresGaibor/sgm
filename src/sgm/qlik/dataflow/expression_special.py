@@ -9,6 +9,10 @@ import re
 
 def special_expression(expression: str) -> tuple[str, set[str]] | None:
     """Traduce formas de campo simple; tipos y codificación requieren validación."""
+    length = re.fullmatch(r"(?i)LENGTHC\s*\(\s*([A-Za-z_]\w*)\s*\)", expression)
+    if length:
+        field = length[1]
+        return f"Len([{field}])", {field.casefold()}
     comparison = re.fullmatch(
         r"\s*\(?\s*([A-Za-z_][A-Za-z0-9_]*)\s*(<=|>=|<>|=|<|>)\s*"
         r"([+-]?\d+(?:\.\d+)?)\s*\)?\s*", expression

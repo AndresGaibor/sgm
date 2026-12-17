@@ -212,10 +212,18 @@ def _derive_nodes(
             )
             and translated is not None
         )
+        conditional_update = (
+            isinstance(target, str) and _SIMPLE_FIELD.fullmatch(target)
+            and isinstance(conditional, dict)
+            and str(conditional.get("otherwise", "")).casefold() == target.casefold()
+            and isinstance(expression, str) and re.fullmatch(r"[+-]?\d+", expression.strip())
+            and translated is not None
+        )
         if (
-            update and not extra_assignment_params and not params.get("estado")
+            (update or conditional_update) and not extra_assignment_params
+            and not params.get("estado")
             and params.get("modo") in {None, "agrega"}
-            and not params.get("declared")
+            and (not params.get("declared") or target.casefold() not in params["declared"])
         ):
             temporary = "SGM_UPDATE_" + re.sub(r"[^A-Za-z0-9_]", "_", assignment_id)
             nodes.extend([

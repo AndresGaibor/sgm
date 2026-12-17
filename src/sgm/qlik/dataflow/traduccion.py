@@ -93,6 +93,19 @@ def _nodes_for(
             and operator.params.get("reason") == "CONFIGURACION"
             and not operator.params.get("macro_refs")
             and re.fullmatch(
+                r"(?is)\s*(?:filename\s+[A-Za-z_]\w*\s+'[^'&%]*'"
+                r"|libname\s+[A-Za-z_]\w*\s+(?:clear|'[^'&%]*'|"
+                r"[A-Za-z_]\w*(?:\s+[A-Za-z_]\w*=[A-Za-z_0-9]+)*))\s*",
+                str(operator.params.get("statement", "")),
+            )
+        ):
+            return []
+        if (
+            operator.kind == "unsupported"
+            and operator.status == "reemplazado"
+            and operator.params.get("reason") == "CONFIGURACION"
+            and not operator.params.get("macro_refs")
+            and re.fullmatch(
                 r"(?is)%let\s+[A-Za-z_]\w*\s*=\s*(?:[^&%]*|%str\([^()&%]*\))",
                 str(operator.params.get("statement", "")),
             )
@@ -296,6 +309,29 @@ def _nodes_for(
             ):
                 continue
             assignments = step_params.get("assignments")
+            if index > 1 and isinstance(assignments, list) and assignments and all(
+                isinstance(item, dict) and item.get("origin") == "columna"
+                and isinstance(item.get("target"), str) and _SIMPLE_FIELD.fullmatch(item["target"])
+                and isinstance(item.get("expression"), str)
+                and re.fullmatch(r"[A-Za-z_]\w*\.[A-Za-z_]\w*", item["expression"])
+                and item["expression"].split(".")[0].casefold()
+                == str(input_dataset or "").rsplit(".", 1)[-1].casefold()
+                for item in assignments
+            ):
+                names = [item["expression"].split(".")[1] for item in assignments]
+                targets = [item["target"] for item in assignments]
+                if len(set(map(str.casefold, names))) == len(names) and len(
+                    set(map(str.casefold, targets))
+                ) == len(targets):
+                    nodes.append(DataFlowNode(
+                        step_id, "Select fields",
+                        {"mode": "keep", "names": names, "pairs": [
+                            [a, b] for a, b in zip(names, targets, strict=True) if a != b
+                        ]}, "parcial", ["Proyección de una fuente SQL; validar esquema."],
+                        list(operator.evidence),
+                    ))
+                    schema_fields = targets
+                    continue
             if join_qualifiers and isinstance(assignments, list) and assignments:
                 fields = []
                 for item in assignments:
@@ -583,6 +619,36 @@ def map_graph(graph: Graph) -> DataFlowGraph:
         if operator.kind != "dedup" or operator.origin != "proc_sql_work":
             continue
         predecessors = graph.predecessors(op_id)
+        projection = graph.operator(predecessors[0]) if len(predecessors) == 1 else None
+        assignments = projection.params.get("assignments") if projection else None
+        projected = assignments
+        if projection and projection.kind == "map":
+            steps = projection.params.get("steps", [])
+            if steps and steps[-1].get("kind") == "derive":
+                projected = steps[-1].get("params", {}).get("assignments")
+        names = operator.params.get("by")
+        if (
+            isinstance(names, list) and names
+            and all(isinstance(n, str) and _SIMPLE_FIELD.fullmatch(n) for n in names)
+            and operator.schema
+            and [c.name.casefold() for c in operator.schema] == [n.casefold() for n in names]
+            and operator.params.get("keep") == "first"
+            and not operator.params.get("duplicate_outputs")
+            and isinstance(projected, list)
+            and len(projected) == len(names)
+            and all(
+                isinstance(item, dict) and item.get("origin") == "columna"
+                and item.get("target") == name
+                and isinstance(item.get("expression"), str)
+                and (
+                    item["expression"].rsplit(".", 1)[-1].casefold() == name.casefold()
+                    or re.fullmatch(r"[A-Za-z_]\w*\.[A-Za-z_]\w*", item["expression"])
+                )
+                for item, name in zip(projected, names, strict=True)
+            )
+        ):
+            distinct_projections[op_id] = names
+        predecessors = graph.predecessors(op_id)
         if len(predecessors) != 1:
             continue
         projection = graph.operator(predecessors[0])
@@ -657,7 +723,10 @@ def map_graph(graph: Graph) -> DataFlowGraph:
                             and _SIMPLE_FIELD.fullmatch(item["target"])
                             and item.get("origin") in {None, "columna"}
                             and isinstance(item.get("expression"), str)
-                            and re.fullmatch(r"[+-]?\d+|[A-Za-z_]\w*", item["expression"])
+                            and re.fullmatch(
+                                r"[+-]?\d+|[A-Za-z_]\w*(?:\s*[+*-]\s*\d+)?",
+                                item["expression"],
+                            )
                             for item in graph.operator(dst).params.get("assignments", [])
                         )
                         for dst in internal

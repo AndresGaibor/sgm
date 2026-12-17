@@ -10,7 +10,7 @@ from sgm.qlik.dataflow.traduccion import map_graph
 
 def test_validator_contract_serializes_nodes_connections_evidence_and_pending_issues():
     source = (
-        "proc sql; create table work.out as select ciudad, sum(total) as ventas "
+        "proc sql; create table work.out as select ciudad, sum(total + 1) as ventas "
         "from ventas where total > 100 group by ciudad; quit;"
     )
     compiled, _ = compile_project({"p.sas": source})

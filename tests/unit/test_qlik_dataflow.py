@@ -30,20 +30,18 @@ def test_query_maps_to_ordered_dataflow_nodes_with_conservative_statuses():
     assert [(node.id, node.kind) for node in result.nodes] == [
         ("op00001", "Source"),
         ("op00002", "Filter"),
-        ("op00003", "Pending:aggregate"),
+        ("op00003", "Script"),
         ("w00001", "Target"),
     ]
     assert [node.status for node in result.nodes] == [
         "pendiente",
         "parcial",
-        "pendiente",
+        "parcial",
         "pendiente",
     ]
     assert result.nodes[1].params["expression"] == "total > 100"
-    assert result.nodes[2].params["group_by"] == ["ciudad"]
-    assert result.nodes[2].params["aggregations"] == [
-        {"expression": "SUM(total)", "alias": "ventas"}
-    ]
+    assert "Group By [ciudad]" in result.nodes[2].params["script"]
+    assert "Sum([total]) as [ventas]" in result.nodes[2].params["script"]
     assert result.nodes[3].params["dataset"] == "WORK.ventas_resumen"
     assert len(result.nodes[0].evidence) == 1
     assert len(result.edges) == 3
@@ -759,10 +757,13 @@ def test_derive_maps_length_and_lengthn_with_sas_blank_semantics():
         assert "blancos" in " ".join(derived.notes).lower()
         serialize_local_dfw(graph)
 
-    unsupported, _ = compile_project(
+    supported, _ = compile_project(
         {"p.sas": "data work.out; set work.in; result=LENGTHC(text); run;"}
     )
-    assert map_graph(unsupported["p.sas"].plan.graph).nodes[1].kind == "Pending:derive"
+    lengthc = map_graph(supported["p.sas"].plan.graph).nodes[1]
+    assert lengthc.kind == "Calculate fields"
+    assert lengthc.params["fields"][0]["expression"] == "Len([text])"
+    assert lengthc.status == "parcial"
 
 
 def test_derive_maps_trim_without_removing_leading_spaces():

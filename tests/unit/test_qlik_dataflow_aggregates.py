@@ -142,9 +142,8 @@ def test_grouped_count_star_uses_qlik_script_only_for_direct_source():
     assert configuration["schemaEntityId"]
 
 
-def test_aggregate_stays_pending_without_proven_types_or_supported_expressions():
+def test_aggregate_stays_pending_for_unsupported_expressions_or_output_order():
     queries = (
-        "select ciudad, sum(total) as total from ventas group by ciudad",
         "select cliente_id, sum(saldo + 1) as total from ejemplo_lz.clientes group by cliente_id",
         "select campo_inexistente, sum(saldo) as total from ejemplo_lz.clientes group by campo_inexistente",
         "select cliente_id, sum(nombre) as total from ejemplo_lz.clientes group by cliente_id",
@@ -276,7 +275,7 @@ def test_scalar_sum_uses_qlik_script_without_group_by_when_input_type_is_proven(
     assert any(node["component"]["type"] == "script" for node in serialized)
 
 
-def test_scalar_sum_stays_pending_without_a_proven_input_schema():
+def test_scalar_sum_uses_sql_numeric_requirement_as_candidate():
     source = (
         "proc sql; create table work.out as select sum(amount) as TOTAL from unknown_sales; quit;"
     )
@@ -284,8 +283,9 @@ def test_scalar_sum_stays_pending_without_a_proven_input_schema():
 
     result = map_graph(compiled["p.sas"].plan.graph)
 
-    aggregate = next(node for node in result.nodes if node.kind == "Pending:aggregate")
-    assert "requiere esquema tipado" in aggregate.notes[0]
+    aggregate = next(node for node in result.nodes if node.kind == "Script")
+    assert aggregate.status == "parcial"
+    assert "Sum([amount])" in aggregate.params["script"]
 
 
 def test_scalar_sum_can_read_the_named_output_of_a_mapped_filter():

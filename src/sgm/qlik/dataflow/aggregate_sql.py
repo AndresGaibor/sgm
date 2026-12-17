@@ -21,11 +21,20 @@ def sql_aggregate_candidate(
     schema: list[Column] | None, input_kind: str | None,
 ) -> DataFlowNode | None:
     """Acepta solo claves y llamadas simples sin remezcla ni alias ambiguos."""
-    if input_kind not in {"read", "read_file", "filter"} or len(input_order) != 1:
+    if (
+        input_kind not in {"read", "read_file", "filter", "map", "join", "derive"}
+        or len(input_order) != 1
+    ):
         return None
     groups, outputs, items = params.get("group_by"), params.get("group_outputs", []), params.get(
         "aggregations"
     )
+    order = params.get("output_order")
+    if (
+        isinstance(groups, list) and groups and not outputs and isinstance(order, list)
+        and order[:len(groups)] == groups
+    ):
+        outputs = [{"expression": group, "alias": group} for group in groups]
     if (
         params.get("pendiente") or not isinstance(groups, list)
         or not all(isinstance(g, str) and _FIELD.fullmatch(g) for g in groups)

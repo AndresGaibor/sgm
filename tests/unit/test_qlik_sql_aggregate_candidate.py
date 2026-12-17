@@ -21,7 +21,7 @@ def test_sql_count_and_numeric_aggregate_candidates():
     assert "Count(1)" in node.params["script"]
     assert "Count(DISTINCT If(" in node.params["script"]
     assert "Sum([amount])" in node.params["script"]
-    assert sql_aggregate_candidate("a", params, [], ["source"], None, "join") is None
+    assert sql_aggregate_candidate("a", params, [], ["source"], None, "union") is None
 
 
 def test_numeric_self_update_uses_temporary_field():
