@@ -1,5 +1,12 @@
 # PROGRESS
 
+## Hito 417q (2026-12-17). Condiciones mixtas y renombrado
+
+- Las condiciones mixtas AND/OR de comparaciones literales se representan con Calculate fields, Filter y Remove fields. Se admiten prefijos LIKE acotados y rangos numéricos inclusivos. Se retira el campo auxiliar.
+- RENAME independiente sin esquema completo usa Calculate fields y Remove fields cuando no hay pasos posteriores en el mismo mapa. Los pares cruzados o repetidos quedan pendientes.
+- Corpus local 282/388 (72,42%) frente a 277/388 (71,39%). Componentes serializables 297/576. La equivalencia en el motor sigue sin verificarse.
+- Se requiere verificar colisiones de nombres, tipos, missing/NULL y comportamiento de texto en Qlik. Pruebas focales y Ruff antes del cierre integral.
+
 ## Hito 416q (2026-12-17). Patrones LIKE, missing y puertos de entrada
 
 - Se emiten candidatos de filtro para LIKE literal con comodines SQL traducidos a regex y para pruebas de missing. Las combinaciones booleanas planas admiten estos predicados y rangos/listas. Se mantienen pendientes patrones dinámicos y combinaciones anidadas no representables.

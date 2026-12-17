@@ -11,8 +11,10 @@ from sgm.qlik.dataflow.aggregates import aggregate_node
 from sgm.qlik.dataflow.basic import _SIMPLE_FIELD, _derive_nodes, _node
 from sgm.qlik.dataflow.branches import lower_aggregate_consumer_map, lower_branched_map
 from sgm.qlik.dataflow.conditionals import dataflow_filter_configuration
+from sgm.qlik.dataflow.filter_boolean import boolean_filter_nodes
 from sgm.qlik.dataflow.models import DataFlowEdge, DataFlowGraph, DataFlowNode
 from sgm.qlik.dataflow.processors import distinct_node, join_node, sort_node, union_node
+from sgm.qlik.dataflow.rename_fields import rename_fields_nodes
 from sgm.qlik.dataflow.select import node_with_schema, output_fields, remove_fields_node
 from sgm.qlik.expresiones import render
 
@@ -85,6 +87,12 @@ def _nodes_for(
 ) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if operator.kind != "map":
+        if operator.kind == "filter":
+            expanded = boolean_filter_nodes(
+                operator.id, operator.params.get("expression"), operator.evidence
+            )
+            if expanded:
+                return expanded
         if operator.kind == "split":
             destinations = operator.params.get("targets")
             target = operator.params.get("target")
@@ -128,6 +136,10 @@ def _nodes_for(
             ]
         if operator.kind in {"select", "rename"}:
             fields = [column.name for column in input_schema] if input_schema else None
+            if operator.kind == "rename" and not fields:
+                renamed = rename_fields_nodes(operator.id, operator.params, operator.evidence)
+                if renamed:
+                    return renamed
             if operator.kind == "select" and operator.params.get("mode") == "drop" and not fields:
                 return [
                     remove_fields_node(operator.id, operator.params, operator.evidence, input_order)
@@ -464,6 +476,11 @@ def _nodes_for(
                 }
             schema_fields = None
         elif kind in {"select", "rename"}:
+            if kind == "rename" and schema_fields is None and index == len(steps):
+                renamed = rename_fields_nodes(step_id, step_params, operator.evidence)
+                if renamed:
+                    nodes.extend(renamed)
+                    continue
             if kind == "select" and step_params.get("mode") == "drop" and schema_fields is None:
                 nodes.append(
                     remove_fields_node(
@@ -489,6 +506,13 @@ def _nodes_for(
                 schema_fields = output_fields(mapped)
             nodes.append(mapped)
         else:
+            if kind == "filter":
+                expanded = boolean_filter_nodes(
+                    step_id, step_params.get("expression"), operator.evidence
+                )
+                if expanded:
+                    nodes.extend(expanded)
+                    continue
             nodes.append(_node(step_id, kind, step_params, operator.evidence))
             if kind not in {"filter", "sort"}:
                 schema_fields = None
