@@ -1,5 +1,17 @@
 # PROGRESS
 
+## Hito 425q (2026-12-17). Conexiones de JOIN SQL encadenados
+
+- Se resuelven los endpoints de JOIN contra los nodos DataFlow emitidos y se evitan aristas
+  auxiliares heredadas que duplicaban entradas. Se conservan los calificadores de joins previos
+  para proyectar columnas de cadenas SQL.
+- Corpus fijo: 366/388 (94,33%) frente a 364/388 (93,81%), +0,52 puntos porcentuales.
+  Componentes serializables 385/614. Cero errores de compilacion.
+- La aceptacion mide serializacion estructural local. Pendientes 22 programas, principalmente
+  procesos con macros externas, transferencias y control dinamico. Se requiere validar colisiones
+  de nombres y missing/NULL en Qlik.
+- Pruebas focales y cierre CI local. Sin OpenSpec ni acceso al tenant.
+
 ## Hito 424q (2026-12-17). Bucles numericos acotados
 
 - Se conserva el cuerpo de DO no traducido en la IR y se proponen scripts para incrementos

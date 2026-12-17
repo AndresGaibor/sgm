@@ -143,6 +143,7 @@ def _nodes_for(
     input_kind: str | None = None,
     input_dataset: str | None = None,
     formats: list[FormatoUsuario] | None = None,
+    inherited_qualifiers: set[str] | None = None,
 ) -> list[DataFlowNode]:
     steps = operator.params.get("steps")
     if (
@@ -409,7 +410,7 @@ def _nodes_for(
     nodes = []
     renamed_keep_fields = None
     schema_fields = [column.name for column in input_schema] if input_schema else None
-    join_qualifiers = set()
+    join_qualifiers = set(inherited_qualifiers or ())
     for index, step in enumerate(steps, 1):
         step_id = f"{operator.id}:step:{index}"
         kind = str(step.get("kind", "unknown"))
@@ -658,12 +659,12 @@ def _nodes_for(
             )
             nodes.append(mapped or _node(step_id, kind, step_params, operator.evidence))
             if mapped is not None and mapped.kind == "Join":
-                join_qualifiers = {
+                join_qualifiers.update({
                     key.rsplit(".", 1)[0].casefold()
                     for pair in step_params.get("keys", [])
                     for key in pair
                     if isinstance(key, str) and "." in key
-                }
+                })
             schema_fields = None
         elif kind in {"select", "rename"}:
             if kind == "rename" and schema_fields is None and index < len(steps):
@@ -849,6 +850,22 @@ def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> Data
         predecessors = graph.predecessors(op_id)
         input_schema = schema_by_operator.get(input_order[0]) if len(input_order) == 1 else None
         operator = graph.operator(op_id)
+        if operator.kind == "map" and len(input_order) > 2:
+            steps = operator.params.get("steps") or []
+            if steps and steps[0].get("kind") == "join":
+                def ancestors(start):
+                    found, pending = set(), list(graph.predecessors(start))
+                    while pending:
+                        current = pending.pop()
+                        if current not in found:
+                            found.add(current)
+                            pending.extend(graph.predecessors(current))
+                    return found
+
+                inherited = set().union(*(ancestors(i) for i in input_order))
+                reduced = [i for i in input_order if i not in inherited]
+                if len(reduced) == 2:
+                    input_order = reduced
         if operator.kind == "map" and len(input_order) in {2, 3}:
             steps = operator.params.get("steps")
             if isinstance(steps, list) and steps and steps[0].get("kind") == "join":
@@ -992,6 +1009,28 @@ def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> Data
         if routed_input is not None:
             input_order = [routed_input[0]]
             input_schema = routed_input[1]
+        qualifiers = set()
+        if operator.kind == "map" and any(
+            step.get("kind") == "join" for step in operator.params.get("steps", [])
+        ):
+            visited, pending = set(), list(input_order)
+            while pending:
+                upstream_id = pending.pop()
+                if upstream_id in visited:
+                    continue
+                visited.add(upstream_id)
+                upstream = graph.operator(upstream_id)
+                upstream_steps = upstream.params.get("steps", []) if upstream.kind == "map" else []
+                joins = [upstream.params] if upstream.kind == "join" else [
+                    step.get("params", {}) for step in upstream_steps if step.get("kind") == "join"
+                ]
+                for join in joins:
+                    for pair in join.get("keys", []):
+                        for key in pair:
+                            if isinstance(key, str) and "." in key:
+                                qualifiers.add(key.rsplit(".", 1)[0].casefold())
+                if joins:
+                    pending.extend(_input_order(graph, upstream_id))
         by_operator[op_id] = _nodes_for(
             operator,
             input_order,
@@ -1007,6 +1046,7 @@ def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> Data
             if len(predecessors) == 1
             else None,
             formats,
+            qualifiers,
         )
     nodes = [node for group in by_operator.values() for node in group]
     edges = []
@@ -1046,6 +1086,21 @@ def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> Data
             node for successor in graph.successors(op_id) for node in nearest_target(successor)
         )
 
+    # Los JOIN de mapas terminan en un nodo con sufijo. Resolver los ids
+    # logicos a sus endpoints evita reconectar lecturas auxiliares heredadas.
+    join_sources = {}
+    for node in nodes:
+        if node.kind != "Join":
+            continue
+        order = node.params.get("input_order", [])
+        endpoints = [
+            nearest_source(source, "(interno)") for source in order
+        ]
+        if all(len(items) == 1 for items in endpoints):
+            resolved = [items[0][0].id for items in endpoints]
+            if len(set(resolved)) == len(resolved):
+                node.params["input_order"] = resolved
+                join_sources[node.id] = set(resolved)
     mapped_edges = {}
     for edge in graph.edges():
         routed_source = branch_maps.get(edge.src)
@@ -1056,6 +1111,10 @@ def map_graph(graph: Graph, formats: list[FormatoUsuario] | None = None) -> Data
             sources = nearest_source(edge.src, edge.dataset)
         for source, source_port in sources:
             for target in nearest_target(edge.dst):
+                if target.kind == "Join" and target.params.get("input_order") and (
+                    source.id not in join_sources.get(target.id, set(target.params["input_order"]))
+                ):
+                    continue
                 mapped_edges.setdefault(
                     (source.id, target.id, source_port),
                     DataFlowEdge(source.id, target.id, edge.dataset, source_port),
