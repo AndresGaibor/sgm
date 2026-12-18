@@ -17,7 +17,7 @@ _TOKEN = re.compile(
     (?P<comentario>/\*.*?\*/|--[^\n]*)
     |(?P<nombre>"(?:[^"]|"")*"|'(?:[^']|'')*'[nN](?!\w))
     |(?P<literal>'(?:[^']|'')*')
-    |(?P<palabra>[\w.&]+)
+    |(?P<palabra>[\w.&]*\.'(?:[^']|'')*'[nN](?!\w)|[\w.&]+)
     |(?P<signo>[(),;])
     """,
     re.DOTALL | re.VERBOSE,
@@ -48,6 +48,11 @@ _NO_ALIAS = _CORTE | frozenset(
         "using", "from", "and", "or", "not", "lateral", "end", "when", "then", "else",
     }
 )  # fmt: skip
+
+
+def _sin_literal(nombre: str) -> str:
+    """`work.'Mi tabla'n` → `work.Mi tabla` (name literal de SAS, lrcon)."""
+    return re.sub(r"(?i)'((?:[^']|'')*)'n", lambda m: m.group(1).replace("''", "'"), nombre)
 
 
 @dataclass(eq=False)
@@ -217,4 +222,4 @@ def extract_sources(sql: str) -> tuple[str, ...]:
     _ctes(raiz, ctes)
     acc = _Acumulador(ctes=frozenset(ctes))
     _recorrer(raiz, acc)
-    return tuple(acc.tablas)
+    return tuple(_sin_literal(tabla) for tabla in acc.tablas)

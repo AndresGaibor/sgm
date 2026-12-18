@@ -35,3 +35,8 @@ entries:
   estado: parcial
   nota: EXECUTE se emite como SQL con !EXECUTE_NON_SELECT_QUERY; exige activarlo en la conexión.
   evidencia: src/sgm/qlik/script/datos_lectura.py
+- catalogo: sentencias-data-step
+  id: datalines-statement
+  estado: parcial
+  nota: DATALINES con INPUT por lista pasa a LOAD * INLINE (Q-DATALINES-INLINE); el formato o las columnas fijas quedan pendientes.
+  evidencia: src/sgm/qlik/script/datos_datalines.py

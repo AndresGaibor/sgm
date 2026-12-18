@@ -43,6 +43,11 @@ def _no_soportado(op: Operator, ctx: Contexto) -> list[Sentencia]:
         return []
     codigo = str(op.params.get("pending_code") or f"Q-{razon or 'SIN-REGLA'}")
     motivo = "; ".join(op.notes) or razon or "operador sin equivalente"
+    sin_efecto = re.match(
+        r"(?is)^\s*proc\s+(printto|pwencode)\b", str(op.params.get("statement") or ""))
+    if sin_efecto:  # PWENCODE solo escribe en el log: las credenciales van en las conexiones
+        return [Sentencia(f"// PROC {sin_efecto.group(1).upper()} omitido: sin efecto en el "
+                          "script de Qlik", ctx.evidencia(op), "reemplazado")]
     if re.match(r"(?is)^\s*(put|putlog)\b", str(op.params.get("statement") or "")):
         return [Sentencia("// PUT al log omitido: Qlik no escribe en el registro de SAS",
                           ctx.evidencia(op), "reemplazado")]

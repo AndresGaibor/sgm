@@ -32,6 +32,7 @@ _SIMPLES = {
     "second": "Second", "byte": "Chr", "datepart": "Floor", "substring": "Mid",
     "sum": "RangeSum", "min": "RangeMin",
     "max": "RangeMax", "coalesce": "Coalesce", "coalescec": "Coalesce",
+    "qtr": "Quarter", "ceilz": "Ceil", "floorz": "Floor",
 }
 _ARIDAD = {
     "upcase": (1, 1), "lowcase": (1, 1), "propcase": (1, 1), "strip": (1, 1), "trim": (1, 1),
@@ -41,7 +42,7 @@ _ARIDAD = {
     "hour": (1, 1), "minute": (1, 1), "second": (1, 1), "byte": (1, 1), "datepart": (1, 1),
     "substring": (2, 3),
     "mean": (2, 99), "sum": (2, 99), "min": (2, 99), "max": (2, 99), "coalesce": (2, 99),
-    "coalescec": (2, 99),
+    "coalescec": (2, 99), "qtr": (1, 1), "ceilz": (1, 1), "floorz": (1, 1),
 }
 _FORMATO_FECHA = {"yymmdd10": "YYYY-MM-DD", "date9": "DDMMMYYYY", "ddmmyy10": "DD/MM/YYYY",
                   "mmddyy10": "MM/DD/YYYY", "yymmn6": "YYYYMM"}
@@ -218,7 +219,7 @@ _ESPECIALES: dict[str, Callable] = {
     "put": _put, "input": _input, "intnx": _intnx, "mdy": _mdy, "round": _round, "mod": _mod,
     "int": _int, "compress": _compress, "scan": _scan, "ifn": _ifn, "ifc": _ifn,
     "repeat": _repeat, "today": _hoy, "date": _hoy, "monotonic": _monotonic,
-    "catx": _catx,
+    "catx": _catx, "putn": _put, "putc": _put, "inputn": _input, "inputc": _input,
 }
 
 
@@ -232,8 +233,12 @@ def llamar(t: Traductor, nombre: str, args: tuple[a.Expr, ...]) -> str:
 
 
 def _llamar(t: Traductor, nombre: str, args: tuple[a.Expr, ...]) -> str:
+    from sgm.qlik.expresiones.funciones_conteo import CONTEO  # import tardío: él importa Pendiente
+
     if nombre in _ESPECIALES:
         return _ESPECIALES[nombre](t, args)
+    if nombre in CONTEO:
+        return CONTEO[nombre](t, args)
     if nombre in {"cat", "cats", "catt"}:
         return _cat(t, nombre, args)
     if nombre in {"length", "lengthn"}:

@@ -5,6 +5,7 @@ from pathlib import Path
 from sgm.frontend.datastep import DataStep
 from sgm.frontend.splitter import split_nodes
 from sgm.frontend.sql import parse_sql_statement
+from sgm.frontend.sql_fuentes import extract_sources
 from sgm.frontend.steps import (
     Include,
     Let,
@@ -221,3 +222,12 @@ def test_set_con_where_optiona_conserva_la_expresion_en_la_fuente():
             "where": "estado = 'ACTIVO'",
         }
     ]
+
+
+def test_create_table_con_name_literal_guarda_el_nombre_sin_literal() -> None:
+    instruccion = parse_sql_statement("create table work.'Q x'n as select * from work.'A b'n", 1)
+
+    assert instruccion.kind == "create_table"
+    assert instruccion.target == "work.Q x"
+    assert instruccion.sources == ("work.A b",)
+    assert extract_sources("select * from work.'A b'n t1") == ("work.A b",)

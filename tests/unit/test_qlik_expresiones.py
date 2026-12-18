@@ -50,6 +50,11 @@ def _qlik(texto: str, **kw) -> str:
         ("case when a > 1 then 'x' when a > 0 then 'y' else 'z' end",
          "If(([a] > 1), 'x', If(([a] > 0), 'y', 'z'))"),
         ("ifn(a > 1, 1, 0)", "If(([a] > 1), 1, 0)"),
+        ("qtr(f)", "Quarter([f])"),
+        ("n(a, b)", "RangeNumericCount([a], [b])"),
+        ("intck('month', a, b)", "((Year([b])*12+Month([b]))-(Year([a])*12+Month([a])))"),
+        ("intck('year', a, b)", "(Year([b])-Year([a]))"),
+        ("putn(f, 'yymmdd10.')", "Date([f], 'YYYY-MM-DD')"),
     ],
 )
 def test_traducciones_directas(sas: str, qlik: str) -> None:

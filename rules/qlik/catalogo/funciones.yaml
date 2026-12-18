@@ -349,3 +349,23 @@ entries:
     fuente: substringcount.md
     estado: usada
     contexto: [script]
+  - id: quarter
+    nombre: Quarter
+    fuente: date-time-functions.md
+    estado: usada
+    contexto: [script]
+  - id: rangenumericcount
+    nombre: RangeNumericCount
+    fuente: range-functions.md
+    estado: usada
+    contexto: [script]
+  - id: rangemissingcount
+    nombre: RangeMissingCount
+    fuente: range-functions.md
+    estado: usada
+    contexto: [script]
+  - id: frac
+    nombre: Frac
+    fuente: general-numeric-functions.md
+    estado: usada
+    contexto: [script]

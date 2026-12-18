@@ -1,5 +1,28 @@
 # PROGRESS
 
+## Hito 437s (2026-12-18). Funciones, SQL de Enterprise Guide, DATALINES y PROC sin efecto
+
+- Funciones (`funciones.py`, `funciones_conteo.py` nuevo): `qtr`→`Quarter`, `ceilz`/`floorz`,
+  `putn`/`putc`/`inputn`/`inputc` como `put`/`input`, `count` (`SubStringCount`, parcial),
+  `n`→`RangeNumericCount`, `nmiss`→`RangeMissingCount` (parcial), `lengthc` (parcial),
+  `intck` de mes, año y día (método DISCRETE, cuenta fronteras) y `time()` (parcial). Cada
+  nombre Qlik nuevo está en `registro.PAGINAS` y en `rules/qlik/catalogo/funciones.yaml`; los
+  que solo existen en el script, en `SOLO_SCRIPT`. Otro intervalo de `intck` queda pendiente.
+- SQL: un informato sin ancho (`input(x, best.)`) se pasa a texto y sqlglot lo analiza; un name
+  literal en el nombre de la tabla (`create table work.'X'n`) o en una fuente da el nombre sin
+  literal (lrcon, «SAS Name Literals»).
+- `datos_datalines.py` (nuevo): `DATALINES` con `INPUT` por lista pasa a `LOAD * INLINE [...]`
+  (`Q-DATALINES-INLINE`, parcial: los faltantes `.` quedan como texto vacío). Con formato, columnas
+  fijas o filas que no cuadran queda pendiente (`Q-FORMATO-ENTRADA`, `Q-DATALINES-FORMA`).
+- `PROC IMPORT` de un `.csv` sin `DBMS=` se lee como CSV (proc p. 1333). `PROC PRINTTO` y
+  `PROC PWENCODE` quedan reemplazados: no tienen efecto en el script de Qlik.
+- Cobertura: DATALINES parcial en `rules/cobertura/qlik-script.yaml`.
+- Muestra 1/8, antes → después (traducido / parcial / pendiente):
+  qlik-script 75,26 / 17,67 / 7,08 → 75,20 / 18,20 / 6,60;
+  qlik-mixto 75,16 / 17,62 / 7,23 → 75,12 / 18,13 / 6,75.
+- Pruebas: expresiones (cinco funciones), SQL (informato, name literal), emisor (DATALINES).
+- Sin OpenSpec ni tenant (decisión del usuario: cerrar hoy).
+
 ## Hito 436s (2026-12-18). Expresiones de macro y sentencias globales sin efecto
 
 - `expr_macro.py`: `%unquote`/`%nrbquote` (envoltorios), `%qscan`, función de macro sin argumentos

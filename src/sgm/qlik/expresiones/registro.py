@@ -22,6 +22,8 @@ PAGINAS: dict[str, str] = {
     "Today": "today", "Year": "year", "Month": "month", "Day": "day",
     "MakeDate": "makedate", "AddMonths": "addmonths",
     "MonthStart": "monthstart", "MonthEnd": "monthend",
+    "Quarter": "date-time-functions", "Frac": "general-numeric-functions",
+    "RangeNumericCount": "range-functions", "RangeMissingCount": "range-functions",
     "Now": "now", "Hour": "hour", "Minute": "minute", "Second": "second", "Rand": "rand",
     "SubStringCount": "substringcount", "Chr": "chr",
     "Coalesce": "coalesce", "Null": "null-functions", "If": "conditional-functions",
@@ -40,4 +42,7 @@ PAGINAS: dict[str, str] = {
 
 # Funciones que solo existen en el script de carga (catálogo `rules/qlik/catalogo/funciones.yaml`,
 # `contexto: [script]`): en un campo calculado de DataFlow no se pueden usar.
-SOLO_SCRIPT = frozenset({"RangeMin", "RangeMax", "RangeSum", "RangeAvg", "MonthStart", "MonthEnd"})
+SOLO_SCRIPT = frozenset({
+    "RangeMin", "RangeMax", "RangeSum", "RangeAvg", "MonthStart", "MonthEnd",
+    "Quarter", "RangeNumericCount", "RangeMissingCount",
+})

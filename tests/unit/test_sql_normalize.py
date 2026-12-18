@@ -27,6 +27,12 @@ def _parse(body: str):
     return build(normalize(body).text)
 
 
+def test_informato_sin_ancho_se_analiza_como_texto():
+    arbol = _parse("select input(anho, best.) as n from lib.t")
+
+    assert arbol.selects[0].items[0].alias == "n"
+
+
 def test_name_literal_se_convierte_a_identificador():
     norm = normalize("select t.'Un Nombre Con Espacios'n from t")
     assert '"Un Nombre Con Espacios"' in norm.text

@@ -225,3 +225,16 @@ def test_syslput_asigna_la_variable_y_las_macros_del_visor_no_quedan_pendientes(
 
     assert "SET v = 1;" in qvs
     assert "P-MACRO-EXTERNA" not in qvs
+
+
+def test_datalines_por_lista_pasa_a_load_inline_parcial() -> None:
+    sas = "data work.t;\ninput cod $ monto;\ndatalines;\nA 10\nB 20\n;\nrun;\n"
+    analisis = analyze_program({"p.sas": sas})
+    plan = compile_file(analisis, "p.sas", project_base(), perfil="qlik").plan
+    programa = emitir_plan(plan, fuente=sas)
+
+    inline = [s for s in programa.sentencias() if "INLINE" in s.texto]
+
+    assert len(inline) == 1
+    assert "LOAD * INLINE [\ncod, monto\nA, 10\nB, 20\n];" in inline[0].texto
+    assert inline[0].estado == "parcial" and inline[0].codigo == "Q-DATALINES-INLINE"

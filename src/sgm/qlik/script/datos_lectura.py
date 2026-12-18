@@ -102,6 +102,9 @@ def leer(op: Operator, ctx: Contexto) -> list[Sentencia]:
 def _opciones_formato(op: Operator) -> tuple[str, str | None, str | None]:
     """Formato Qlik de un `read_file`: (opciones entre paréntesis, código, motivo)."""
     dbms = str(op.params.get("dbms") or "").lower()
+    # `DBMS=` es opcional para un `.csv` (proc, p. 1333).
+    if not dbms and re.search(r"(?i)\.csv['\"]?\s*$", str(op.params.get("datafile") or "")):
+        dbms = "csv"
     if dbms in _EXCEL:
         hoja = op.params.get("sheet")
         tabla = f", table is {literal(str(hoja))}" if hoja else ""
@@ -117,6 +120,10 @@ def _opciones_formato(op: Operator) -> tuple[str, str | None, str | None]:
 
 
 def leer_archivo(op: Operator, ctx: Contexto) -> list[Sentencia]:
+    if op.params.get("file_format") == "datalines":
+        from sgm.qlik.script.datos_datalines import leer_datalines
+
+        return leer_datalines(op, ctx)
     ev = ctx.evidencia(op)
     opciones, codigo, motivo = _opciones_formato(op)
     if codigo:
