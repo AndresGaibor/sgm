@@ -49,9 +49,17 @@ _SYMPUT_DINAMICO = re.compile(r"(?is)\bcall\s+symputx?\s*\(")
 _EXECUTE = re.compile(r"(?is)\bcall\s+execute\s*\(\s*(\w+)\s*\)")
 _LET_DINAMICO = re.compile(r"(?is)^\s*%let\s+(\w+)\s*=\s*(.*?)\s*;?\s*$")
 _ABORTO = re.compile(r"(?i)^\s*(%abort|abort|endsas|%return\s+abort)\b")
+# `options set=VAR valor` fija una variable de entorno de la sesión SAS (hostunx, «SET System
+# Option: UNIX»): sin efecto en Qlik.
 _CONFIG = re.compile(
-    r"(?i)^\s*(title\d*|footnote\d*|goptions|ods|dm|%global|%local|%put|%mend|%macro)\b")
-_REMOTO = re.compile(r"(?i)^\s*(rsubmit|endrsubmit|signon|signoff)\b")
+    r"(?i)^\s*(title\d*|footnote\d*|goptions|ods|dm|%global|%local|%put|%mend|%macro"
+    r"|options?(?=\s+set\s*=))\b")
+_REMOTO = re.compile(r"(?i)^\s*(rsubmit|endrsubmit|signon|signoff|waitfor)\b")
+# `%SYSLPUT`/`%SYSRPUT` (connref, p. 74 y 209): asignan una variable de macro en la otra sesión;
+# al aplanar el `RSUBMIT` hay una sola sesión y es una asignación.
+_SYSLPUT = re.compile(
+    r"(?is)^\s*%sys[lr]put\s+(\w+)\s*=\s*(.*?)\s*(?:/\s*remote\s*=\s*\S+)?\s*;?\s*$")
+_SYSPUT_TODAS = re.compile(r"(?i)^\s*%sys[lr]put\s+_(?:all|user|global|local)_\b")
 _ABRE_CONTROL = ("condición no constante", "%do con")
 
 
@@ -95,6 +103,11 @@ def _global(step: Global, ev: Evidence) -> list[Nodo]:
         return [Abortar(None, texto[:80], ev)]
     if re.match(r"(?i)^\s*%(global|local)\b", texto):
         return _declaraciones(step, ev)
+    if _SYSPUT_TODAS.match(texto):
+        return [Configuracion(texto, ev)]
+    if syslput := _SYSLPUT.match(texto):
+        valor = plantilla(_texto_del_let(syslput.group(2).strip()), ev)
+        return [AsignarVar(syslput.group(1).lower(), valor, "global", ev)]
     if _CONFIG.match(texto):
         return [Configuracion(texto, ev)]
     return [Pendiente(texto, "P-SENTENCIA-GLOBAL", "sentencia global sin modelo", ev)]
@@ -230,6 +243,9 @@ def hoja(
             expr, pendiente = parse_macro_expr(let.group(2), ev)
             if pendiente is None:
                 return [AsignarVar(let.group(1).lower(), expr, "global", ev)]
+            if "%" in let.group(2):  # texto mixto con funciones de macro: lo intenta el destino
+                valor = plantilla(_texto_del_let(let.group(2).strip()), ev)
+                return [AsignarVar(let.group(1).lower(), valor, "global", ev)]
         if literal := _SYMPUT_LITERAL.search(step.text):
             return [AsignarVar(literal.group(2).lower(), plantilla(literal.group(4), ev),
                                "global", ev)]

@@ -61,3 +61,22 @@ def test_lo_que_no_se_entiende_da_literal_y_pendiente() -> None:
 
     assert isinstance(expr, Lit) and expr.value == "&&v&i = 1"
     assert pendiente is not None and pendiente.codigo == "P-MACRO-EXPR"
+
+
+def test_funcion_de_macro_sobre_parametro_vacio_da_texto_vacio() -> None:
+    assert _ok("%trim(%lowcase())") == ("trim", ("lowcase", ""))
+
+
+def test_comparacion_contra_texto_nulo_al_final_de_la_condicion() -> None:
+    assert _ok("%scan(&x, 1, '|') ne") == ("<>", ("scan", ("var", "x"), 1, "|"), "")
+    assert _ok("%qscan(&x, 1) eq") == ("=", ("scan", ("var", "x"), 1), "")
+
+
+def test_sysfunc_con_formato_y_sysevalf_con_conversion() -> None:
+    assert _ok("%sysfunc(today(), yymmdd10.)") == ("put", ("today",), "yymmdd10.")
+    assert _ok("%sysevalf(&a/&b, ceil)") == ("ceil", ("/", ("var", "a"), ("var", "b")))
+    assert _ok("%superq(nombre)") == ("var", "nombre")
+    expr, pendiente = parse_macro_expr("%sysevalf(&a, boolean)", EV)
+    assert pendiente is not None
+    _, pendiente = parse_macro_expr("%sysfunc(today(), yymmdd10., x)", EV)
+    assert pendiente is not None

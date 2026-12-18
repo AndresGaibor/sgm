@@ -15,6 +15,7 @@ from sgm.ir.models import Evidence, Operator
 from sgm.qlik.expresiones import render
 from sgm.qlik.script.contexto import Contexto
 from sgm.qlik.script.control_expr import traducir
+from sgm.qlik.script.control_plantilla import traducir_plantilla_macro
 from sgm.qlik.script.datos_lectura import _conexion
 from sgm.qlik.script.modelo import Sentencia
 from sgm.qlik.script.nombres import literal
@@ -46,7 +47,7 @@ def _asignar(n: m.AsignarVar, ctx: Contexto) -> list[Sentencia]:
         texto = _texto_plantilla(n.valor)
         if "%" in texto:
             crudo = "".join(x if isinstance(x, str) else f"&{x.name}." for x in n.valor.partes)
-            res = traducir_macro(crudo, n)
+            res = traducir_macro(crudo, n) or traducir_plantilla_macro(crudo, n.evidence)
             if res is not None:
                 return [Sentencia(f"LET {nombre} = {res.texto};", n.evidence, res.estado,
                                   res.codigos[0] if res.codigos else None,
@@ -172,7 +173,14 @@ def _incluir(n: m.Incluir, ctx: Contexto) -> list[Sentencia]:
     ]
 
 
+# Macros del visor de SAS Studio: abren o cierran una tabla en la interfaz, sin efecto en Qlik.
+_VISOR_STUDIO = {"web_open_table", "web_drop_table"}
+
+
 def _llamar(n: m.Llamar, ctx: Contexto) -> list[Sentencia]:
+    if n.rutina.lower() in _VISOR_STUDIO:
+        return [Sentencia(f"// %{n.rutina} omitido: macro del visor de SAS Studio sin efecto en "
+                          "Qlik", n.evidence, "reemplazado")]
     args = ", ".join(
         (f"{k}=" if not k.startswith("_") else "")
         + plantilla_texto(_texto_plantilla(v) if isinstance(v, m.Plantilla) else "")

@@ -1,5 +1,24 @@
 # PROGRESS
 
+## Hito 436s (2026-12-18). Expresiones de macro y sentencias globales sin efecto
+
+- `expr_macro.py`: `%unquote`/`%nrbquote` (envoltorios), `%qscan`, función de macro sin argumentos
+  (texto vacío), `%superq(x)`, `%sysevalf(expr, ceil|floor|integer)` (mcrolref p. 368),
+  `%sysfunc(f(...), formato)` como `put` y comparación contra texto nulo (`%if &x ne %then`).
+- `control_plantilla.py` (nuevo): un `%let` con texto, `&x.` y funciones de macro
+  (`grdtare_%substr(&p,1,3)_x`) se concatena con `&` en vez de quedar en `P-MACRO-EXPR`.
+  `lift_pasos` lleva a esa vía un `%let` dinámico con `%` que el analizador no entiende.
+- `lift_pasos._global`: `%syslput`/`%sysrput x=valor` es una asignación (connref p. 74 y 209);
+  con `_all_` y similares es configuración; `waitfor` se aplana como el resto de SAS/CONNECT;
+  `options set=` no tiene efecto en Qlik (hostunx p. 525). `%web_open_table` y
+  `%web_drop_table` (visor de SAS Studio) quedan reemplazados, no `P-MACRO-EXTERNA`.
+  `%return` no se toca: sale de la macro.
+- Muestra 1/8, antes → después (traducido / parcial / pendiente):
+  qlik-script 74,91 / 17,69 / 7,40 → 75,26 / 17,67 / 7,08;
+  qlik-mixto 74,81 / 17,64 / 7,54 → 75,16 / 17,62 / 7,23.
+- Pruebas: expresiones de macro (cuatro formas), emisor (`%let` mixto, `%syslput`, macros del visor).
+- Sin OpenSpec ni tenant (decisión del usuario: cerrar hoy).
+
 ## Hito 435s (2026-12-18). Cortar las cascadas, lecturas QVD traducidas y join con clave renombrada
 
 - Un paso pendiente ya no arrastra a sus consumidores: `Contexto.fallidos` y `tabla_pendiente`

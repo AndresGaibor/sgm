@@ -30,12 +30,15 @@ _COMPARADORES = {
     "=": "=", "eq": "=", "^=": "<>", "~=": "<>", "ne": "<>", "<>": "<>",
     ">": ">", "gt": ">", "<": "<", "lt": "<", ">=": ">=", "ge": ">=", "<=": "<=", "le": "<=",
 }
-_ENVOLTORIOS = {"%str", "%nrstr", "%eval", "%sysevalf", "%quote", "%nrquote", "%bquote"}
+_ENVOLTORIOS = {"%str", "%nrstr", "%eval", "%sysevalf", "%quote", "%nrquote", "%bquote",
+                "%unquote", "%nrbquote"}
+# `%sysevalf(expr, conversión)` (mcrolref, p. 368): la conversión es una función de datos.
+_CONVERSIONES = {"ceil": "ceil", "floor": "floor", "integer": "int"}
 # Funciones de macro con la misma firma que la de datos (mcrolref, «Macro Functions»).
 _FUNCIONES_MACRO = {"%upcase": "upcase", "%lowcase": "lowcase", "%length": "length",
                     "%substr": "substr", "%trim": "trim", "%left": "left", "%scan": "scan",
                     "%index": "index", "%qupcase": "upcase", "%qlowcase": "lowcase",
-                    "%qsubstr": "substr", "%qtrim": "trim", "%qleft": "left"}
+                    "%qsubstr": "substr", "%qtrim": "trim", "%qleft": "left", "%qscan": "scan"}
 
 
 class _NoEntendido(Exception):
@@ -105,6 +108,8 @@ class _Parser:
         tipo, valor = self._peek()
         if tipo == "op" and valor in _COMPARADORES:
             self._take()
+            if self._peek()[0] == "fin" or self._es(")"):  # `%if &x ne %then`: contra texto nulo
+                return Bin(_COMPARADORES[valor], izq, Lit("", self.ev), self.ev)
             return Bin(_COMPARADORES[valor], izq, self._suma(), self.ev)
         if tipo == "op" and valor == "in":
             self._take()
@@ -195,7 +200,19 @@ class _Parser:
         if nombre in _ENVOLTORIOS and len(args) == 1:
             return args[0]
         if nombre in _FUNCIONES_MACRO:
+            if not args:  # un parámetro vacío sustituido: la función de texto da texto vacío
+                args = [Lit("", self.ev)]
             return Call(_FUNCIONES_MACRO[nombre], tuple(args), self.ev)
+        if nombre == "%superq" and len(args) == 1 and isinstance(args[0], Lit) \
+                and isinstance(args[0].value, str):
+            return Var(args[0].value.lower(), self.ev)
+        if nombre == "%sysevalf" and len(args) == 2 and isinstance(args[1], Lit) \
+                and str(args[1].value).lower() in _CONVERSIONES:
+            return Call(_CONVERSIONES[str(args[1].value).lower()], (args[0],), self.ev)
+        if nombre in {"%sysfunc", "%qsysfunc"} and len(args) == 2 and isinstance(args[0], Call):
+            return Call("put", (args[0], args[1]), self.ev)  # el segundo es el formato
+        if nombre in {"%sysfunc", "%qsysfunc"} and len(args) > 2 and isinstance(args[0], Call):
+            raise _NoEntendido(nombre)
         if nombre in {"%sysfunc", "%qsysfunc"} and args and isinstance(args[0], Call):
             return args[0]
         if nombre in {"%sysfunc", "%qsysfunc"} and args and isinstance(args[0], Lit):

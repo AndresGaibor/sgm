@@ -211,3 +211,17 @@ def test_un_consumidor_de_un_paso_pendiente_queda_parcial_y_no_pendiente() -> No
     assert ("pendiente", "Q-FUNCION-SIN-EQUIVALENTE") in estados
     assert ("parcial", "Q-ENTRADA-PENDIENTE") in estados
     assert not any(e == "pendiente" and c != "Q-FUNCION-SIN-EQUIVALENTE" for e, c in estados)
+
+
+def test_let_con_funcion_de_macro_dentro_del_texto_concatena() -> None:
+    qvs = _qvs("%let p = abcdef;\n%let t = grdtare_%substr(&p, 1, 3)_x;\n")
+
+    assert "LET t = (('grdtare_' & Mid(" in qvs
+    assert "P-MACRO-EXPR" not in qvs
+
+
+def test_syslput_asigna_la_variable_y_las_macros_del_visor_no_quedan_pendientes() -> None:
+    qvs = _qvs("%syslput v=1 / remote=s1;\n%web_open_table(work.a);\n")
+
+    assert "SET v = 1;" in qvs
+    assert "P-MACRO-EXTERNA" not in qvs
