@@ -49,6 +49,8 @@ class Programa:
     decisiones: list[str] = field(default_factory=list)
     validacion: list[str] = field(default_factory=list)  # hallazgos de bloques del validador
     puentes: list[dict] = field(default_factory=list)  # cortes del modo mixto (ver puentes.py)
+    # tablas que un paso pendiente debía crear: ninguna sentencia las crea
+    tablas_pendientes: set[str] = field(default_factory=set)
 
     def sentencias(self) -> list[Sentencia]:
         return [s for seccion in self.secciones for s in seccion.sentencias]

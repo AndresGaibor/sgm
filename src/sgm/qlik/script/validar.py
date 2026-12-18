@@ -74,8 +74,14 @@ def _sin_corchetes(texto: str) -> str:
     return re.sub(r"\[[^\]]*\]", "[]", texto)
 
 
-def validar_sentencia(s: Sentencia, tablas: set[str]) -> Hallazgo | None:
-    """Primer problema de una sentencia (o `None`); actualiza `tablas` con lo que crea y borra."""
+def validar_sentencia(
+    s: Sentencia, tablas: set[str], pendientes: set[str] | None = None
+) -> Hallazgo | None:
+    """Primer problema de una sentencia (o `None`); actualiza `tablas` con lo que crea y borra.
+
+    `pendientes` son tablas que un paso pendiente debía crear: leerlas no es un error de la
+    sentencia (`Q-ENTRADA-PENDIENTE`, que la deja parcial) y lo que ella cree hereda la marca.
+    """
     limpio = limpiar(s.texto).strip()
     if not limpio:
         return None
@@ -102,15 +108,20 @@ def validar_sentencia(s: Sentencia, tablas: set[str]) -> Hallazgo | None:
         return Hallazgo("Q-VALIDACION-CONCATENACION", "un LOAD con etiqueta sin NoConcatenate")
     referidas = [g for m in _REF.finditer(limpio) for g in m.groups() if g]
     referidas += [m.group(1) for m in _PEEK.finditer(s.texto)]
-    for nombre in referidas:
-        if "$(" in nombre:
-            continue
-        if nombre not in tablas:
-            return Hallazgo("Q-VALIDACION-TABLA", f"la tabla [{nombre}] no existe en ese punto")
+    faltan = [n for n in referidas if "$(" not in n and n not in tablas]
+    duras = [n for n in faltan if pendientes is None or n not in pendientes]
+    if duras:
+        return Hallazgo("Q-VALIDACION-TABLA", f"la tabla [{duras[0]}] no existe en ese punto")
     for m in re.finditer(r"(?i)\bdrop\s+table\s+\[([^\]]+)\]", limpio):
         tablas.discard(m.group(1))
     if etiqueta and "$(" not in etiqueta.group(1):
         tablas.add(etiqueta.group(1))
+    heredadas = [n for n in referidas if pendientes and n in pendientes]
+    if heredadas:
+        if etiqueta and "$(" not in etiqueta.group(1):
+            pendientes.add(etiqueta.group(1))
+        return Hallazgo("Q-ENTRADA-PENDIENTE",
+                        f"la tabla [{heredadas[0]}] viene de un paso que quedó pendiente")
     return None
 
 
@@ -139,13 +150,25 @@ def validar_programa(programa: Programa) -> list[Hallazgo]:
     """Sustituye por pendientes las sentencias inválidas y devuelve los hallazgos de bloques."""
     encontrados: list[Hallazgo] = []
     tablas: set[str] = set()
+    pendientes = set(programa.tablas_pendientes)
     for seccion in programa.secciones:
         nuevas: list[Sentencia] = []
         for s in seccion.sentencias:
-            hallazgo = validar_sentencia(s, tablas)
+            hallazgo = validar_sentencia(s, tablas, pendientes)
             if hallazgo is None or s.estado == "pendiente":
                 nuevas.append(s)
                 continue
+            if hallazgo.codigo == "Q-ENTRADA-PENDIENTE":
+                if s.estado == "reemplazado":
+                    nuevas.append(s)
+                else:
+                    nuevas.append(replace(
+                        s, estado="parcial", codigo=s.codigo or hallazgo.codigo,
+                        motivo="; ".join(filter(None, [s.motivo, hallazgo.motivo]))))
+                continue
+            etiqueta = _ETIQUETA.match(limpiar(s.texto).strip())
+            if etiqueta:  # lo que esa sentencia debía crear queda como tabla pendiente
+                pendientes.add(etiqueta.group(1))
             encontrados.append(hallazgo)
             nuevas.append(replace(
                 s,

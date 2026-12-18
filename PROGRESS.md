@@ -1,5 +1,27 @@
 # PROGRESS
 
+## Hito 435s (2026-12-18). Cortar las cascadas, lecturas QVD traducidas y join con clave renombrada
+
+- Un paso pendiente ya no arrastra a sus consumidores: `Contexto.fallidos` y `tabla_pendiente`
+  les dan una tabla `_pendiente_<op>` (sin `DROP`) y el validador deja la sentencia consumidora
+  en `parcial` con `Q-ENTRADA-PENDIENTE` y propaga la marca a lo que ella crea. Una tabla que
+  nunca existió sigue dando `Q-VALIDACION-TABLA`. `VarDesdeDatos` y la relectura de un productor
+  fallido usan la misma tabla.
+- `Q-LECTURA-QVD` pasa a traducido (decisión del usuario): el requisito de exportar la
+  biblioteca SAS a QVD queda en la descripción de `vRuta_<LIB>`
+  (`configuracion-pendiente.md`) y en las decisiones del programa.
+- `Q-FALTANTES-ORDEN` solo queda parcial si no se conoce el tipo de la columna; con tipo conocido
+  el test de faltante antepuesto es traducido (lrcon, Missing Values).
+- Join con clave renombrada y derecha sin columnas conocidas: ya no es `Q-ESQUEMA-DESCONOCIDO`;
+  carga `*` más `[clave_der] AS [clave_izq]` (`load-statement.md`) y queda parcial por
+  `Q-JOIN-FALTANTES`/`Q-JOIN-CAMPOS-COMUNES`.
+- Muestra 1/8, antes → después (traducido / parcial / pendiente):
+  qlik-script 74,35 / 15,97 / 9,69 → 74,91 / 17,69 / 7,40;
+  qlik-mixto 74,14 / 16,17 / 9,69 → 74,81 / 17,64 / 7,54 (DataFlow 1,12 %, `procesadores_max` 15).
+- Pruebas: validador (tabla de paso pendiente), emisor (cascada tras función sin equivalente,
+  join con clave renombrada), expresiones (orden con y sin tipo).
+- Sin OpenSpec ni tenant (decisión del usuario: cerrar hoy).
+
 ## Hito 434s (2026-12-18). Medir el modo mixto, medir por muestra y tope de 15 procesadores por `.dfw`
 
 - `tools/medir_real.py` mide también `--destino qlik-mixto` (`compilar_mixto`, nueva en

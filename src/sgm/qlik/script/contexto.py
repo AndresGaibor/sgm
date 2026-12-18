@@ -25,6 +25,8 @@ class Contexto:
         self.fuentes: dict[str, str] = {}  # dataset externo ya cargado -> tabla
         self.finales: set[str] = set()  # tablas ya guardadas con STORE o reemplazadas
         self.vacias: set[str] = set()  # salidas declaradas y creadas vacías (sin grafía)
+        self.fallidos: set[str] = set()  # operadores que quedaron pendientes
+        self._pendientes_tabla: dict[str, str] = {}
         self.emitidos: set[str] = set()
         self._temporales = 0
         self.preds: dict[str, list[tuple[str, str]]] = defaultdict(list)
@@ -65,7 +67,16 @@ class Contexto:
                 tablas.append(self.salidas[(src, dataset)])
             elif src in self.tabla_de:
                 tablas.append(self.tabla_de[src])
+            elif src in self.fallidos:
+                tablas.append(self.tabla_pendiente(src))
         return tablas
+
+    def tabla_pendiente(self, op_id: str) -> str:
+        """Nombre de la tabla que un paso pendiente debía crear; ninguna sentencia la crea."""
+        nombre = self._pendientes_tabla.setdefault(op_id, f"_pendiente_{op_id}")
+        self.programa.tablas_pendientes.add(nombre)
+        self.campos.setdefault(nombre, None)
+        return nombre
 
     def entrada_o_fuente(self, op: Operator, previas: list | None = None) -> str | None:
         """Tabla de entrada de `op`; si el lowering no la conectó (un PROC que lee un dataset
@@ -159,6 +170,7 @@ class Contexto:
         self, op: Operator, codigo: str, motivo: str, sas: str | None = None
     ) -> Sentencia:
         ev = self.evidencia(op)
+        self.fallidos.add(op.id)
         return Sentencia(
             f"// Pendiente: {codigo} — {motivo}",
             ev,

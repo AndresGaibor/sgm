@@ -10,8 +10,6 @@ l1_05_aritmetica_faltantes: "no_simulable: línea 11: operador '*' con valor no 
 l1_10_dos_etapas_faltantes: "no_simulable: línea 24: operador '*' con valor no numérico"
 l1_11_orden_posicional: "no_simulable: línea 17: ORDER BY con expresión o sentido no soportado: '[2] DESC'"
 l1_16_data_steps_encadenados: "no_simulable: línea 24: campo [id] no existe en la tabla"
-l2_04_validacion_tipo_doc: "pendiente: Q-ESCRITURA-SIN-ORIGEN,Q-ESQUEMA-DESCONOCIDO,Q-OPERADOR-SIN-ENTRADA"
-l2_05_lookup_claves_repetidas: "pendiente: Q-ESCRITURA-SIN-ORIGEN,Q-ESQUEMA-DESCONOCIDO,Q-OPERADOR-SIN-ENTRADA"
 l2_07_not_in_subconsulta: "no_simulable: línea 83: campo [clave_in1] no existe en la tabla"
 l2_08_case_when_tras_left_join: "difiere: el script no exporta clientes_categoria"
 l2_09_coalesce_tras_left_join: "difiere: fila 1, columna 'monto': esperado '0', obtenido ''"

@@ -71,6 +71,8 @@ def traducir_macro(texto: str, n: m.AsignarVar):
 
 def _desde_datos(n: m.VarDesdeDatos, ctx: Contexto) -> list[Sentencia]:
     tabla = ctx.tabla_de.get(n.operador)
+    if tabla is None and n.operador in ctx.fallidos:
+        tabla = ctx.tabla_pendiente(n.operador)
     if tabla is None:
         return [_pend(ctx, n, "Q-VARIABLE-SIN-TABLA", f"la tabla de {n.operador} no existe")]
     de_sql = (n.operador in ctx.plan.graph

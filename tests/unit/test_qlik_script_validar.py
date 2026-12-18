@@ -78,3 +78,21 @@ def test_los_comentarios_y_cadenas_no_cuentan() -> None:
     )
 
     assert hallazgos == [] and all(s.estado == "soportado" for s in sentencias)
+
+
+def test_leer_una_tabla_de_un_paso_pendiente_deja_la_sentencia_parcial() -> None:
+    programa = Programa(
+        "p",
+        [Seccion("p", [
+            Sentencia("[b]:\nNoConcatenate\nLOAD *\nRESIDENT [_pendiente_op1];", EV),
+            Sentencia("STORE [b] INTO [o.qvd] (qvd);", EV),
+        ])],
+        tablas_pendientes={"_pendiente_op1"},
+    )
+
+    hallazgos = validar_programa(programa)
+    sentencias = programa.secciones[0].sentencias
+
+    assert hallazgos == []
+    assert [s.estado for s in sentencias] == ["parcial", "parcial"]
+    assert _codigos(sentencias) == ["Q-ENTRADA-PENDIENTE", "Q-ENTRADA-PENDIENTE"]

@@ -37,11 +37,13 @@ def _alias(tabla: str) -> str:
 
 def _lista_derecha(campos_i: list[str] | None, campos_d: list[str] | None,
                    clave_der: dict[str, str], alias_d: str,
+                   renombre_claves: list[tuple[str, str]],
                    ) -> tuple[str, dict[tuple[str, str], str], list[str]]:
     """Campos de la derecha con sus renombres: la clave toma el nombre de la izquierda y los
     comunes que no son clave pasan a `<campo>_<alias>` (`join.md`)."""
-    if campos_d is None:
-        return "*", {}, [
+    if campos_d is None:  # `*` más la clave con el nombre de la izquierda (`load-statement.md`)
+        lista = ", ".join(["*", *[f"[{d}] AS [{i}]" for d, i in renombre_claves]])
+        return lista, {}, [
             "Q-JOIN-CAMPOS-COMUNES: no se conocen las columnas de la derecha; un campo "
             "común que no es clave se uniría por error"]
     motivos = []
@@ -81,11 +83,8 @@ def unir(op: Operator, ctx: Contexto) -> list[Sentencia]:
         pares = [((None, str(c)), (None, str(c))) for c in op.params.get("by", [])]
     alias_i = (pares[0][0][0] if pares and pares[0][0][0] else _alias(izq)).casefold()
     clave_der = {b[1].casefold(): ctx.grafias(a[1]) for a, b in pares}
-    if any(ctx.campos.get(der) is None and any(a[1].casefold() != b[1].casefold() for a, b in pares)
-           for der in entradas[1:]):
-        return [ctx.pendiente(op, "Q-ESQUEMA-DESCONOCIDO",
-                              "la clave de la derecha tiene otro nombre y no se conocen "
-                              "sus columnas para renombrarla a la de la izquierda")]
+    renombre_claves = [(ctx.grafias(b[1]), ctx.grafias(a[1])) for a, b in pares
+                       if a[1].casefold() != b[1].casefold()]
     salida = ctx.tabla_salida(op)
     campos_i = ctx.campos.get(izq)
     ctx.cualificados[salida] = {**ctx.cualificados.get(izq, {})}
@@ -96,7 +95,8 @@ def unir(op: Operator, ctx: Contexto) -> list[Sentencia]:
     for der in entradas[1:]:
         campos_d = ctx.campos.get(der)
         alias_d = (pares[0][1][0] if pares and pares[0][1][0] else _alias(der)).casefold()
-        lista_d, renombres, extra = _lista_derecha(union, campos_d, clave_der, alias_d)
+        lista_d, renombres, extra = _lista_derecha(
+            union, campos_d, clave_der, alias_d, renombre_claves)
         ctx.cualificados[salida].update(renombres)
         residente = cargar_residente(None, der, lista_d, unir=(_TIPOS[tipo], salida))
         sentencias.append(Sentencia(residente, ctx.evidencia(op), "parcial", "Q-JOIN-FALTANTES",

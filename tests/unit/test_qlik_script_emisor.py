@@ -154,15 +154,16 @@ def test_join_renombra_la_clave_de_la_derecha_aunque_la_izquierda_no_tenga_colum
     assert "LOAD *\nRESIDENT [k]" not in qvs
 
 
-def test_join_con_clave_renombrada_y_derecha_sin_columnas_queda_pendiente() -> None:
+def test_join_con_clave_renombrada_y_derecha_sin_columnas_carga_todo_y_renombra_la_clave() -> None:
     qvs = _qvs(
         "proc import datafile='x.csv' out=work.h dbms=csv replace; getnames=yes; run;\n"
         "proc sql;\ncreate table work.r as select a.nombre from lib.clientes a "
         "inner join work.h b on a.id_cliente = b.clave;\nquit;\n"
     )
 
-    assert "Q-ESQUEMA-DESCONOCIDO" in qvs
-    assert "INNER JOIN" not in qvs
+    assert "INNER JOIN" in qvs
+    assert "[clave] AS [id_cliente]" in qvs
+    assert "Q-ESQUEMA-DESCONOCIDO" not in qvs
 
 
 def test_let_con_str_se_expande_en_el_where_como_condicion_de_columnas() -> None:
@@ -194,3 +195,19 @@ def test_comparacion_y_missing_como_valor_dan_1_o_0_y_no_el_menos_uno_de_qlik() 
 
     assert ", 1, 0) AS [bajo]" in next(ln for ln in qvs.splitlines() if "AS [bajo]" in ln)
     assert ", 1, 0) AS [falta]" in next(ln for ln in qvs.splitlines() if "AS [falta]" in ln)
+
+
+def test_un_consumidor_de_un_paso_pendiente_queda_parcial_y_no_pendiente() -> None:
+    sas = (
+        "proc sql; create table work.a as select prxmatch('/a/', x) as y from lib.s; quit;\n"
+        "proc sort data=work.a out=work.b; by y; run;\n"
+    )
+    analisis = analyze_program({"p.sas": sas})
+    plan = compile_file(analisis, "p.sas", project_base(), perfil="qlik").plan
+    programa = emitir_plan(plan, fuente=sas)
+
+    estados = [(s.estado, s.codigo) for s in programa.sentencias() if s.evidencia is not None]
+
+    assert ("pendiente", "Q-FUNCION-SIN-EQUIVALENTE") in estados
+    assert ("parcial", "Q-ENTRADA-PENDIENTE") in estados
+    assert not any(e == "pendiente" and c != "Q-FUNCION-SIN-EQUIVALENTE" for e, c in estados)

@@ -78,8 +78,10 @@ def test_el_orden_con_faltantes_antepone_el_test_salvo_columna_no_nula() -> None
     sin = render("n < 5", esquema={"n": "num"}, no_nulas={"n"})
     mayor = render("n > 5", esquema={"n": "num"})
 
-    assert con.texto == "(IsNull([n]) or [n] < 5)" and con.estado == "parcial"
-    assert "Q-FALTANTES-ORDEN" in con.codigos
+    desconocida = render("n < 5")
+
+    assert con.texto == "(IsNull([n]) or [n] < 5)" and con.estado == "soportado"
+    assert desconocida.estado == "parcial" and "Q-FALTANTES-ORDEN" in desconocida.codigos
     assert sin.texto == "([n] < 5)" and sin.estado == "soportado"
     assert mayor.texto == "([n] > 5)"
     assert _qlik("n <> 3", esquema={"n": "num"}) == "(IsNull([n]) or [n] <> 3)"

@@ -160,7 +160,7 @@ class Traductor:
         izq, der = self.e(e.izq), self.e(e.der)
         if e.op in {"<", "<=", "<>"}:
             nula = self.puede_faltar(e.izq)
-            if nula:
+            if nula and self.tipo(e.izq) is None:
                 self.parcial("Q-FALTANTES-ORDEN", "SAS ordena el faltante por debajo de todo "
                              "número; se antepone el test de faltante (lrcon, Missing Values)")
             return faltantes.comparacion(_OPS[e.op], izq, der, self.tipo(e.izq), nula)

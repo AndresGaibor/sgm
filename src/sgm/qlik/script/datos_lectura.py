@@ -42,7 +42,8 @@ def _variable_ruta(ctx: Contexto, dataset: str) -> str:
     libref = dataset.split(".", 1)[0] if "." in dataset else "WORK"
     nombre = f"vRuta_{libref.upper()}"
     ctx.programa.rutas.setdefault(
-        nombre, f"carpeta de la biblioteca SAS {libref.upper()} (lib://espacio:conexion/carpeta)"
+        nombre, f"carpeta con los QVD de la biblioteca SAS {libref.upper()}: cada tabla SAS "
+        "exportada como <tabla>.qvd (lib://espacio:conexion/carpeta)"
     )
     return f"$({nombre})"
 
@@ -66,6 +67,10 @@ def leer(op: Operator, ctx: Contexto) -> list[Sentencia]:
     if productor:  # relee un dataset que el programa ya produjo: misma tabla
         ctx.enlazar(op, ctx.tabla_de[productor[0]])
         return []
+    fallido = [src for src, _ in ctx.preds[op.id] if src in ctx.fallidos]
+    if fallido:  # su productor quedó pendiente: la tabla no existe, no se lee de la biblioteca
+        ctx.tabla_de[op.id] = ctx.tabla_pendiente(fallido[0])
+        return []
     if op.status == "hueco":
         return [ctx.pendiente(op, str(op.params.get("pending_code") or "Q-LECTURA-SIN-REGLA"),
                               "; ".join(op.notes) or "lectura sin resolver")]
@@ -88,10 +93,10 @@ def leer(op: Operator, ctx: Contexto) -> list[Sentencia]:
     ruta = f"{_variable_ruta(ctx, dataset)}/{tabla_de_dataset(dataset).split('.')[-1]}.qvd"
     ctx.registrar(op, tabla, None)
     _usos_de_fuente(ctx, tabla, dataset)
-    return [Sentencia(f"[{tabla}]:\nNoConcatenate\nLOAD *\nFROM [{ruta}] (qvd);", ev, "parcial",
-                      "Q-LECTURA-QVD",
-                      "se supone un QVD con el nombre de la tabla; SAS lee una biblioteca de "
-                      "archivos SAS")]
+    supuesto = "las lecturas de bibliotecas SAS suponen sus tablas exportadas a QVD en vRuta_<LIB>"
+    if supuesto not in ctx.programa.decisiones:
+        ctx.programa.decisiones.append(supuesto)
+    return [Sentencia(f"[{tabla}]:\nNoConcatenate\nLOAD *\nFROM [{ruta}] (qvd);", ev)]
 
 
 def _opciones_formato(op: Operator) -> tuple[str, str | None, str | None]:
