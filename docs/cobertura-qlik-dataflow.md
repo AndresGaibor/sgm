@@ -10,7 +10,7 @@ tratamiento declarado en `rules/cobertura/` cuenta como `sin equivalente`.
 | --- | ---: |
 | soportada | 0 |
 | parcial | 2 |
-| sin equivalente | 400 |
+| sin equivalente | 404 |
 
 ## Construcciones
 
@@ -402,6 +402,10 @@ tratamiento declarado en `rules/cobertura/` cuenta como `sin equivalente`.
 | qlik-funciones | rand | Rand | rand.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
 | qlik-funciones | second | Second | second.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
 | qlik-funciones | substringcount | SubStringCount | substringcount.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
+| qlik-funciones | quarter | Quarter | date-time-functions.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
+| qlik-funciones | rangenumericcount | RangeNumericCount | range-functions.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
+| qlik-funciones | rangemissingcount | RangeMissingCount | range-functions.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
+| qlik-funciones | frac | Frac | general-numeric-functions.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
 | qlik-prefijos | join | JOIN | join.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
 | qlik-prefijos | keep | KEEP | keep.md | no_usada | sin equivalente | sin tratamiento declarado para este destino |  |
 | qlik-prefijos | concatenate | CONCATENATE | concatenate.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |

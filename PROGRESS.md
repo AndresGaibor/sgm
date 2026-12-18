@@ -1,5 +1,31 @@
 # PROGRESS
 
+## Hito 438s (2026-12-18). Medición final, documentación y publicación
+
+Corpus real completo, 4.424 proyectos (últimas versiones), `--workers 4`, líneas ponderadas, sin
+biblioteca externa. Sin errores ni fallos de conservación en ninguno de los cuatro destinos.
+
+| Destino | traducido | parcial | pendiente | traducido + parcial |
+|---|---:|---:|---:|---:|
+| `qlik-script` | 74,24 % | 18,99 % | 6,77 % | 93,23 % |
+| `qlik-mixto` | 74,26 % | 18,81 % | 6,93 % | 93,07 % |
+| `qlik-dataflow` | 31,15 % | 6,65 % | 62,20 % | 37,80 % |
+| `talend` | 0,39 % | 22,90 % | 76,71 % | 23,29 % |
+
+- Antes de la serie (18-dic): `qlik-script` 73,81 / 16,31 / 9,89 (90,12 %), `qlik-dataflow`
+  28,04 / 7,01 / 64,95; `talend` sin cambio.
+- **Meta C8 de `qlik-script` (≥ 95 %): no se cumple**, 93,23 %; faltan 1,77 puntos.
+- Modo mixto: 1,11 % de las líneas (103.257) va a DataFlow, en 4.223 tramos, `procesadores_max`
+  = 15 (el tope). Un operador de más de 15 procesadores se queda en el script.
+- Proyectos sin pendientes ni parciales: 334 (`qlik-script`), 336 (`qlik-mixto`), 55
+  (`qlik-dataflow`), 1 (`talend`).
+- `metrics/real/traduccion-<destino>.json` reemplazados y `traduccion-qlik-mixto.json` nuevo.
+  `docs/avance-corpus-real.md` (nuevo) trae el método, el avance por hito, los 10 pendientes
+  que quedan y lo no validado; `plan-migrador-general.md` recibe el C8 medido.
+- Cobertura regenerada para `qlik-script`, `qlik-mixto` y `qlik-dataflow`.
+- No se validó nada en Qlik (sin tenant, sin importar `.dfw`, sin ejecutar).
+- Sin OpenSpec ni tenant (decisión del usuario: cerrar hoy).
+
 ## Hito 437s (2026-12-18). Funciones, SQL de Enterprise Guide, DATALINES y PROC sin efecto
 
 - Funciones (`funciones.py`, `funciones_conteo.py` nuevo): `qtr`→`Quarter`, `ceilz`/`floorz`,

@@ -11,8 +11,8 @@ tratamiento declarado en `rules/cobertura/` cuenta como `sin equivalente`.
 | Estado | Construcciones |
 | --- | ---: |
 | soportada | 0 |
-| parcial | 6 |
-| sin equivalente | 396 |
+| parcial | 7 |
+| sin equivalente | 399 |
 
 ## Construcciones
 
@@ -234,7 +234,7 @@ tratamiento declarado en `rules/cobertura/` cuenta como `sin equivalente`.
 | sentencias-data-step | comment-statement | Comment Statement | lestmtsref.pdf, p. 60 | no_reconocida | sin equivalente | sin tratamiento declarado para este destino |  |
 | sentencias-data-step | continue-statement | CONTINUE Statement | lestmtsref.pdf, p. 60 | no_reconocida | sin equivalente | sin tratamiento declarado para este destino |  |
 | sentencias-data-step | data-statement | DATA Statement | lestmtsref.pdf, p. 61 | reconocida | sin equivalente | sin tratamiento declarado para este destino |  |
-| sentencias-data-step | datalines-statement | DATALINES Statement | lestmtsref.pdf, p. 73 | reconocida | sin equivalente | sin tratamiento declarado para este destino |  |
+| sentencias-data-step | datalines-statement | DATALINES Statement | lestmtsref.pdf, p. 73 | reconocida | parcial | DATALINES con INPUT por lista pasa a LOAD * INLINE (Q-DATALINES-INLINE); el formato o las columnas fijas quedan pendientes. | src/sgm/qlik/script/datos_datalines.py |
 | sentencias-data-step | datalines4-statement | DATALINES4 Statement | lestmtsref.pdf, p. 75 | reconocida | sin equivalente | sin tratamiento declarado para este destino |  |
 | sentencias-data-step | delete-statement | DELETE Statement | lestmtsref.pdf, p. 77 | no_reconocida | sin equivalente | sin tratamiento declarado para este destino |  |
 | sentencias-data-step | describe-statement | DESCRIBE Statement | lestmtsref.pdf, p. 78 | no_reconocida | sin equivalente | sin tratamiento declarado para este destino |  |
@@ -404,6 +404,10 @@ tratamiento declarado en `rules/cobertura/` cuenta como `sin equivalente`.
 | qlik-funciones | rand | Rand | rand.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
 | qlik-funciones | second | Second | second.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
 | qlik-funciones | substringcount | SubStringCount | substringcount.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
+| qlik-funciones | quarter | Quarter | date-time-functions.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
+| qlik-funciones | rangenumericcount | RangeNumericCount | range-functions.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
+| qlik-funciones | rangemissingcount | RangeMissingCount | range-functions.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
+| qlik-funciones | frac | Frac | general-numeric-functions.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
 | qlik-prefijos | join | JOIN | join.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
 | qlik-prefijos | keep | KEEP | keep.md | no_usada | sin equivalente | sin tratamiento declarado para este destino |  |
 | qlik-prefijos | concatenate | CONCATENATE | concatenate.md | usada | sin equivalente | sin tratamiento declarado para este destino |  |
@@ -429,16 +433,16 @@ tratamiento declarado en `rules/cobertura/` cuenta como `sin equivalente`.
 | Q-AGREGADO-EN-EXPRESION | 1 |
 | Q-AGREGADO-SIN-EQUIVALENTE | 1 |
 | Q-COMPRESS-MODIFICADOR | 9 |
-| Q-ESCRITURA-SIN-ORIGEN | 4 |
-| Q-ESQUEMA-DESCONOCIDO | 4 |
+| Q-ESCRITURA-SIN-ORIGEN | 2 |
+| Q-ESQUEMA-DESCONOCIDO | 2 |
 | Q-FIND-MODIFICADOR | 2 |
 | Q-FORMATO-ENTRADA | 1 |
-| Q-FUNCION-SIN-EQUIVALENTE | 22 |
+| Q-FUNCION-SIN-EQUIVALENTE | 20 |
 | Q-IFN-CUATRO-ARGUMENTOS | 2 |
 | Q-INTNX-INTERVALO | 9 |
-| Q-OPERADOR-SIN-ENTRADA | 4 |
+| Q-OPERADOR-SIN-ENTRADA | 2 |
 | Q-REPORTE | 1 |
 | Q-SCAN-DELIMITADORES | 4 |
 | Q-VALIDACION-TABLA | 2 |
 | difiere | 29 |
-| no_simulable | 37 |
+| no_simulable | 34 |

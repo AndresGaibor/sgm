@@ -9,9 +9,9 @@
     "P-AGREGADO-SIN-TRADUCIR": 15,
     "P-ASIGNACION-SIN-TRADUCIR": 605,
     "P-COMPONENTE-SIN-PLANTILLA": 1060,
-    "P-CONEXION-BASE": 612809,
-    "P-CONFIGURACION-RESUELTA": 1077497,
-    "P-CONTROL-EXPR": 75731,
+    "P-CONEXION-BASE": 612915,
+    "P-CONFIGURACION-RESUELTA": 1077512,
+    "P-CONTROL-EXPR": 78153,
     "P-CONTROL-PASO-SIN-JOB": 1862,
     "P-CONTROL-SQL": 217,
     "P-COPIA-REMOTA-DINAMICA": 74412,
@@ -22,35 +22,35 @@
     "P-DELETE-PERSISTENTE": 308,
     "P-DO-LIMITE-NO-CONSTANTE": 150,
     "P-DO-WHILE-UNTIL": 76,
-    "P-ESCRITURA-SIN-COLUMNAS": 125423,
+    "P-ESCRITURA-SIN-COLUMNAS": 125414,
     "P-ESQUEMA-NO-PORTABLE": 52,
-    "P-ESQUEMA-VACIO": 619824,
+    "P-ESQUEMA-VACIO": 624179,
     "P-FALLO-INTERNO": 109,
-    "P-FILENAME-METODO": 16604,
+    "P-FILENAME-METODO": 16605,
     "P-FILENAME-PIPE": 81560,
-    "P-FILEREF-SIN-DEFINIR": 65991,
+    "P-FILEREF-SIN-DEFINIR": 65986,
     "P-FILTRO-SIN-TRADUCIR": 392,
-    "P-FORMATO-SIN-SOPORTE": 475,
+    "P-FORMATO-SIN-SOPORTE": 482,
     "P-FREQ-OUT-SIN-PAGINA": 6,
     "P-INFILE-SIN-EQUIVALENCIA": 7462,
     "P-INFILE-TRUNCOVER-LISTA": 636,
-    "P-INFORMAT-SIN-SOPORTE": 45026,
+    "P-INFORMAT-SIN-SOPORTE": 46906,
     "P-JOB-INVALIDO": 82625,
     "P-LAG-SIN-EMISOR": 204,
     "P-LIBNAME-BASE": 833,
     "P-LIBNAME-RUTA-DINAMICA": 927,
     "P-MEANS-ESTADISTICO-SIN-SOPORTE": 119,
     "P-OPERADOR-PIVOTAR": 15392,
-    "P-OPERADOR-SIN-SOPORTE": 3063548,
+    "P-OPERADOR-SIN-SOPORTE": 3060380,
     "P-ORDEN-COLUMNA-DESCONOCIDA": 224,
     "P-OUTER-UNION-CORR-SIN-SOPORTE": 486,
     "P-OUTPUT-DESTINO-REPETIDO": 4462,
-    "P-PASO-DIRECTO-MACRO": 239183,
+    "P-PASO-DIRECTO-MACRO": 235363,
     "P-POR-GRUPO-SIN-EMISOR": 543,
-    "P-RUTA-DINAMICA": 71409,
-    "P-SENTENCIA-GLOBAL": 13,
+    "P-RUTA-DINAMICA": 70889,
+    "P-SENTENCIA-GLOBAL": 12,
     "P-SIN-PASOS": 201,
-    "P-TIPO-DESCONOCIDO": 533924,
+    "P-TIPO-DESCONOCIDO": 532786,
     "P-TIPO-EXCEL": 9739,
     "P-UNION-SIN-ESQUEMA": 138370,
     "P-UNION-TIPO-SIN-SOPORTE": 628
@@ -7193,12 +7193,12 @@
       "conservacion": true,
       "errores": {},
       "origen": 4220,
-      "parcial": 726,
-      "pendiente": 3126,
+      "parcial": 712,
+      "pendiente": 3140,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 586,
         "P-ESQUEMA-VACIO": 35,
-        "P-OPERADOR-SIN-SOPORTE": 2314,
+        "P-OPERADOR-SIN-SOPORTE": 2328,
         "P-TIPO-DESCONOCIDO": 185,
         "P-UNION-SIN-ESQUEMA": 6
       },
@@ -7407,8 +7407,8 @@
       "pendiente": 1219,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 180,
-        "P-ESQUEMA-VACIO": 5,
-        "P-OPERADOR-SIN-SOPORTE": 759,
+        "P-ESQUEMA-VACIO": 15,
+        "P-OPERADOR-SIN-SOPORTE": 749,
         "P-TIPO-DESCONOCIDO": 275
       },
       "proyecto": "06813bede0365684",
@@ -7476,8 +7476,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 6195,
         "P-ESQUEMA-VACIO": 144,
         "P-OPERADOR-PIVOTAR": 60,
-        "P-OPERADOR-SIN-SOPORTE": 779,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 792,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1104
       },
       "proyecto": "a4742a7812bed449",
@@ -7493,8 +7493,8 @@
         "P-CONFIGURACION-RESUELTA": 315,
         "P-ESQUEMA-VACIO": 3408,
         "P-OPERADOR-PIVOTAR": 40,
-        "P-OPERADOR-SIN-SOPORTE": 714,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 727,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 736
       },
       "proyecto": "ee1131bb34c99d81",
@@ -7511,8 +7511,8 @@
         "P-CONFIGURACION-RESUELTA": 443,
         "P-ESQUEMA-VACIO": 151,
         "P-OPERADOR-PIVOTAR": 60,
-        "P-OPERADOR-SIN-SOPORTE": 710,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 723,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1104
       },
       "proyecto": "09e9c373015b451c",
@@ -7545,8 +7545,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 42,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 331,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 344,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "c712a28d2d698a96",
@@ -7564,8 +7563,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 4,
         "P-ESQUEMA-VACIO": 19,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1318,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1331,
         "P-POR-GRUPO-SIN-EMISOR": 108,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -7669,8 +7667,7 @@
         "P-CONFIGURACION-RESUELTA": 94,
         "P-ESQUEMA-VACIO": 36,
         "P-OPERADOR-PIVOTAR": 44,
-        "P-OPERADOR-SIN-SOPORTE": 433,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 446,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "efdc6f847a15d21f",
@@ -7700,8 +7697,8 @@
         "P-CONEXION-BASE": 1899,
         "P-CONFIGURACION-RESUELTA": 635,
         "P-OPERADOR-PIVOTAR": 30,
-        "P-OPERADOR-SIN-SOPORTE": 230,
-        "P-PASO-DIRECTO-MACRO": 85,
+        "P-OPERADOR-SIN-SOPORTE": 243,
+        "P-PASO-DIRECTO-MACRO": 72,
         "P-UNION-SIN-ESQUEMA": 552
       },
       "proyecto": "1a475d0309a2ee10",
@@ -7816,8 +7813,7 @@
         "P-CONFIGURACION-RESUELTA": 128,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 44,
-        "P-OPERADOR-SIN-SOPORTE": 471,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 484,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "80cc461813db358b",
@@ -8155,8 +8151,7 @@
         "P-CONFIGURACION-RESUELTA": 216,
         "P-ESQUEMA-VACIO": 31,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 673,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 686,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "1a486aac0387fff0",
@@ -9500,8 +9495,8 @@
       "conservacion": true,
       "errores": {},
       "origen": 33802,
-      "parcial": 1069,
-      "pendiente": 32643,
+      "parcial": 1021,
+      "pendiente": 32691,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 7260,
         "P-ESCRITURA-SIN-COLUMNAS": 360,
@@ -9511,9 +9506,9 @@
         "P-FILTRO-SIN-TRADUCIR": 25,
         "P-INFORMAT-SIN-SOPORTE": 45,
         "P-OPERADOR-PIVOTAR": 26,
-        "P-OPERADOR-SIN-SOPORTE": 15649,
+        "P-OPERADOR-SIN-SOPORTE": 15769,
         "P-PASO-DIRECTO-MACRO": 12,
-        "P-RUTA-DINAMICA": 5646,
+        "P-RUTA-DINAMICA": 5574,
         "P-TIPO-DESCONOCIDO": 15,
         "P-UNION-SIN-ESQUEMA": 684,
         "P-UNION-TIPO-SIN-SOPORTE": 10
@@ -9556,38 +9551,38 @@
       "errores": {},
       "origen": 6356,
       "parcial": 2062,
-      "pendiente": 4183,
+      "pendiente": 4198,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 1117,
-        "P-ESQUEMA-VACIO": 414,
-        "P-INFORMAT-SIN-SOPORTE": 33,
+        "P-ESQUEMA-VACIO": 429,
+        "P-INFORMAT-SIN-SOPORTE": 973,
         "P-LIBNAME-BASE": 30,
-        "P-OPERADOR-SIN-SOPORTE": 2240,
+        "P-OPERADOR-SIN-SOPORTE": 1300,
         "P-TIPO-DESCONOCIDO": 337,
         "P-UNION-SIN-ESQUEMA": 12
       },
       "proyecto": "42821f755ce9e24e",
-      "traducido": 111
+      "traducido": 96
     },
     {
       "conservacion": true,
       "errores": {},
       "origen": 11772,
-      "parcial": 3998,
-      "pendiente": 7669,
+      "parcial": 3995,
+      "pendiente": 7685,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 1590,
         "P-ESCRITURA-SIN-COLUMNAS": 7,
-        "P-ESQUEMA-VACIO": 530,
-        "P-FILEREF-SIN-DEFINIR": 3069,
+        "P-ESQUEMA-VACIO": 556,
+        "P-FILEREF-SIN-DEFINIR": 3064,
         "P-INFORMAT-SIN-SOPORTE": 33,
         "P-LIBNAME-BASE": 54,
-        "P-OPERADOR-SIN-SOPORTE": 2368,
+        "P-OPERADOR-SIN-SOPORTE": 2363,
         "P-TIPO-DESCONOCIDO": 12,
         "P-UNION-SIN-ESQUEMA": 6
       },
       "proyecto": "50f7fa00b746b90b",
-      "traducido": 105
+      "traducido": 92
     },
     {
       "conservacion": true,
@@ -9711,8 +9706,7 @@
         "P-CONFIGURACION-RESUELTA": 396,
         "P-ESQUEMA-VACIO": 61,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 921,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 934,
         "P-UNION-SIN-ESQUEMA": 279
       },
       "proyecto": "a898155c5e2928bb",
@@ -9729,8 +9723,7 @@
         "P-ESQUEMA-VACIO": 1824,
         "P-LIBNAME-BASE": 9,
         "P-OPERADOR-PIVOTAR": 45,
-        "P-OPERADOR-SIN-SOPORTE": 3685,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 3698,
         "P-UNION-SIN-ESQUEMA": 858
       },
       "proyecto": "37516b9eb930fe3a",
@@ -9761,8 +9754,7 @@
         "P-CONFIGURACION-RESUELTA": 103,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 88,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 101,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "ca92a2f99d60ddd8",
@@ -9776,11 +9768,10 @@
       "pendiente": 1637,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 305,
-        "P-ESQUEMA-VACIO": 41,
+        "P-ESQUEMA-VACIO": 46,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 435,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 443,
         "P-TIPO-DESCONOCIDO": 549,
         "P-UNION-SIN-ESQUEMA": 276
       },
@@ -9844,8 +9835,7 @@
         "P-CONFIGURACION-RESUELTA": 218,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 212,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 225,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "c7bb03d27dff253f",
@@ -9863,8 +9853,7 @@
         "P-INFORMAT-SIN-SOPORTE": 1804,
         "P-LIBNAME-BASE": 6,
         "P-OPERADOR-PIVOTAR": 24,
-        "P-OPERADOR-SIN-SOPORTE": 2068,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2081,
         "P-TIPO-DESCONOCIDO": 361,
         "P-UNION-SIN-ESQUEMA": 310
       },
@@ -9899,8 +9888,7 @@
         "P-CONFIGURACION-RESUELTA": 327,
         "P-ESQUEMA-VACIO": 36,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 955,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 968,
         "P-UNION-SIN-ESQUEMA": 276
       },
       "proyecto": "bfeeb56ccccbe04a",
@@ -9930,8 +9918,7 @@
         "P-CONFIGURACION-RESUELTA": 246,
         "P-ESQUEMA-VACIO": 36,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 845,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 858,
         "P-UNION-SIN-ESQUEMA": 276
       },
       "proyecto": "7b1067cffa2d2021",
@@ -9994,8 +9981,7 @@
         "P-CONFIGURACION-RESUELTA": 218,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 212,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 225,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "45ef6186f466f712",
@@ -10012,8 +9998,7 @@
         "P-CONFIGURACION-RESUELTA": 337,
         "P-ESQUEMA-VACIO": 24,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 697,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 710,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "620c23262a6d2877",
@@ -10049,8 +10034,7 @@
         "P-ESQUEMA-VACIO": 68,
         "P-LIBNAME-BASE": 6,
         "P-OPERADOR-PIVOTAR": 20,
-        "P-OPERADOR-SIN-SOPORTE": 6915,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 6928,
         "P-TIPO-DESCONOCIDO": 5950,
         "P-UNION-SIN-ESQUEMA": 437
       },
@@ -10098,8 +10082,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 45,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 326,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 339,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "501aba2d019f25e2",
@@ -10116,8 +10099,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 367,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 380,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "b38c5398cc3b86e4",
@@ -10135,8 +10117,7 @@
         "P-ESQUEMA-VACIO": 12,
         "P-LIBNAME-BASE": 15,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1029,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1042,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "a4730a5f778f66b5",
@@ -10152,8 +10133,8 @@
         "P-CONFIGURACION-RESUELTA": 616,
         "P-ESQUEMA-VACIO": 6870,
         "P-OPERADOR-PIVOTAR": 60,
-        "P-OPERADOR-SIN-SOPORTE": 786,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 799,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1107
       },
       "proyecto": "6bdecd34cbed1b41",
@@ -10170,8 +10151,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 6195,
         "P-ESQUEMA-VACIO": 144,
         "P-OPERADOR-PIVOTAR": 60,
-        "P-OPERADOR-SIN-SOPORTE": 779,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 792,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1104
       },
       "proyecto": "42d32b709857c2a2",
@@ -10188,8 +10169,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 27,
         "P-ESQUEMA-VACIO": 1472,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 592,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 605,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "7db4e44b07b75344",
@@ -10215,18 +10195,18 @@
       "errores": {},
       "origen": 6356,
       "parcial": 2062,
-      "pendiente": 4183,
+      "pendiente": 4198,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 1117,
-        "P-ESQUEMA-VACIO": 414,
-        "P-INFORMAT-SIN-SOPORTE": 33,
+        "P-ESQUEMA-VACIO": 429,
+        "P-INFORMAT-SIN-SOPORTE": 973,
         "P-LIBNAME-BASE": 30,
-        "P-OPERADOR-SIN-SOPORTE": 2240,
+        "P-OPERADOR-SIN-SOPORTE": 1300,
         "P-TIPO-DESCONOCIDO": 337,
         "P-UNION-SIN-ESQUEMA": 12
       },
       "proyecto": "55fea29c90bb5bad",
-      "traducido": 111
+      "traducido": 96
     },
     {
       "conservacion": true,
@@ -14684,8 +14664,7 @@
         "P-CONFIGURACION-RESUELTA": 224,
         "P-ESQUEMA-VACIO": 24,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 83,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 96,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "a0b3de3db2ee5cdf",
@@ -14919,10 +14898,11 @@
       "pendiente": 1113,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 583,
+        "P-CONTROL-EXPR": 97,
         "P-DELETE-BIBLIOTECA-SIN-DEMOSTRAR": 4,
         "P-ESQUEMA-VACIO": 11,
         "P-OPERADOR-SIN-SOPORTE": 120,
-        "P-TIPO-DESCONOCIDO": 391,
+        "P-TIPO-DESCONOCIDO": 294,
         "P-UNION-SIN-ESQUEMA": 4
       },
       "proyecto": "8cce290f80711a25",
@@ -15067,8 +15047,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 9,
         "P-ESQUEMA-VACIO": 156,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 251,
-        "P-PASO-DIRECTO-MACRO": 120,
+        "P-OPERADOR-SIN-SOPORTE": 264,
+        "P-PASO-DIRECTO-MACRO": 107,
         "P-UNION-SIN-ESQUEMA": 98
       },
       "proyecto": "b6a49a4eae307562",
@@ -15118,9 +15098,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 12,
         "P-ESQUEMA-VACIO": 89,
         "P-OPERADOR-PIVOTAR": 52,
-        "P-OPERADOR-SIN-SOPORTE": 11938,
+        "P-OPERADOR-SIN-SOPORTE": 11951,
         "P-OUTER-UNION-CORR-SIN-SOPORTE": 110,
-        "P-PASO-DIRECTO-MACRO": 13,
         "P-TIPO-DESCONOCIDO": 1529,
         "P-UNION-SIN-ESQUEMA": 478
       },
@@ -15240,8 +15219,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 16,
         "P-ESQUEMA-VACIO": 527,
         "P-OPERADOR-PIVOTAR": 19,
-        "P-OPERADOR-SIN-SOPORTE": 1900,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1913,
         "P-TIPO-DESCONOCIDO": 672,
         "P-UNION-SIN-ESQUEMA": 113
       },
@@ -15611,8 +15589,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 10,
         "P-ESQUEMA-VACIO": 35,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 91,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 104,
         "P-RUTA-DINAMICA": 98,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -17068,8 +17045,7 @@
         "P-CONFIGURACION-RESUELTA": 98,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 90,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 103,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "e090defb70068c85",
@@ -17086,8 +17062,7 @@
         "P-CONFIGURACION-RESUELTA": 98,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 412,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 425,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "de9e27f5b0c5a35f",
@@ -17144,8 +17119,7 @@
         "P-CONFIGURACION-RESUELTA": 98,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 380,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 393,
         "P-TIPO-DESCONOCIDO": 118,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -17190,8 +17164,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 367,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 380,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "4bb7ab6e7cd34465",
@@ -17264,8 +17237,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 6,
         "P-ESQUEMA-VACIO": 21,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 2682,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2695,
         "P-UNION-SIN-ESQUEMA": 99
       },
       "proyecto": "1616696c4318861a",
@@ -17341,8 +17313,7 @@
         "P-ESQUEMA-VACIO": 24,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 1651,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1664,
         "P-UNION-SIN-ESQUEMA": 191
       },
       "proyecto": "22acfabcd6cb50d2",
@@ -17359,8 +17330,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 367,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 380,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "8d9f97626c0fb55b",
@@ -17377,8 +17347,7 @@
         "P-CONFIGURACION-RESUELTA": 165,
         "P-ESQUEMA-VACIO": 24,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 961,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 974,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "2d9a95d67e6e10f1",
@@ -17443,8 +17412,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 367,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 380,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "7015224766d02a94",
@@ -17476,8 +17444,8 @@
         "P-CONFIGURACION-RESUELTA": 102,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 174,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 187,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-SENTENCIA-GLOBAL": 1,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -17495,8 +17463,8 @@
         "P-CONFIGURACION-RESUELTA": 102,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 174,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 187,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-SENTENCIA-GLOBAL": 1,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -17681,8 +17649,7 @@
         "P-CONFIGURACION-RESUELTA": 549,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 139,
-        "P-OPERADOR-SIN-SOPORTE": 7134,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 7147,
         "P-UNION-SIN-ESQUEMA": 105
       },
       "proyecto": "2e0e3c6024f54c80",
@@ -17698,8 +17665,7 @@
         "P-CONFIGURACION-RESUELTA": 292,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 75,
-        "P-OPERADOR-SIN-SOPORTE": 2471,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2484,
         "P-UNION-SIN-ESQUEMA": 105
       },
       "proyecto": "d9ed1b30ad3a2379",
@@ -17799,8 +17765,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 62,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1141,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1154,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "d79a960daecaad40",
@@ -17930,8 +17895,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 367,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 380,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "8d97a12bd8d046dc",
@@ -17948,8 +17912,7 @@
         "P-CONFIGURACION-RESUELTA": 117,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 379,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 392,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "cc2799add15c8081",
@@ -19245,8 +19208,8 @@
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 87,
         "P-ESCRITURA-SIN-COLUMNAS": 49,
-        "P-ESQUEMA-VACIO": 455,
-        "P-OPERADOR-SIN-SOPORTE": 425
+        "P-ESQUEMA-VACIO": 408,
+        "P-OPERADOR-SIN-SOPORTE": 472
       },
       "proyecto": "577476cebbd72c24",
       "traducido": 110
@@ -19260,8 +19223,8 @@
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 87,
         "P-ESCRITURA-SIN-COLUMNAS": 49,
-        "P-ESQUEMA-VACIO": 455,
-        "P-OPERADOR-SIN-SOPORTE": 425
+        "P-ESQUEMA-VACIO": 408,
+        "P-OPERADOR-SIN-SOPORTE": 472
       },
       "proyecto": "7e9d4498225918c2",
       "traducido": 110
@@ -26732,8 +26695,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 10,
         "P-ESQUEMA-VACIO": 96,
         "P-OPERADOR-PIVOTAR": 234,
-        "P-OPERADOR-SIN-SOPORTE": 3155,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 3168,
         "P-UNION-SIN-ESQUEMA": 2388
       },
       "proyecto": "2ac319409c0392f4",
@@ -26820,8 +26782,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 10,
         "P-ESQUEMA-VACIO": 96,
         "P-OPERADOR-PIVOTAR": 234,
-        "P-OPERADOR-SIN-SOPORTE": 3155,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 3168,
         "P-UNION-SIN-ESQUEMA": 2388
       },
       "proyecto": "b3a916a43746d993",
@@ -26925,8 +26886,7 @@
         "P-CONEXION-BASE": 233,
         "P-CONFIGURACION-RESUELTA": 122,
         "P-ESQUEMA-VACIO": 12,
-        "P-OPERADOR-SIN-SOPORTE": 222,
-        "P-PASO-DIRECTO-MACRO": 11,
+        "P-OPERADOR-SIN-SOPORTE": 233,
         "P-UNION-SIN-ESQUEMA": 47
       },
       "proyecto": "795c03f23b1d2c16",
@@ -26996,8 +26956,7 @@
         "P-CONFIGURACION-RESUELTA": 69,
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 12,
-        "P-OPERADOR-SIN-SOPORTE": 115,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 128,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "5d58ba146e5378e8",
@@ -27170,8 +27129,8 @@
       "conservacion": true,
       "errores": {},
       "origen": 31081,
-      "parcial": 618,
-      "pendiente": 30350,
+      "parcial": 587,
+      "pendiente": 30381,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 5881,
         "P-ESCRITURA-SIN-COLUMNAS": 394,
@@ -27180,9 +27139,9 @@
         "P-FILEREF-SIN-DEFINIR": 395,
         "P-FILTRO-SIN-TRADUCIR": 25,
         "P-OPERADOR-PIVOTAR": 26,
-        "P-OPERADOR-SIN-SOPORTE": 15546,
+        "P-OPERADOR-SIN-SOPORTE": 15591,
         "P-PASO-DIRECTO-MACRO": 12,
-        "P-RUTA-DINAMICA": 5477,
+        "P-RUTA-DINAMICA": 5463,
         "P-TIPO-DESCONOCIDO": 15,
         "P-UNION-SIN-ESQUEMA": 675,
         "P-UNION-TIPO-SIN-SOPORTE": 10
@@ -27194,8 +27153,8 @@
       "conservacion": true,
       "errores": {},
       "origen": 33597,
-      "parcial": 841,
-      "pendiente": 32668,
+      "parcial": 810,
+      "pendiente": 32699,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 7925,
         "P-ESCRITURA-SIN-COLUMNAS": 394,
@@ -27204,9 +27163,9 @@
         "P-FILEREF-SIN-DEFINIR": 499,
         "P-FILTRO-SIN-TRADUCIR": 25,
         "P-OPERADOR-PIVOTAR": 26,
-        "P-OPERADOR-SIN-SOPORTE": 15545,
+        "P-OPERADOR-SIN-SOPORTE": 15679,
         "P-PASO-DIRECTO-MACRO": 12,
-        "P-RUTA-DINAMICA": 5598,
+        "P-RUTA-DINAMICA": 5495,
         "P-TIPO-DESCONOCIDO": 15,
         "P-UNION-SIN-ESQUEMA": 684,
         "P-UNION-TIPO-SIN-SOPORTE": 10
@@ -27218,8 +27177,8 @@
       "conservacion": true,
       "errores": {},
       "origen": 31681,
-      "parcial": 777,
-      "pendiente": 30816,
+      "parcial": 746,
+      "pendiente": 30847,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 6188,
         "P-ESCRITURA-SIN-COLUMNAS": 394,
@@ -27228,9 +27187,9 @@
         "P-FILEREF-SIN-DEFINIR": 499,
         "P-FILTRO-SIN-TRADUCIR": 25,
         "P-OPERADOR-PIVOTAR": 26,
-        "P-OPERADOR-SIN-SOPORTE": 15473,
+        "P-OPERADOR-SIN-SOPORTE": 15607,
         "P-PASO-DIRECTO-MACRO": 12,
-        "P-RUTA-DINAMICA": 5586,
+        "P-RUTA-DINAMICA": 5483,
         "P-TIPO-DESCONOCIDO": 15,
         "P-UNION-SIN-ESQUEMA": 693,
         "P-UNION-TIPO-SIN-SOPORTE": 10
@@ -27242,8 +27201,8 @@
       "conservacion": true,
       "errores": {},
       "origen": 33855,
-      "parcial": 1130,
-      "pendiente": 32628,
+      "parcial": 1082,
+      "pendiente": 32676,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 7249,
         "P-ESCRITURA-SIN-COLUMNAS": 386,
@@ -27253,9 +27212,9 @@
         "P-FILTRO-SIN-TRADUCIR": 25,
         "P-INFORMAT-SIN-SOPORTE": 45,
         "P-OPERADOR-PIVOTAR": 26,
-        "P-OPERADOR-SIN-SOPORTE": 15612,
+        "P-OPERADOR-SIN-SOPORTE": 15732,
         "P-PASO-DIRECTO-MACRO": 12,
-        "P-RUTA-DINAMICA": 5687,
+        "P-RUTA-DINAMICA": 5615,
         "P-TIPO-DESCONOCIDO": 15,
         "P-UNION-SIN-ESQUEMA": 684,
         "P-UNION-TIPO-SIN-SOPORTE": 10
@@ -27267,8 +27226,8 @@
       "conservacion": true,
       "errores": {},
       "origen": 34665,
-      "parcial": 1104,
-      "pendiente": 33471,
+      "parcial": 1056,
+      "pendiente": 33519,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 7756,
         "P-ESCRITURA-SIN-COLUMNAS": 360,
@@ -27277,9 +27236,9 @@
         "P-FILTRO-SIN-TRADUCIR": 25,
         "P-INFORMAT-SIN-SOPORTE": 45,
         "P-OPERADOR-PIVOTAR": 26,
-        "P-OPERADOR-SIN-SOPORTE": 15721,
+        "P-OPERADOR-SIN-SOPORTE": 15847,
         "P-PASO-DIRECTO-MACRO": 12,
-        "P-RUTA-DINAMICA": 5654,
+        "P-RUTA-DINAMICA": 5576,
         "P-TIPO-DESCONOCIDO": 15,
         "P-UNION-SIN-ESQUEMA": 684,
         "P-UNION-TIPO-SIN-SOPORTE": 10
@@ -27291,8 +27250,8 @@
       "conservacion": true,
       "errores": {},
       "origen": 32430,
-      "parcial": 1104,
-      "pendiente": 31236,
+      "parcial": 1056,
+      "pendiente": 31284,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 6900,
         "P-ESCRITURA-SIN-COLUMNAS": 347,
@@ -27301,9 +27260,9 @@
         "P-FILTRO-SIN-TRADUCIR": 25,
         "P-INFORMAT-SIN-SOPORTE": 45,
         "P-OPERADOR-PIVOTAR": 26,
-        "P-OPERADOR-SIN-SOPORTE": 15272,
+        "P-OPERADOR-SIN-SOPORTE": 15398,
         "P-PASO-DIRECTO-MACRO": 12,
-        "P-RUTA-DINAMICA": 5222,
+        "P-RUTA-DINAMICA": 5144,
         "P-TIPO-DESCONOCIDO": 15,
         "P-UNION-SIN-ESQUEMA": 664,
         "P-UNION-TIPO-SIN-SOPORTE": 10
@@ -29389,8 +29348,7 @@
         "P-ESQUEMA-VACIO": 2609,
         "P-LIBNAME-BASE": 6,
         "P-OPERADOR-PIVOTAR": 60,
-        "P-OPERADOR-SIN-SOPORTE": 1500,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1513,
         "P-UNION-SIN-ESQUEMA": 1107
       },
       "proyecto": "8e606a994b6e20b5",
@@ -29407,8 +29365,7 @@
         "P-ESQUEMA-VACIO": 700,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 4475,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 4488,
         "P-TIPO-DESCONOCIDO": 6289,
         "P-UNION-SIN-ESQUEMA": 2170
       },
@@ -29428,8 +29385,7 @@
         "P-FILENAME-METODO": 7454,
         "P-LIBNAME-BASE": 11,
         "P-OPERADOR-PIVOTAR": 209,
-        "P-OPERADOR-SIN-SOPORTE": 4056,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 4069,
         "P-TIPO-DESCONOCIDO": 334,
         "P-UNION-SIN-ESQUEMA": 2518
       },
@@ -29463,8 +29419,7 @@
         "P-CONFIGURACION-RESUELTA": 560,
         "P-ESQUEMA-VACIO": 104,
         "P-OPERADOR-PIVOTAR": 30,
-        "P-OPERADOR-SIN-SOPORTE": 1093,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1106,
         "P-TIPO-DESCONOCIDO": 8514,
         "P-UNION-SIN-ESQUEMA": 609
       },
@@ -29513,8 +29468,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 42,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 331,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 344,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "88f74735b3f81db3",
@@ -29560,8 +29514,7 @@
         "P-CONFIGURACION-RESUELTA": 560,
         "P-ESQUEMA-VACIO": 104,
         "P-OPERADOR-PIVOTAR": 30,
-        "P-OPERADOR-SIN-SOPORTE": 1064,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1077,
         "P-TIPO-DESCONOCIDO": 11002,
         "P-UNION-SIN-ESQUEMA": 609
       },
@@ -29590,8 +29543,7 @@
         "P-CONFIGURACION-RESUELTA": 235,
         "P-ESQUEMA-VACIO": 82,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1203,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1216,
         "P-TIPO-DESCONOCIDO": 152,
         "P-UNION-SIN-ESQUEMA": 131
       },
@@ -29610,8 +29562,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 80,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 372,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 385,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "c4c4c1301460d0ad",
@@ -29628,8 +29579,7 @@
         "P-CONFIGURACION-RESUELTA": 134,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 481,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 494,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "77ccb81475771bc2",
@@ -29694,8 +29644,8 @@
         "P-CONFIGURACION-RESUELTA": 117,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 33,
-        "P-OPERADOR-SIN-SOPORTE": 1164,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 1177,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "c5b9f612e677b2b7",
@@ -29712,8 +29662,8 @@
         "P-CONFIGURACION-RESUELTA": 102,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 174,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 187,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-SENTENCIA-GLOBAL": 1,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -29898,8 +29848,7 @@
         "P-CONFIGURACION-RESUELTA": 571,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 139,
-        "P-OPERADOR-SIN-SOPORTE": 8265,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 8278,
         "P-UNION-SIN-ESQUEMA": 105
       },
       "proyecto": "c368eb5d63b826e4",
@@ -29915,8 +29864,7 @@
         "P-CONFIGURACION-RESUELTA": 292,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 75,
-        "P-OPERADOR-SIN-SOPORTE": 2471,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2484,
         "P-UNION-SIN-ESQUEMA": 105
       },
       "proyecto": "03f796008ad9364f",
@@ -30016,8 +29964,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 62,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1196,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1209,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "0d98b4f8048e8efc",
@@ -30058,13 +30005,13 @@
       "parcial": 96,
       "pendiente": 7255,
       "pendiente_codigos": {
-        "P-CONEXION-BASE": 4651,
+        "P-CONEXION-BASE": 4682,
         "P-CONFIGURACION-RESUELTA": 602,
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 71,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1791,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 1773,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "392934f89509e4ea",
@@ -30167,8 +30114,7 @@
         "P-CONFIGURACION-RESUELTA": 117,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 379,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 392,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "f228555ac5d77491",
@@ -37876,8 +37822,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 14,
         "P-OPERADOR-PIVOTAR": 13,
-        "P-OPERADOR-SIN-SOPORTE": 374,
-        "P-PASO-DIRECTO-MACRO": 10,
+        "P-OPERADOR-SIN-SOPORTE": 384,
         "P-UNION-SIN-ESQUEMA": 94
       },
       "proyecto": "3f8fbb31e30d7e4f",
@@ -37895,8 +37840,7 @@
         "P-DELETE-BIBLIOTECA-SIN-DEMOSTRAR": 1254,
         "P-ESQUEMA-VACIO": 423,
         "P-OPERADOR-PIVOTAR": 353,
-        "P-OPERADOR-SIN-SOPORTE": 2126,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2139,
         "P-UNION-SIN-ESQUEMA": 2029
       },
       "proyecto": "fd1096122f6ca5fa",
@@ -37959,13 +37903,12 @@
       "parcial": 1227,
       "pendiente": 6666,
       "pendiente_codigos": {
-        "P-CONFIGURACION-RESUELTA": 1124,
+        "P-CONFIGURACION-RESUELTA": 1139,
         "P-DELETE-BIBLIOTECA-SIN-DEMOSTRAR": 95,
         "P-ESCRITURA-SIN-COLUMNAS": 15,
         "P-ESQUEMA-VACIO": 197,
         "P-OPERADOR-PIVOTAR": 21,
         "P-OPERADOR-SIN-SOPORTE": 899,
-        "P-PASO-DIRECTO-MACRO": 15,
         "P-TIPO-EXCEL": 3546,
         "P-UNION-SIN-ESQUEMA": 754
       },
@@ -37996,8 +37939,7 @@
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 201,
         "P-ESQUEMA-VACIO": 48,
-        "P-OPERADOR-SIN-SOPORTE": 1943,
-        "P-PASO-DIRECTO-MACRO": 11,
+        "P-OPERADOR-SIN-SOPORTE": 1954,
         "P-UNION-SIN-ESQUEMA": 214
       },
       "proyecto": "247a09e1ae3f192a",
@@ -38013,8 +37955,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESCRITURA-SIN-COLUMNAS": 10,
         "P-ESQUEMA-VACIO": 36,
-        "P-OPERADOR-SIN-SOPORTE": 1608,
-        "P-PASO-DIRECTO-MACRO": 11,
+        "P-OPERADOR-SIN-SOPORTE": 1619,
         "P-UNION-SIN-ESQUEMA": 193
       },
       "proyecto": "28063eaa8c8cc7ea",
@@ -38066,8 +38007,7 @@
         "P-DELETE-BIBLIOTECA-SIN-DEMOSTRAR": 3,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 92,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 105,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "c512efe7969fe64d",
@@ -38125,9 +38065,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 74,
         "P-ESQUEMA-VACIO": 25,
         "P-OPERADOR-PIVOTAR": 11,
-        "P-OPERADOR-SIN-SOPORTE": 932,
+        "P-OPERADOR-SIN-SOPORTE": 976,
         "P-ORDEN-COLUMNA-DESCONOCIDA": 28,
-        "P-PASO-DIRECTO-MACRO": 44,
         "P-TIPO-EXCEL": 385,
         "P-UNION-SIN-ESQUEMA": 50
       },
@@ -44424,8 +44363,7 @@
         "P-CONFIGURACION-RESUELTA": 401,
         "P-ESQUEMA-VACIO": 84,
         "P-OPERADOR-PIVOTAR": 35,
-        "P-OPERADOR-SIN-SOPORTE": 300,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 313,
         "P-UNION-SIN-ESQUEMA": 644
       },
       "proyecto": "564f3bb5b064ae55",
@@ -44442,8 +44380,8 @@
         "P-CONFIGURACION-RESUELTA": 136,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 893,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 906,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "6cb3bf1cd420e84a",
@@ -44474,8 +44412,7 @@
         "P-CONFIGURACION-RESUELTA": 100,
         "P-ESQUEMA-VACIO": 177,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 2812,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2825,
         "P-UNION-SIN-ESQUEMA": 98
       },
       "proyecto": "8b11377cb58c5471",
@@ -44492,8 +44429,7 @@
         "P-CONFIGURACION-RESUELTA": 189,
         "P-ESQUEMA-VACIO": 48,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 4161,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 4174,
         "P-UNION-SIN-ESQUEMA": 407
       },
       "proyecto": "59e2bb451d2611a5",
@@ -44524,8 +44460,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 14,
         "P-ESQUEMA-VACIO": 31,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 1225,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1238,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "f983af15990aea29",
@@ -44542,8 +44477,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 28,
         "P-ESQUEMA-VACIO": 44,
         "P-OPERADOR-PIVOTAR": 41,
-        "P-OPERADOR-SIN-SOPORTE": 1728,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1741,
         "P-TIPO-DESCONOCIDO": 1849,
         "P-UNION-SIN-ESQUEMA": 279
       },
@@ -44561,8 +44495,7 @@
         "P-CONFIGURACION-RESUELTA": 2309,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 368,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 381,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "76601487949b3517",
@@ -44594,8 +44527,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 28,
         "P-ESQUEMA-VACIO": 44,
         "P-OPERADOR-PIVOTAR": 41,
-        "P-OPERADOR-SIN-SOPORTE": 1699,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1712,
         "P-TIPO-DESCONOCIDO": 1849,
         "P-UNION-SIN-ESQUEMA": 279
       },
@@ -44613,8 +44545,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 1078,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 350,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 363,
         "P-UNION-SIN-ESQUEMA": 196
       },
       "proyecto": "8443e592cc880934",
@@ -44672,8 +44603,8 @@
       "parcial": 6,
       "pendiente": 686,
       "pendiente_codigos": {
-        "P-ESQUEMA-VACIO": 288,
-        "P-OPERADOR-SIN-SOPORTE": 398
+        "P-OPERADOR-SIN-SOPORTE": 398,
+        "P-TIPO-DESCONOCIDO": 288
       },
       "proyecto": "435169292156f0b8",
       "traducido": 0
@@ -44690,8 +44621,7 @@
         "P-ESQUEMA-VACIO": 247,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 127,
-        "P-OPERADOR-SIN-SOPORTE": 2556,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2569,
         "P-TIPO-DESCONOCIDO": 3369,
         "P-UNION-SIN-ESQUEMA": 1665
       },
@@ -44728,8 +44658,7 @@
         "P-CONFIGURACION-RESUELTA": 2309,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 368,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 381,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "c3fe69a9133b3741",
@@ -44746,8 +44675,7 @@
         "P-CONFIGURACION-RESUELTA": 165,
         "P-ESQUEMA-VACIO": 24,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 961,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 974,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "584af37072db81b2",
@@ -44764,8 +44692,7 @@
         "P-CONFIGURACION-RESUELTA": 2309,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 368,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 381,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "f658954324618db5",
@@ -44783,8 +44710,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 45,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 372,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 385,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "d60c521638146a49",
@@ -44815,8 +44741,7 @@
         "P-ESQUEMA-VACIO": 12,
         "P-LIBNAME-BASE": 6,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 702,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 715,
         "P-TIPO-DESCONOCIDO": 841,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -44834,8 +44759,7 @@
         "P-CONFIGURACION-RESUELTA": 2309,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 368,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 381,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "f32b577caffb72c7",
@@ -44853,8 +44777,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 45,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 372,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 385,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "8de722d744e953fd",
@@ -44871,8 +44794,7 @@
         "P-CONFIGURACION-RESUELTA": 165,
         "P-ESQUEMA-VACIO": 24,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 973,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 986,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "125e1d2ebd8c6b18",
@@ -45085,8 +45007,7 @@
         "P-CONFIGURACION-RESUELTA": 214,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 300,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 313,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "3d98232cc249eb1a",
@@ -45252,8 +45173,7 @@
         "P-CONFIGURACION-RESUELTA": 292,
         "P-ESQUEMA-VACIO": 31,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 676,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 689,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "84c8209b9bb9a81c",
@@ -45286,8 +45206,7 @@
         "P-CONFIGURACION-RESUELTA": 216,
         "P-ESQUEMA-VACIO": 31,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 673,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 686,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "1ed01871f4f05341",
@@ -45304,8 +45223,7 @@
         "P-CONFIGURACION-RESUELTA": 216,
         "P-ESQUEMA-VACIO": 31,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 673,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 686,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "b4b3787072686383",
@@ -45322,8 +45240,7 @@
         "P-CONFIGURACION-RESUELTA": 216,
         "P-ESQUEMA-VACIO": 31,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 673,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 686,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "8ebe607f831fb21e",
@@ -45401,8 +45318,7 @@
         "P-CONFIGURACION-RESUELTA": 271,
         "P-ESQUEMA-VACIO": 72,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 575,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 588,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "795559cd3f6c932e",
@@ -45506,10 +45422,11 @@
       "pendiente": 1113,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 583,
+        "P-CONTROL-EXPR": 97,
         "P-DELETE-BIBLIOTECA-SIN-DEMOSTRAR": 4,
         "P-ESQUEMA-VACIO": 11,
         "P-OPERADOR-SIN-SOPORTE": 120,
-        "P-TIPO-DESCONOCIDO": 391,
+        "P-TIPO-DESCONOCIDO": 294,
         "P-UNION-SIN-ESQUEMA": 4
       },
       "proyecto": "89b9ed5f5f873704",
@@ -48139,8 +48056,7 @@
         "P-CONFIGURACION-RESUELTA": 292,
         "P-ESQUEMA-VACIO": 31,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 673,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 686,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "e82e40b653b626d4",
@@ -48157,8 +48073,7 @@
         "P-CONFIGURACION-RESUELTA": 216,
         "P-ESQUEMA-VACIO": 31,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 673,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 686,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "357aab74a878d038",
@@ -48512,9 +48427,8 @@
         "P-CONFIGURACION-RESUELTA": 4,
         "P-COPIA-REMOTA-DINAMICA": 5,
         "P-ESQUEMA-VACIO": 5,
-        "P-FILENAME-METODO": 7,
-        "P-OPERADOR-SIN-SOPORTE": 16,
-        "P-SENTENCIA-GLOBAL": 1
+        "P-FILENAME-METODO": 8,
+        "P-OPERADOR-SIN-SOPORTE": 16
       },
       "proyecto": "86f19803fd69c4b5",
       "traducido": 0
@@ -49746,8 +49660,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 45,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 371,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 384,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "61296a69f9b9397c",
@@ -49765,8 +49678,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 490,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 503,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "9effd53cccf563bf",
@@ -49782,8 +49694,7 @@
         "P-CONFIGURACION-RESUELTA": 338,
         "P-ESCRITURA-SIN-COLUMNAS": 452,
         "P-ESQUEMA-VACIO": 47,
-        "P-OPERADOR-SIN-SOPORTE": 1508,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1521,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "1833a65987af91a3",
@@ -49799,8 +49710,7 @@
         "P-CONFIGURACION-RESUELTA": 263,
         "P-ESCRITURA-SIN-COLUMNAS": 443,
         "P-ESQUEMA-VACIO": 12,
-        "P-OPERADOR-SIN-SOPORTE": 1604,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1617,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "68a9511d8cccde58",
@@ -49916,8 +49826,8 @@
         "P-CONFIGURACION-RESUELTA": 260,
         "P-ESQUEMA-VACIO": 47,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 591,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 604,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-TIPO-DESCONOCIDO": 4198,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -49934,8 +49844,8 @@
         "P-CONFIGURACION-RESUELTA": 190,
         "P-ESQUEMA-VACIO": 33,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 314,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 327,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-TIPO-DESCONOCIDO": 4669,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -49953,8 +49863,8 @@
         "P-CONFIGURACION-RESUELTA": 155,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 335,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 348,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "1d65a22f3c7bd34e",
@@ -49970,8 +49880,7 @@
         "P-CONFIGURACION-RESUELTA": 175,
         "P-ESQUEMA-VACIO": 33,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 313,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 326,
         "P-TIPO-DESCONOCIDO": 4783,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -50114,8 +50023,8 @@
         "P-ESQUEMA-VACIO": 3963,
         "P-INFORMAT-SIN-SOPORTE": 171,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 660,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 673,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 101
       },
       "proyecto": "632bfeb601dc6a2f",
@@ -50179,8 +50088,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 413,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 426,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "5b15369dcdf42dad",
@@ -50231,8 +50139,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 55,
         "P-ESQUEMA-VACIO": 406,
         "P-OPERADOR-PIVOTAR": 380,
-        "P-OPERADOR-SIN-SOPORTE": 3709,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 3722,
         "P-TIPO-DESCONOCIDO": 6309,
         "P-UNION-SIN-ESQUEMA": 1362
       },
@@ -52712,8 +52619,8 @@
         "P-DELETE-BIBLIOTECA-SIN-DEMOSTRAR": 3,
         "P-LIBNAME-RUTA-DINAMICA": 15,
         "P-OPERADOR-PIVOTAR": 2,
-        "P-OPERADOR-SIN-SOPORTE": 1561,
-        "P-PASO-DIRECTO-MACRO": 110,
+        "P-OPERADOR-SIN-SOPORTE": 1574,
+        "P-PASO-DIRECTO-MACRO": 97,
         "P-POR-GRUPO-SIN-EMISOR": 13,
         "P-UNION-SIN-ESQUEMA": 81
       },
@@ -52899,8 +52806,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 42,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 331,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 344,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "456a341c5fdabffb",
@@ -52932,8 +52838,7 @@
         "P-DELETE-PERSISTENTE": 9,
         "P-ESQUEMA-VACIO": 4753,
         "P-OPERADOR-PIVOTAR": 120,
-        "P-OPERADOR-SIN-SOPORTE": 1707,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1720,
         "P-UNION-SIN-ESQUEMA": 2208
       },
       "proyecto": "da808ada38c5d5fe",
@@ -52950,8 +52855,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 367,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 380,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "5a1ec2e54aa03bd9",
@@ -52968,8 +52872,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 367,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 380,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "636c8132ebb784e9",
@@ -52986,8 +52889,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 367,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 380,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "d008f64a02ee3e50",
@@ -53017,8 +52919,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1174,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1187,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "0106f0707aaf94fd",
@@ -53049,8 +52950,8 @@
         "P-CONFIGURACION-RESUELTA": 726,
         "P-ESQUEMA-VACIO": 132,
         "P-OPERADOR-PIVOTAR": 55,
-        "P-OPERADOR-SIN-SOPORTE": 1443,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 1456,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1012
       },
       "proyecto": "074045cad6249beb",
@@ -53068,8 +52969,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 45,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 371,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 384,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "61a718ed4403c7ba",
@@ -53293,8 +53193,7 @@
         "P-CONFIGURACION-RESUELTA": 128,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 44,
-        "P-OPERADOR-SIN-SOPORTE": 471,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 484,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "e8f334300db30431",
@@ -53311,8 +53210,7 @@
         "P-CONFIGURACION-RESUELTA": 128,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 44,
-        "P-OPERADOR-SIN-SOPORTE": 471,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 484,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "f2d6d31a672f36ad",
@@ -53401,8 +53299,8 @@
         "P-DO-LIMITE-NO-CONSTANTE": 6,
         "P-ESQUEMA-VACIO": 36,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 11283,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 11296,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 280
       },
       "proyecto": "c4facc60ac4aba2b",
@@ -53433,8 +53331,7 @@
         "P-CONFIGURACION-RESUELTA": 226,
         "P-ESQUEMA-VACIO": 505,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 246,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 259,
         "P-UNION-SIN-ESQUEMA": 276
       },
       "proyecto": "1ef94036933d54d7",
@@ -53562,36 +53459,36 @@
       "errores": {},
       "origen": 4410,
       "parcial": 1239,
-      "pendiente": 3157,
+      "pendiente": 3165,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 510,
         "P-ESCRITURA-SIN-COLUMNAS": 49,
         "P-ESQUEMA-VACIO": 110,
         "P-OPERADOR-PIVOTAR": 24,
         "P-OPERADOR-SIN-SOPORTE": 837,
-        "P-TIPO-DESCONOCIDO": 1606,
+        "P-TIPO-DESCONOCIDO": 1614,
         "P-UNION-SIN-ESQUEMA": 21
       },
       "proyecto": "d33373f21e79a3fa",
-      "traducido": 14
+      "traducido": 6
     },
     {
       "conservacion": true,
       "errores": {},
       "origen": 4805,
       "parcial": 1429,
-      "pendiente": 3362,
+      "pendiente": 3370,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 509,
         "P-ESCRITURA-SIN-COLUMNAS": 28,
         "P-ESQUEMA-VACIO": 151,
         "P-OPERADOR-PIVOTAR": 36,
         "P-OPERADOR-SIN-SOPORTE": 1008,
-        "P-TIPO-DESCONOCIDO": 1609,
+        "P-TIPO-DESCONOCIDO": 1617,
         "P-UNION-SIN-ESQUEMA": 21
       },
       "proyecto": "9b32f4e1fdbe6840",
-      "traducido": 14
+      "traducido": 6
     },
     {
       "conservacion": true,
@@ -53656,8 +53553,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 28,
         "P-ESQUEMA-VACIO": 70,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 3287,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3300,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "d523272378223620",
@@ -53673,8 +53570,8 @@
         "P-CONFIGURACION-RESUELTA": 231,
         "P-ESQUEMA-VACIO": 62,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 2690,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 2703,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "2554a1001547da01",
@@ -53741,19 +53638,19 @@
       "conservacion": true,
       "errores": {},
       "origen": 3282,
-      "parcial": 88,
-      "pendiente": 3194,
+      "parcial": 96,
+      "pendiente": 3173,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 162,
         "P-ESCRITURA-SIN-COLUMNAS": 35,
         "P-ESQUEMA-VACIO": 94,
         "P-LIBNAME-BASE": 48,
-        "P-OPERADOR-SIN-SOPORTE": 315,
+        "P-OPERADOR-SIN-SOPORTE": 323,
         "P-PASO-DIRECTO-MACRO": 23,
-        "P-TIPO-DESCONOCIDO": 2517
+        "P-TIPO-DESCONOCIDO": 2488
       },
       "proyecto": "82b182f4eab3e9d4",
-      "traducido": 0
+      "traducido": 13
     },
     {
       "conservacion": true,
@@ -53868,9 +53765,9 @@
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 433,
         "P-ESCRITURA-SIN-COLUMNAS": 28,
-        "P-ESQUEMA-VACIO": 13,
+        "P-ESQUEMA-VACIO": 7,
         "P-OPERADOR-SIN-SOPORTE": 2829,
-        "P-TIPO-DESCONOCIDO": 125
+        "P-TIPO-DESCONOCIDO": 131
       },
       "proyecto": "1768080b96131abc",
       "traducido": 0
@@ -53929,9 +53826,9 @@
         "P-ASIGNACION-SIN-TRADUCIR": 32,
         "P-CONFIGURACION-RESUELTA": 409,
         "P-ESCRITURA-SIN-COLUMNAS": 56,
-        "P-ESQUEMA-VACIO": 13,
-        "P-OPERADOR-SIN-SOPORTE": 2799,
-        "P-TIPO-DESCONOCIDO": 821
+        "P-ESQUEMA-VACIO": 7,
+        "P-OPERADOR-SIN-SOPORTE": 2788,
+        "P-TIPO-DESCONOCIDO": 838
       },
       "proyecto": "a53cb06b92e0edb7",
       "traducido": 167
@@ -54026,12 +53923,12 @@
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 1045,
         "P-DO-LIMITE-NO-CONSTANTE": 6,
-        "P-ESQUEMA-VACIO": 96,
+        "P-ESQUEMA-VACIO": 90,
         "P-FORMATO-SIN-SOPORTE": 8,
         "P-OPERADOR-PIVOTAR": 30,
-        "P-OPERADOR-SIN-SOPORTE": 8827,
-        "P-PASO-DIRECTO-MACRO": 36,
-        "P-TIPO-DESCONOCIDO": 1143,
+        "P-OPERADOR-SIN-SOPORTE": 8840,
+        "P-PASO-DIRECTO-MACRO": 23,
+        "P-TIPO-DESCONOCIDO": 1149,
         "P-UNION-SIN-ESQUEMA": 556
       },
       "proyecto": "faaef8a2ec9985a5",
@@ -54048,8 +53945,8 @@
         "P-DO-LIMITE-NO-CONSTANTE": 6,
         "P-ESQUEMA-VACIO": 72,
         "P-OPERADOR-PIVOTAR": 30,
-        "P-OPERADOR-SIN-SOPORTE": 10687,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 10700,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 565
       },
       "proyecto": "d5576518d72ae7cd",
@@ -54066,8 +53963,8 @@
         "P-DO-LIMITE-NO-CONSTANTE": 6,
         "P-ESQUEMA-VACIO": 72,
         "P-OPERADOR-PIVOTAR": 30,
-        "P-OPERADOR-SIN-SOPORTE": 15459,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 15472,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 565
       },
       "proyecto": "36a9cfa47155c83e",
@@ -54084,8 +53981,8 @@
         "P-DO-LIMITE-NO-CONSTANTE": 6,
         "P-ESQUEMA-VACIO": 36,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 11224,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 11237,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 280
       },
       "proyecto": "99503e5b6699d166",
@@ -54102,8 +53999,8 @@
         "P-DO-LIMITE-NO-CONSTANTE": 6,
         "P-ESQUEMA-VACIO": 36,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 11246,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 11259,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 280
       },
       "proyecto": "7209190325595cd8",
@@ -54120,8 +54017,8 @@
         "P-DO-LIMITE-NO-CONSTANTE": 6,
         "P-ESQUEMA-VACIO": 36,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 12215,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 12228,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 280
       },
       "proyecto": "d533e737d437b95f",
@@ -54178,8 +54075,7 @@
         "P-CONFIGURACION-RESUELTA": 264,
         "P-ESQUEMA-VACIO": 36,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 1274,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1287,
         "P-UNION-SIN-ESQUEMA": 276
       },
       "proyecto": "3bbaf922d4e05e1c",
@@ -54210,8 +54106,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 367,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 380,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "63413785ffe2a490",
@@ -54241,8 +54136,8 @@
         "P-CONFIGURACION-RESUELTA": 102,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 174,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 187,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-SENTENCIA-GLOBAL": 1,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -54260,8 +54155,8 @@
         "P-CONFIGURACION-RESUELTA": 102,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 174,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 187,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-SENTENCIA-GLOBAL": 1,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -54446,8 +54341,7 @@
         "P-CONFIGURACION-RESUELTA": 549,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 139,
-        "P-OPERADOR-SIN-SOPORTE": 7134,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 7147,
         "P-UNION-SIN-ESQUEMA": 105
       },
       "proyecto": "6ff0dc5e9dc85ad3",
@@ -54463,8 +54357,7 @@
         "P-CONFIGURACION-RESUELTA": 292,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 75,
-        "P-OPERADOR-SIN-SOPORTE": 2471,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2484,
         "P-UNION-SIN-ESQUEMA": 105
       },
       "proyecto": "7fe53df19ec5d117",
@@ -54564,8 +54457,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 62,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1171,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1184,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "a774c1496bf1fb8f",
@@ -54610,8 +54502,7 @@
         "P-CONFIGURACION-RESUELTA": 359,
         "P-ESQUEMA-VACIO": 24,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 613,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 626,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "1527034906e33fcd",
@@ -54727,8 +54618,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 6,
         "P-ESQUEMA-VACIO": 21,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 2682,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2695,
         "P-UNION-SIN-ESQUEMA": 99
       },
       "proyecto": "847529ff0d501bbf",
@@ -54746,8 +54636,7 @@
         "P-ESQUEMA-VACIO": 24,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 1648,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1661,
         "P-UNION-SIN-ESQUEMA": 191
       },
       "proyecto": "9c33170cac0d8a4b",
@@ -54764,8 +54653,7 @@
         "P-CONFIGURACION-RESUELTA": 117,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 379,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 392,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "30ff7f8be2fc2d98",
@@ -55533,8 +55421,7 @@
         "P-CONFIGURACION-RESUELTA": 2309,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 368,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 381,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "49c46c12737b5aff",
@@ -55562,8 +55449,8 @@
         "P-CONFIGURACION-RESUELTA": 231,
         "P-ESQUEMA-VACIO": 62,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 3106,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3119,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "a4780f7167b363f0",
@@ -55719,11 +55606,10 @@
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 1007,
         "P-ESCRITURA-SIN-COLUMNAS": 36,
-        "P-ESQUEMA-VACIO": 147,
+        "P-ESQUEMA-VACIO": 2393,
         "P-LIBNAME-BASE": 9,
         "P-OPERADOR-PIVOTAR": 55,
-        "P-OPERADOR-SIN-SOPORTE": 3365,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1132,
         "P-UNION-SIN-ESQUEMA": 1021
       },
       "proyecto": "f919ad30399750bf",
@@ -55738,11 +55624,10 @@
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 1052,
         "P-ESCRITURA-SIN-COLUMNAS": 36,
-        "P-ESQUEMA-VACIO": 147,
+        "P-ESQUEMA-VACIO": 2502,
         "P-LIBNAME-BASE": 15,
         "P-OPERADOR-PIVOTAR": 55,
-        "P-OPERADOR-SIN-SOPORTE": 3604,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1262,
         "P-UNION-SIN-ESQUEMA": 1021
       },
       "proyecto": "752e612f59e57a03",
@@ -55759,8 +55644,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 589,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 381,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 394,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "467883eeb4da651f",
@@ -55843,8 +55727,8 @@
         "P-DO-LIMITE-NO-CONSTANTE": 6,
         "P-ESQUEMA-VACIO": 36,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 11283,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 11296,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 280
       },
       "proyecto": "6264ce3ae5c52957",
@@ -55903,8 +55787,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 368,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 381,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "9b1b40c14de8731d",
@@ -55932,12 +55815,12 @@
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 1045,
         "P-DO-LIMITE-NO-CONSTANTE": 6,
-        "P-ESQUEMA-VACIO": 96,
+        "P-ESQUEMA-VACIO": 90,
         "P-FORMATO-SIN-SOPORTE": 8,
         "P-OPERADOR-PIVOTAR": 30,
-        "P-OPERADOR-SIN-SOPORTE": 8732,
-        "P-PASO-DIRECTO-MACRO": 36,
-        "P-TIPO-DESCONOCIDO": 1143,
+        "P-OPERADOR-SIN-SOPORTE": 8745,
+        "P-PASO-DIRECTO-MACRO": 23,
+        "P-TIPO-DESCONOCIDO": 1149,
         "P-UNION-SIN-ESQUEMA": 556
       },
       "proyecto": "b676f52dacb4d760",
@@ -57879,8 +57762,9 @@
       "pendiente": 707,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 33,
+        "P-CONTROL-EXPR": 522,
         "P-ESQUEMA-VACIO": 6,
-        "P-OPERADOR-SIN-SOPORTE": 668
+        "P-OPERADOR-SIN-SOPORTE": 146
       },
       "proyecto": "0db4873100c1d1e0",
       "traducido": 0
@@ -59581,7 +59465,8 @@
       "pendiente": 1063,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 95,
-        "P-ESCRITURA-SIN-COLUMNAS": 16,
+        "P-CONTROL-EXPR": 9,
+        "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 16,
         "P-OPERADOR-SIN-SOPORTE": 936
       },
@@ -59628,11 +59513,11 @@
       "pendiente": 1294,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 154,
+        "P-CONTROL-EXPR": 390,
         "P-ESQUEMA-VACIO": 19,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 606,
-        "P-PASO-DIRECTO-MACRO": 13,
-        "P-TIPO-DESCONOCIDO": 405,
+        "P-OPERADOR-SIN-SOPORTE": 619,
+        "P-TIPO-DESCONOCIDO": 15,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "0e756050525df585",
@@ -59649,8 +59534,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 409,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 388,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 401,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "3b93e94084c96d74",
@@ -59777,8 +59661,7 @@
         "P-CONFIGURACION-RESUELTA": 573,
         "P-ESQUEMA-VACIO": 57,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 1769,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1782,
         "P-UNION-SIN-ESQUEMA": 276
       },
       "proyecto": "4b34d5a8a8865092",
@@ -59795,8 +59678,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 20,
         "P-ESQUEMA-VACIO": 139,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 168,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 181,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "1a7b252672a40b19",
@@ -59856,8 +59738,7 @@
         "P-CONFIGURACION-RESUELTA": 198,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 238,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 251,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "8adb721e55ca3ef3",
@@ -59874,8 +59755,7 @@
         "P-CONFIGURACION-RESUELTA": 198,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 250,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 263,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "8b4332e824e14dcc",
@@ -59893,8 +59773,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 20,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 77,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 90,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "06face934038cc69",
@@ -59926,8 +59805,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 14,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 22,
-        "P-OPERADOR-SIN-SOPORTE": 873,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 886,
         "P-UNION-SIN-ESQUEMA": 291
       },
       "proyecto": "3f834d7fee2c0a79",
@@ -59945,8 +59823,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 14,
         "P-ESQUEMA-VACIO": 66,
         "P-OPERADOR-PIVOTAR": 22,
-        "P-OPERADOR-SIN-SOPORTE": 938,
-        "P-PASO-DIRECTO-MACRO": 104,
+        "P-OPERADOR-SIN-SOPORTE": 951,
+        "P-PASO-DIRECTO-MACRO": 91,
         "P-UNION-SIN-ESQUEMA": 137
       },
       "proyecto": "0813e03eea320027",
@@ -59964,8 +59842,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 14,
         "P-ESQUEMA-VACIO": 75,
         "P-OPERADOR-PIVOTAR": 22,
-        "P-OPERADOR-SIN-SOPORTE": 946,
-        "P-PASO-DIRECTO-MACRO": 125,
+        "P-OPERADOR-SIN-SOPORTE": 959,
+        "P-PASO-DIRECTO-MACRO": 112,
         "P-UNION-SIN-ESQUEMA": 105
       },
       "proyecto": "03b3daf01d6224dc",
@@ -60116,11 +59994,11 @@
       "pendiente": 1294,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 154,
+        "P-CONTROL-EXPR": 390,
         "P-ESQUEMA-VACIO": 19,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 606,
-        "P-PASO-DIRECTO-MACRO": 13,
-        "P-TIPO-DESCONOCIDO": 405,
+        "P-OPERADOR-SIN-SOPORTE": 619,
+        "P-TIPO-DESCONOCIDO": 15,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "7d0fb604920ea8d3",
@@ -60137,8 +60015,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 409,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 388,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 401,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "38fb168939d8e6d4",
@@ -60232,8 +60109,7 @@
         "P-CONFIGURACION-RESUELTA": 573,
         "P-ESQUEMA-VACIO": 57,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 1769,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1782,
         "P-UNION-SIN-ESQUEMA": 276
       },
       "proyecto": "4a9df835250c6961",
@@ -60250,8 +60126,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 20,
         "P-ESQUEMA-VACIO": 139,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 168,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 181,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "d44f529e32d79d93",
@@ -60311,8 +60186,7 @@
         "P-CONFIGURACION-RESUELTA": 210,
         "P-ESQUEMA-VACIO": 105,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 276,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 289,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "8130502c35e673ad",
@@ -60330,8 +60204,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 20,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 77,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 90,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "e68974e0a43a33cc",
@@ -60363,8 +60236,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 14,
         "P-ESQUEMA-VACIO": 109,
         "P-OPERADOR-PIVOTAR": 22,
-        "P-OPERADOR-SIN-SOPORTE": 946,
-        "P-PASO-DIRECTO-MACRO": 91,
+        "P-OPERADOR-SIN-SOPORTE": 959,
+        "P-PASO-DIRECTO-MACRO": 78,
         "P-UNION-SIN-ESQUEMA": 105
       },
       "proyecto": "0bcfb6101f659280",
@@ -60515,11 +60388,11 @@
       "pendiente": 1310,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 157,
+        "P-CONTROL-EXPR": 395,
         "P-ESQUEMA-VACIO": 19,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 614,
-        "P-PASO-DIRECTO-MACRO": 13,
-        "P-TIPO-DESCONOCIDO": 410,
+        "P-OPERADOR-SIN-SOPORTE": 627,
+        "P-TIPO-DESCONOCIDO": 15,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "de458b46822c4553",
@@ -60536,8 +60409,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 409,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 388,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 401,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "b4d726605aa4d273",
@@ -60617,8 +60489,7 @@
         "P-CONFIGURACION-RESUELTA": 573,
         "P-ESQUEMA-VACIO": 57,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 1769,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1782,
         "P-UNION-SIN-ESQUEMA": 276
       },
       "proyecto": "4806581bde8095b1",
@@ -60635,8 +60506,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 20,
         "P-ESQUEMA-VACIO": 139,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 168,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 181,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "74278f33574e11b6",
@@ -60696,8 +60566,7 @@
         "P-CONFIGURACION-RESUELTA": 210,
         "P-ESQUEMA-VACIO": 105,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 276,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 289,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "a9442b11af7b16cc",
@@ -60715,8 +60584,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 20,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 77,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 90,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "f011b5514239508b",
@@ -60748,8 +60616,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 14,
         "P-ESQUEMA-VACIO": 75,
         "P-OPERADOR-PIVOTAR": 22,
-        "P-OPERADOR-SIN-SOPORTE": 946,
-        "P-PASO-DIRECTO-MACRO": 163,
+        "P-OPERADOR-SIN-SOPORTE": 959,
+        "P-PASO-DIRECTO-MACRO": 150,
         "P-UNION-SIN-ESQUEMA": 105
       },
       "proyecto": "412644aaef8a4ceb",
@@ -61028,8 +60896,7 @@
         "P-CONFIGURACION-RESUELTA": 210,
         "P-ESQUEMA-VACIO": 105,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 432,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 445,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "1cadfcb79bd22ae1",
@@ -61047,8 +60914,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 20,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 82,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 95,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "9abee4a9f3db44a8",
@@ -61080,8 +60946,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 14,
         "P-ESQUEMA-VACIO": 75,
         "P-OPERADOR-PIVOTAR": 22,
-        "P-OPERADOR-SIN-SOPORTE": 1125,
-        "P-PASO-DIRECTO-MACRO": 163,
+        "P-OPERADOR-SIN-SOPORTE": 1138,
+        "P-PASO-DIRECTO-MACRO": 150,
         "P-UNION-SIN-ESQUEMA": 105
       },
       "proyecto": "9f8a78cbba4b2360",
@@ -61154,8 +61020,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 437,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 450,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "767eb770ebe1879d",
@@ -61171,8 +61036,7 @@
         "P-CONFIGURACION-RESUELTA": 257,
         "P-ESQUEMA-VACIO": 311,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 524,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 537,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "7ea390818c0ca815",
@@ -61189,8 +61053,7 @@
         "P-CONFIGURACION-RESUELTA": 1221,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 375,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 388,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "965278ac77e151ea",
@@ -61206,8 +61069,7 @@
         "P-CONFIGURACION-RESUELTA": 264,
         "P-ESQUEMA-VACIO": 36,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 1274,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1287,
         "P-UNION-SIN-ESQUEMA": 276
       },
       "proyecto": "d79879735bc82888",
@@ -61217,22 +61079,22 @@
       "conservacion": true,
       "errores": {},
       "origen": 30066,
-      "parcial": 712,
-      "pendiente": 29161,
+      "parcial": 707,
+      "pendiente": 29141,
       "pendiente_codigos": {
         "P-AGREGADO-COLUMNA-DESCONOCIDA": 14,
         "P-CONFIGURACION-RESUELTA": 3060,
         "P-ESCRITURA-SIN-COLUMNAS": 19,
         "P-ESQUEMA-VACIO": 485,
+        "P-FORMATO-SIN-SOPORTE": 7,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 209,
-        "P-OPERADOR-SIN-SOPORTE": 10175,
-        "P-PASO-DIRECTO-MACRO": 13,
-        "P-TIPO-DESCONOCIDO": 14302,
+        "P-OPERADOR-SIN-SOPORTE": 10168,
+        "P-TIPO-DESCONOCIDO": 14295,
         "P-UNION-SIN-ESQUEMA": 881
       },
       "proyecto": "c61920b5271febde",
-      "traducido": 193
+      "traducido": 218
     },
     {
       "conservacion": true,
@@ -61244,8 +61106,7 @@
         "P-CONFIGURACION-RESUELTA": 1133,
         "P-ESQUEMA-VACIO": 176,
         "P-OPERADOR-PIVOTAR": 40,
-        "P-OPERADOR-SIN-SOPORTE": 3381,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 3394,
         "P-TIPO-DESCONOCIDO": 2453,
         "P-UNION-SIN-ESQUEMA": 772
       },
@@ -61263,8 +61124,7 @@
         "P-CONFIGURACION-RESUELTA": 189,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 481,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 494,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "a4a9f644b9546e09",
@@ -61281,8 +61141,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 28,
         "P-OPERADOR-PIVOTAR": 18,
-        "P-OPERADOR-SIN-SOPORTE": 1159,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1172,
         "P-TIPO-DESCONOCIDO": 1070,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -61301,8 +61160,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 20,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 352,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 365,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "321b75fc7b21c807",
@@ -61320,8 +61178,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 9,
         "P-ESQUEMA-VACIO": 75,
         "P-OPERADOR-PIVOTAR": 38,
-        "P-OPERADOR-SIN-SOPORTE": 2729,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2742,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "e8ee2de9a4dabbe1",
@@ -61823,8 +61680,7 @@
         "P-CONFIGURACION-RESUELTA": 372,
         "P-ESQUEMA-VACIO": 27,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 734,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 747,
         "P-UNION-SIN-ESQUEMA": 101
       },
       "proyecto": "431d7ae81ecb936d",
@@ -61837,13 +61693,12 @@
       "parcial": 9,
       "pendiente": 1168,
       "pendiente_codigos": {
-        "P-CONEXION-BASE": 114,
+        "P-CONEXION-BASE": 189,
         "P-CONFIGURACION-RESUELTA": 317,
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 35,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 573,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 511,
         "P-UNION-SIN-ESQUEMA": 104
       },
       "proyecto": "64fe78a6ed776320",
@@ -62128,8 +61983,7 @@
         "P-CONFIGURACION-RESUELTA": 401,
         "P-ESQUEMA-VACIO": 84,
         "P-OPERADOR-PIVOTAR": 35,
-        "P-OPERADOR-SIN-SOPORTE": 300,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 313,
         "P-UNION-SIN-ESQUEMA": 644
       },
       "proyecto": "504c07da3463c856",
@@ -62146,8 +62000,8 @@
         "P-CONFIGURACION-RESUELTA": 136,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 893,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 906,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "edf4897dbf70e36a",
@@ -62193,8 +62047,7 @@
         "P-CONFIGURACION-RESUELTA": 189,
         "P-ESQUEMA-VACIO": 48,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 4161,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 4174,
         "P-UNION-SIN-ESQUEMA": 407
       },
       "proyecto": "9c052b0d0fe5e721",
@@ -62241,8 +62094,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 1732,
         "P-ESQUEMA-VACIO": 201,
         "P-OPERADOR-PIVOTAR": 38,
-        "P-OPERADOR-SIN-SOPORTE": 2681,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2694,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "fd3bf105e6cb6d9e",
@@ -62260,8 +62112,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 9,
         "P-ESQUEMA-VACIO": 75,
         "P-OPERADOR-PIVOTAR": 38,
-        "P-OPERADOR-SIN-SOPORTE": 2705,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2718,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "e3f2260fb8ec155d",
@@ -62279,8 +62130,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 9,
         "P-ESQUEMA-VACIO": 75,
         "P-OPERADOR-PIVOTAR": 38,
-        "P-OPERADOR-SIN-SOPORTE": 2726,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2739,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "9760b261e7811908",
@@ -62298,8 +62148,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 9,
         "P-ESQUEMA-VACIO": 75,
         "P-OPERADOR-PIVOTAR": 38,
-        "P-OPERADOR-SIN-SOPORTE": 2725,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2738,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "c896221383fdfc5d",
@@ -62317,8 +62166,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 9,
         "P-ESQUEMA-VACIO": 75,
         "P-OPERADOR-PIVOTAR": 38,
-        "P-OPERADOR-SIN-SOPORTE": 2725,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2738,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "91b050d7410c6773",
@@ -62336,8 +62184,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 9,
         "P-ESQUEMA-VACIO": 75,
         "P-OPERADOR-PIVOTAR": 38,
-        "P-OPERADOR-SIN-SOPORTE": 2729,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2742,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "e3c886fd0289ff5a",
@@ -62355,8 +62202,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 9,
         "P-ESQUEMA-VACIO": 75,
         "P-OPERADOR-PIVOTAR": 38,
-        "P-OPERADOR-SIN-SOPORTE": 2737,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2750,
         "P-UNION-SIN-ESQUEMA": 184
       },
       "proyecto": "776a16277484f51a",
@@ -62398,8 +62244,7 @@
         "P-ESQUEMA-VACIO": 168,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 89,
-        "P-OPERADOR-SIN-SOPORTE": 4399,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 4412,
         "P-TIPO-DESCONOCIDO": 210,
         "P-UNION-SIN-ESQUEMA": 314
       },
@@ -62418,8 +62263,7 @@
         "P-ESQUEMA-VACIO": 193,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 89,
-        "P-OPERADOR-SIN-SOPORTE": 4123,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 4136,
         "P-TIPO-DESCONOCIDO": 210,
         "P-UNION-SIN-ESQUEMA": 221
       },
@@ -62438,8 +62282,7 @@
         "P-ESQUEMA-VACIO": 556,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 89,
-        "P-OPERADOR-SIN-SOPORTE": 4304,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 4317,
         "P-UNION-SIN-ESQUEMA": 221
       },
       "proyecto": "b2b576a43ad29090",
@@ -62457,8 +62300,7 @@
         "P-ESQUEMA-VACIO": 520,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 75,
-        "P-OPERADOR-SIN-SOPORTE": 3616,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 3629,
         "P-UNION-SIN-ESQUEMA": 188
       },
       "proyecto": "1b615ba08e495ec0",
@@ -62476,8 +62318,7 @@
         "P-ESQUEMA-VACIO": 520,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 75,
-        "P-OPERADOR-SIN-SOPORTE": 3616,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 3629,
         "P-UNION-SIN-ESQUEMA": 188
       },
       "proyecto": "05adc986a907a9c6",
@@ -62495,8 +62336,8 @@
         "P-ESQUEMA-VACIO": 1866,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 61,
-        "P-OPERADOR-SIN-SOPORTE": 3481,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3494,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 182
       },
       "proyecto": "949355267c1dd44e",
@@ -62514,8 +62355,8 @@
         "P-ESQUEMA-VACIO": 1668,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 75,
-        "P-OPERADOR-SIN-SOPORTE": 3427,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3440,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 176
       },
       "proyecto": "1040ab2f214fe13a",
@@ -62533,8 +62374,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 86,
         "P-ESQUEMA-VACIO": 183,
         "P-OPERADOR-PIVOTAR": 75,
-        "P-OPERADOR-SIN-SOPORTE": 3073,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3086,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 104
       },
       "proyecto": "f1df66f0c87d9721",
@@ -62552,8 +62393,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 85,
         "P-ESQUEMA-VACIO": 183,
         "P-OPERADOR-PIVOTAR": 75,
-        "P-OPERADOR-SIN-SOPORTE": 3095,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3108,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 104
       },
       "proyecto": "9aaa45210207f064",
@@ -62690,8 +62531,7 @@
         "P-CONFIGURACION-RESUELTA": 2311,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 367,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 380,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "2d9225598086a9ee",
@@ -62708,8 +62548,7 @@
         "P-CONFIGURACION-RESUELTA": 2311,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 367,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 380,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "483a3d65b2da0686",
@@ -62726,8 +62565,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 367,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 380,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "7dcc8e4ece7746c1",
@@ -62744,8 +62582,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 367,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 380,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "1814f4e8c2713cf3",
@@ -62774,9 +62611,9 @@
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 119,
         "P-ESCRITURA-SIN-COLUMNAS": 12,
-        "P-ESQUEMA-VACIO": 39,
+        "P-ESQUEMA-VACIO": 74,
         "P-LIBNAME-BASE": 3,
-        "P-OPERADOR-SIN-SOPORTE": 223,
+        "P-OPERADOR-SIN-SOPORTE": 188,
         "P-UNION-SIN-ESQUEMA": 3
       },
       "proyecto": "adf69d41a04ba350",
@@ -62980,8 +62817,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 20,
         "P-ESQUEMA-VACIO": 92,
         "P-OPERADOR-PIVOTAR": 86,
-        "P-OPERADOR-SIN-SOPORTE": 4382,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 4395,
         "P-UNION-SIN-ESQUEMA": 592
       },
       "proyecto": "1cf5c94fdda6f043",
@@ -62999,8 +62835,7 @@
         "P-ESQUEMA-VACIO": 1180,
         "P-LIBNAME-BASE": 9,
         "P-OPERADOR-PIVOTAR": 86,
-        "P-OPERADOR-SIN-SOPORTE": 4775,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 4788,
         "P-UNION-SIN-ESQUEMA": 558
       },
       "proyecto": "0f0ad9955af9564b",
@@ -63018,8 +62853,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 20,
         "P-ESQUEMA-VACIO": 80,
         "P-OPERADOR-PIVOTAR": 81,
-        "P-OPERADOR-SIN-SOPORTE": 4362,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 4375,
         "P-UNION-SIN-ESQUEMA": 500
       },
       "proyecto": "61e791d99fc33e0d",
@@ -63036,8 +62870,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1174,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1187,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "33ab299a3203dd3c",
@@ -63054,8 +62887,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1271,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1284,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "b8cec9b84dde583a",
@@ -63072,8 +62904,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1279,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1292,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "ca17ce56bc499194",
@@ -63090,8 +62921,8 @@
         "P-ESQUEMA-VACIO": 12,
         "P-LIBNAME-BASE": 6,
         "P-OPERADOR-PIVOTAR": 31,
-        "P-OPERADOR-SIN-SOPORTE": 1281,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 1294,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "09f28458302e58f0",
@@ -63109,8 +62940,8 @@
         "P-ESQUEMA-VACIO": 12,
         "P-LIBNAME-BASE": 6,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 467,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 480,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "b38eba9289cb94b5",
@@ -63128,8 +62959,8 @@
         "P-ESQUEMA-VACIO": 12,
         "P-LIBNAME-BASE": 6,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 468,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 481,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "9fb81fbdc99cbc8b",
@@ -63147,8 +62978,8 @@
         "P-ESQUEMA-VACIO": 12,
         "P-LIBNAME-BASE": 6,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 472,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 485,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "6a723702de235b89",
@@ -63165,8 +62996,8 @@
         "P-CONFIGURACION-RESUELTA": 197,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 418,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 431,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "056ce2dd6f6dcb93",
@@ -63183,8 +63014,8 @@
         "P-CONFIGURACION-RESUELTA": 197,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 424,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 437,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "ee456ef9bdf0647a",
@@ -63201,8 +63032,8 @@
         "P-CONFIGURACION-RESUELTA": 197,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 430,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 443,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "7acb28749ae791ff",
@@ -63219,8 +63050,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 498,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 511,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "564a3fe6a2e61e68",
@@ -63237,8 +63067,8 @@
         "P-CONFIGURACION-RESUELTA": 176,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 363,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 376,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "91eba53d4fe5ab02",
@@ -63255,8 +63085,8 @@
         "P-CONFIGURACION-RESUELTA": 166,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 371,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 384,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "0813889232fbfa02",
@@ -63273,8 +63103,8 @@
         "P-CONFIGURACION-RESUELTA": 166,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 377,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 390,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "3d43ff77c5bca9fd",
@@ -63291,8 +63121,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 498,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 511,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "10108f0f80727e04",
@@ -63309,8 +63138,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 504,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 517,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "46b50d6b46f806c9",
@@ -63499,8 +63327,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1174,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1187,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "5e2954ea5d6b8e79",
@@ -63517,8 +63344,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1173,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1186,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "7998d892e59785d6",
@@ -63535,8 +63361,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 504,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 517,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "cb7e3b463ba68cca",
@@ -63553,8 +63378,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1244,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1257,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "243585c404921ea1",
@@ -63571,8 +63395,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1252,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1265,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "dc6f1c3c56e448d5",
@@ -63589,8 +63412,7 @@
         "P-CONFIGURACION-RESUELTA": 158,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 1262,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1275,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "a91cd16d17d2138d",
@@ -63607,8 +63429,8 @@
         "P-CONFIGURACION-RESUELTA": 726,
         "P-ESQUEMA-VACIO": 132,
         "P-OPERADOR-PIVOTAR": 55,
-        "P-OPERADOR-SIN-SOPORTE": 1443,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 1456,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1012
       },
       "proyecto": "ae204d64583bd88d",
@@ -63625,8 +63447,8 @@
         "P-CONFIGURACION-RESUELTA": 197,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 418,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 431,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "94e113c3995371e4",
@@ -63717,8 +63539,8 @@
         "P-COPIA-REMOTA-SIN-EFECTO": 4341,
         "P-ESQUEMA-VACIO": 150,
         "P-OPERADOR-PIVOTAR": 60,
-        "P-OPERADOR-SIN-SOPORTE": 5164,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 5177,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1110
       },
       "proyecto": "0432a9e1f7e618ff",
@@ -63735,8 +63557,8 @@
         "P-COPIA-REMOTA-SIN-EFECTO": 2974,
         "P-ESQUEMA-VACIO": 150,
         "P-OPERADOR-PIVOTAR": 60,
-        "P-OPERADOR-SIN-SOPORTE": 6233,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 6246,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1110
       },
       "proyecto": "3a46516ea2c0122e",
@@ -63753,8 +63575,8 @@
         "P-COPIA-REMOTA-SIN-EFECTO": 6402,
         "P-ESQUEMA-VACIO": 138,
         "P-OPERADOR-PIVOTAR": 55,
-        "P-OPERADOR-SIN-SOPORTE": 3870,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3883,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1018
       },
       "proyecto": "e95654e99594a71d",
@@ -63771,8 +63593,8 @@
         "P-COPIA-REMOTA-SIN-EFECTO": 7057,
         "P-ESQUEMA-VACIO": 138,
         "P-OPERADOR-PIVOTAR": 55,
-        "P-OPERADOR-SIN-SOPORTE": 3870,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3883,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1018
       },
       "proyecto": "87981f0fb305d791",
@@ -63789,8 +63611,8 @@
         "P-COPIA-REMOTA-SIN-EFECTO": 7382,
         "P-ESQUEMA-VACIO": 138,
         "P-OPERADOR-PIVOTAR": 55,
-        "P-OPERADOR-SIN-SOPORTE": 3363,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3376,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1018
       },
       "proyecto": "611bec80d91a6f6f",
@@ -63807,8 +63629,8 @@
         "P-COPIA-REMOTA-SIN-EFECTO": 7440,
         "P-ESQUEMA-VACIO": 138,
         "P-OPERADOR-PIVOTAR": 55,
-        "P-OPERADOR-SIN-SOPORTE": 3363,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3376,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1018
       },
       "proyecto": "c982d81b2a8f7eca",
@@ -63825,8 +63647,8 @@
         "P-COPIA-REMOTA-SIN-EFECTO": 7011,
         "P-ESQUEMA-VACIO": 138,
         "P-OPERADOR-PIVOTAR": 55,
-        "P-OPERADOR-SIN-SOPORTE": 3318,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3331,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1018
       },
       "proyecto": "cc7fa71bdb1b9c8e",
@@ -63843,8 +63665,8 @@
         "P-COPIA-REMOTA-SIN-EFECTO": 7011,
         "P-ESQUEMA-VACIO": 138,
         "P-OPERADOR-PIVOTAR": 55,
-        "P-OPERADOR-SIN-SOPORTE": 3318,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3331,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1018
       },
       "proyecto": "027bd2def3c50602",
@@ -63861,8 +63683,8 @@
         "P-COPIA-REMOTA-SIN-EFECTO": 7011,
         "P-ESQUEMA-VACIO": 138,
         "P-OPERADOR-PIVOTAR": 55,
-        "P-OPERADOR-SIN-SOPORTE": 3318,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3331,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1018
       },
       "proyecto": "0c204a6fa12f8730",
@@ -63879,8 +63701,8 @@
         "P-COPIA-REMOTA-SIN-EFECTO": 6229,
         "P-ESQUEMA-VACIO": 163,
         "P-OPERADOR-PIVOTAR": 55,
-        "P-OPERADOR-SIN-SOPORTE": 3182,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3195,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1018
       },
       "proyecto": "4301f100335792d5",
@@ -63897,8 +63719,8 @@
         "P-CONFIGURACION-RESUELTA": 726,
         "P-ESQUEMA-VACIO": 132,
         "P-OPERADOR-PIVOTAR": 55,
-        "P-OPERADOR-SIN-SOPORTE": 2984,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 2997,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 1012
       },
       "proyecto": "0d6ff78d037d8b86",
@@ -63915,8 +63737,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 5,
         "P-ESQUEMA-VACIO": 531,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 344,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 357,
         "P-UNION-SIN-ESQUEMA": 280
       },
       "proyecto": "f3f86422596ed01e",
@@ -63933,8 +63754,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 5,
         "P-ESQUEMA-VACIO": 531,
         "P-OPERADOR-PIVOTAR": 15,
-        "P-OPERADOR-SIN-SOPORTE": 344,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 357,
         "P-UNION-SIN-ESQUEMA": 280
       },
       "proyecto": "985c7690f87c359f",
@@ -63951,8 +63771,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 5,
         "P-ESQUEMA-VACIO": 329,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 268,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 281,
         "P-UNION-SIN-ESQUEMA": 188
       },
       "proyecto": "141692244e52a8d4",
@@ -63969,8 +63788,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 5,
         "P-ESQUEMA-VACIO": 329,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 202,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 215,
         "P-UNION-SIN-ESQUEMA": 188
       },
       "proyecto": "25d49b203895ca3d",
@@ -64041,37 +63859,37 @@
       "conservacion": true,
       "errores": {},
       "origen": 3235,
-      "parcial": 117,
-      "pendiente": 3118,
+      "parcial": 125,
+      "pendiente": 3097,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 176,
         "P-ESCRITURA-SIN-COLUMNAS": 35,
         "P-ESQUEMA-VACIO": 94,
         "P-LIBNAME-BASE": 48,
-        "P-OPERADOR-SIN-SOPORTE": 315,
+        "P-OPERADOR-SIN-SOPORTE": 323,
         "P-PASO-DIRECTO-MACRO": 23,
-        "P-TIPO-DESCONOCIDO": 2427
+        "P-TIPO-DESCONOCIDO": 2398
       },
       "proyecto": "1a82eb132af98d7b",
-      "traducido": 0
+      "traducido": 13
     },
     {
       "conservacion": true,
       "errores": {},
       "origen": 3253,
-      "parcial": 117,
-      "pendiente": 3136,
+      "parcial": 125,
+      "pendiente": 3115,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 180,
         "P-ESCRITURA-SIN-COLUMNAS": 35,
         "P-ESQUEMA-VACIO": 94,
         "P-LIBNAME-BASE": 48,
-        "P-OPERADOR-SIN-SOPORTE": 317,
+        "P-OPERADOR-SIN-SOPORTE": 325,
         "P-PASO-DIRECTO-MACRO": 23,
-        "P-TIPO-DESCONOCIDO": 2439
+        "P-TIPO-DESCONOCIDO": 2410
       },
       "proyecto": "9f6e3ae944cc2195",
-      "traducido": 0
+      "traducido": 13
     },
     {
       "conservacion": true,
@@ -64298,9 +64116,9 @@
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 68,
         "P-ESCRITURA-SIN-COLUMNAS": 8,
-        "P-ESQUEMA-VACIO": 162,
+        "P-ESQUEMA-VACIO": 167,
         "P-LIBNAME-BASE": 3,
-        "P-OPERADOR-SIN-SOPORTE": 183,
+        "P-OPERADOR-SIN-SOPORTE": 178,
         "P-UNION-SIN-ESQUEMA": 15
       },
       "proyecto": "3ac9f45fbd9fee02",
@@ -64359,8 +64177,7 @@
         "P-CONFIGURACION-RESUELTA": 2309,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 368,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 381,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "f0c28491de492d03",
@@ -64398,21 +64215,20 @@
       "errores": {},
       "origen": 31285,
       "parcial": 460,
-      "pendiente": 30799,
+      "pendiente": 30779,
       "pendiente_codigos": {
         "P-AGREGADO-COLUMNA-DESCONOCIDA": 14,
         "P-CONFIGURACION-RESUELTA": 2618,
         "P-ESCRITURA-SIN-COLUMNAS": 7,
-        "P-ESQUEMA-VACIO": 444,
+        "P-ESQUEMA-VACIO": 451,
         "P-OPERADOR-PIVOTAR": 141,
-        "P-OPERADOR-SIN-SOPORTE": 10712,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 10698,
         "P-TIPO-DESCONOCIDO": 16053,
         "P-UNION-SIN-ESQUEMA": 786,
         "P-UNION-TIPO-SIN-SOPORTE": 11
       },
       "proyecto": "f015b055d8212fbe",
-      "traducido": 26
+      "traducido": 46
     },
     {
       "conservacion": true,
@@ -64425,8 +64241,8 @@
         "P-CONFIGURACION-RESUELTA": 1105,
         "P-ESQUEMA-VACIO": 120,
         "P-OPERADOR-PIVOTAR": 40,
-        "P-OPERADOR-SIN-SOPORTE": 3353,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3366,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 769
       },
       "proyecto": "6c633a84c2714ff2",
@@ -64443,8 +64259,7 @@
         "P-CONFIGURACION-RESUELTA": 389,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 18,
-        "P-OPERADOR-SIN-SOPORTE": 1201,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1214,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "04d0ea9b5d7cbd32",
@@ -64461,8 +64276,7 @@
         "P-CONFIGURACION-RESUELTA": 189,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 481,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 494,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "5fe246c23597a66c",
@@ -64897,59 +64711,56 @@
       "errores": {},
       "origen": 30558,
       "parcial": 425,
-      "pendiente": 30091,
+      "pendiente": 30071,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 2711,
         "P-ESCRITURA-SIN-COLUMNAS": 4,
-        "P-ESQUEMA-VACIO": 387,
+        "P-ESQUEMA-VACIO": 394,
         "P-OPERADOR-PIVOTAR": 85,
-        "P-OPERADOR-SIN-SOPORTE": 11266,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 11252,
         "P-TIPO-DESCONOCIDO": 14872,
         "P-UNION-SIN-ESQUEMA": 753
       },
       "proyecto": "7c988760b121a5d3",
-      "traducido": 42
+      "traducido": 62
     },
     {
       "conservacion": true,
       "errores": {},
       "origen": 31443,
       "parcial": 425,
-      "pendiente": 30972,
+      "pendiente": 30952,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 2794,
         "P-ESCRITURA-SIN-COLUMNAS": 1,
-        "P-ESQUEMA-VACIO": 382,
+        "P-ESQUEMA-VACIO": 389,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 97,
-        "P-OPERADOR-SIN-SOPORTE": 11513,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 11499,
         "P-TIPO-DESCONOCIDO": 15288,
         "P-UNION-SIN-ESQUEMA": 881
       },
       "proyecto": "a8cad4fde3deb6d9",
-      "traducido": 46
+      "traducido": 66
     },
     {
       "conservacion": true,
       "errores": {},
       "origen": 31398,
       "parcial": 425,
-      "pendiente": 30927,
+      "pendiente": 30907,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 2794,
         "P-ESCRITURA-SIN-COLUMNAS": 1,
-        "P-ESQUEMA-VACIO": 382,
+        "P-ESQUEMA-VACIO": 389,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 97,
-        "P-OPERADOR-SIN-SOPORTE": 11468,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 11454,
         "P-TIPO-DESCONOCIDO": 15288,
         "P-UNION-SIN-ESQUEMA": 881
       },
       "proyecto": "2107719509fcf2e7",
-      "traducido": 46
+      "traducido": 66
     },
     {
       "conservacion": true,
@@ -64962,8 +64773,8 @@
         "P-CONFIGURACION-RESUELTA": 1133,
         "P-ESQUEMA-VACIO": 120,
         "P-OPERADOR-PIVOTAR": 40,
-        "P-OPERADOR-SIN-SOPORTE": 3497,
-        "P-PASO-DIRECTO-MACRO": 36,
+        "P-OPERADOR-SIN-SOPORTE": 3510,
+        "P-PASO-DIRECTO-MACRO": 23,
         "P-UNION-SIN-ESQUEMA": 772
       },
       "proyecto": "161b82ba136e3716",
@@ -64980,8 +64791,7 @@
         "P-CONFIGURACION-RESUELTA": 1350,
         "P-ESQUEMA-VACIO": 110,
         "P-OPERADOR-PIVOTAR": 44,
-        "P-OPERADOR-SIN-SOPORTE": 2646,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2659,
         "P-UNION-SIN-ESQUEMA": 742
       },
       "proyecto": "333dc9b55ff49427",
@@ -64991,41 +64801,40 @@
       "conservacion": true,
       "errores": {},
       "origen": 27713,
-      "parcial": 712,
-      "pendiente": 26819,
+      "parcial": 707,
+      "pendiente": 26799,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 3054,
         "P-ESCRITURA-SIN-COLUMNAS": 19,
-        "P-ESQUEMA-VACIO": 485,
+        "P-ESQUEMA-VACIO": 492,
         "P-LIBNAME-BASE": 6,
         "P-OPERADOR-PIVOTAR": 209,
-        "P-OPERADOR-SIN-SOPORTE": 10210,
-        "P-PASO-DIRECTO-MACRO": 13,
-        "P-TIPO-DESCONOCIDO": 11942,
+        "P-OPERADOR-SIN-SOPORTE": 10203,
+        "P-TIPO-DESCONOCIDO": 11935,
         "P-UNION-SIN-ESQUEMA": 881
       },
       "proyecto": "4085440b4cdd10ba",
-      "traducido": 182
+      "traducido": 207
     },
     {
       "conservacion": true,
       "errores": {},
       "origen": 26902,
       "parcial": 122,
-      "pendiente": 26712,
+      "pendiente": 26692,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 296,
         "P-ESCRITURA-SIN-COLUMNAS": 7,
-        "P-ESQUEMA-VACIO": 142,
+        "P-ESQUEMA-VACIO": 135,
         "P-LIBNAME-BASE": 39,
         "P-OPERADOR-PIVOTAR": 114,
-        "P-OPERADOR-SIN-SOPORTE": 2081,
-        "P-PASO-DIRECTO-MACRO": 36,
-        "P-TIPO-DESCONOCIDO": 23784,
+        "P-OPERADOR-SIN-SOPORTE": 2074,
+        "P-PASO-DIRECTO-MACRO": 23,
+        "P-TIPO-DESCONOCIDO": 23791,
         "P-UNION-SIN-ESQUEMA": 213
       },
       "proyecto": "a074ff15c35aea99",
-      "traducido": 68
+      "traducido": 88
     },
     {
       "conservacion": true,
@@ -65038,8 +64847,7 @@
         "P-ESQUEMA-VACIO": 188,
         "P-LIBNAME-BASE": 3,
         "P-OPERADOR-PIVOTAR": 35,
-        "P-OPERADOR-SIN-SOPORTE": 3433,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 3446,
         "P-TIPO-DESCONOCIDO": 2291,
         "P-UNION-SIN-ESQUEMA": 695
       },
@@ -65056,8 +64864,7 @@
         "P-CONFIGURACION-RESUELTA": 1121,
         "P-ESQUEMA-VACIO": 176,
         "P-OPERADOR-PIVOTAR": 40,
-        "P-OPERADOR-SIN-SOPORTE": 3393,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 3406,
         "P-TIPO-DESCONOCIDO": 2549,
         "P-UNION-SIN-ESQUEMA": 772
       },
@@ -65068,42 +64875,40 @@
       "conservacion": true,
       "errores": {},
       "origen": 28908,
-      "parcial": 732,
-      "pendiente": 28022,
+      "parcial": 727,
+      "pendiente": 28009,
       "pendiente_codigos": {
         "P-AGREGADO-COLUMNA-DESCONOCIDA": 16,
         "P-CONFIGURACION-RESUELTA": 3138,
         "P-ESCRITURA-SIN-COLUMNAS": 26,
-        "P-ESQUEMA-VACIO": 469,
+        "P-ESQUEMA-VACIO": 483,
         "P-LIBNAME-BASE": 9,
         "P-OPERADOR-PIVOTAR": 214,
-        "P-OPERADOR-SIN-SOPORTE": 10331,
-        "P-PASO-DIRECTO-MACRO": 13,
-        "P-TIPO-DESCONOCIDO": 12833,
+        "P-OPERADOR-SIN-SOPORTE": 10324,
+        "P-TIPO-DESCONOCIDO": 12826,
         "P-UNION-SIN-ESQUEMA": 973
       },
       "proyecto": "3dac57f4cf704117",
-      "traducido": 154
+      "traducido": 172
     },
     {
       "conservacion": true,
       "errores": {},
       "origen": 27525,
-      "parcial": 699,
-      "pendiente": 26666,
+      "parcial": 694,
+      "pendiente": 26646,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 2680,
         "P-ESCRITURA-SIN-COLUMNAS": 15,
-        "P-ESQUEMA-VACIO": 503,
+        "P-ESQUEMA-VACIO": 510,
         "P-LIBNAME-BASE": 12,
         "P-OPERADOR-PIVOTAR": 165,
-        "P-OPERADOR-SIN-SOPORTE": 11026,
-        "P-PASO-DIRECTO-MACRO": 13,
-        "P-TIPO-DESCONOCIDO": 11286,
+        "P-OPERADOR-SIN-SOPORTE": 11019,
+        "P-TIPO-DESCONOCIDO": 11279,
         "P-UNION-SIN-ESQUEMA": 966
       },
       "proyecto": "43b048f4bee068ae",
-      "traducido": 160
+      "traducido": 185
     },
     {
       "conservacion": true,
@@ -65786,8 +65591,8 @@
         "P-ESQUEMA-VACIO": 17,
         "P-LIBNAME-RUTA-DINAMICA": 15,
         "P-OPERADOR-PIVOTAR": 7,
-        "P-OPERADOR-SIN-SOPORTE": 346,
-        "P-PASO-DIRECTO-MACRO": 122,
+        "P-OPERADOR-SIN-SOPORTE": 359,
+        "P-PASO-DIRECTO-MACRO": 109,
         "P-POR-GRUPO-SIN-EMISOR": 13,
         "P-UNION-SIN-ESQUEMA": 206
       },
@@ -65808,8 +65613,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 1,
         "P-LIBNAME-RUTA-DINAMICA": 15,
         "P-OPERADOR-PIVOTAR": 7,
-        "P-OPERADOR-SIN-SOPORTE": 421,
-        "P-PASO-DIRECTO-MACRO": 122,
+        "P-OPERADOR-SIN-SOPORTE": 434,
+        "P-PASO-DIRECTO-MACRO": 109,
         "P-POR-GRUPO-SIN-EMISOR": 13,
         "P-UNION-SIN-ESQUEMA": 173
       },
@@ -65830,8 +65635,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 1,
         "P-LIBNAME-RUTA-DINAMICA": 15,
         "P-OPERADOR-PIVOTAR": 7,
-        "P-OPERADOR-SIN-SOPORTE": 422,
-        "P-PASO-DIRECTO-MACRO": 114,
+        "P-OPERADOR-SIN-SOPORTE": 435,
+        "P-PASO-DIRECTO-MACRO": 101,
         "P-POR-GRUPO-SIN-EMISOR": 13,
         "P-UNION-SIN-ESQUEMA": 173
       },
@@ -65852,8 +65657,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 1,
         "P-LIBNAME-RUTA-DINAMICA": 15,
         "P-OPERADOR-PIVOTAR": 7,
-        "P-OPERADOR-SIN-SOPORTE": 422,
-        "P-PASO-DIRECTO-MACRO": 122,
+        "P-OPERADOR-SIN-SOPORTE": 435,
+        "P-PASO-DIRECTO-MACRO": 109,
         "P-POR-GRUPO-SIN-EMISOR": 13,
         "P-UNION-SIN-ESQUEMA": 173
       },
@@ -65874,8 +65679,8 @@
         "P-ESCRITURA-SIN-COLUMNAS": 1,
         "P-LIBNAME-RUTA-DINAMICA": 15,
         "P-OPERADOR-PIVOTAR": 7,
-        "P-OPERADOR-SIN-SOPORTE": 422,
-        "P-PASO-DIRECTO-MACRO": 122,
+        "P-OPERADOR-SIN-SOPORTE": 435,
+        "P-PASO-DIRECTO-MACRO": 109,
         "P-POR-GRUPO-SIN-EMISOR": 13,
         "P-UNION-SIN-ESQUEMA": 173
       },
@@ -66209,8 +66014,7 @@
         "P-CONFIGURACION-RESUELTA": 98,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 412,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 425,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "3609fa34cf1d0d09",
@@ -66239,8 +66043,7 @@
         "P-CONFIGURACION-RESUELTA": 293,
         "P-ESQUEMA-VACIO": 88,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 1016,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1029,
         "P-TIPO-DESCONOCIDO": 692,
         "P-UNION-SIN-ESQUEMA": 303
       },
@@ -66258,8 +66061,7 @@
         "P-CONFIGURACION-RESUELTA": 136,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 843,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 856,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "3ba6285d57d101c8",
@@ -66307,8 +66109,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 56,
         "P-ESQUEMA-VACIO": 676,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 4375,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 4388,
         "P-TIPO-DESCONOCIDO": 5826,
         "P-UNION-SIN-ESQUEMA": 1503
       },
@@ -66339,8 +66140,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 28,
         "P-ESQUEMA-VACIO": 36,
         "P-OPERADOR-PIVOTAR": 41,
-        "P-OPERADOR-SIN-SOPORTE": 1735,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1748,
         "P-TIPO-DESCONOCIDO": 1833,
         "P-UNION-SIN-ESQUEMA": 279
       },
@@ -66360,8 +66160,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 32,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 1014,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1027,
         "P-TIPO-DESCONOCIDO": 54,
         "P-UNION-SIN-ESQUEMA": 184
       },
@@ -66379,8 +66178,7 @@
         "P-CONFIGURACION-RESUELTA": 2310,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 413,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 426,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "e93faf2c7560d8d6",
@@ -66396,8 +66194,7 @@
         "P-CONFIGURACION-RESUELTA": 560,
         "P-ESQUEMA-VACIO": 104,
         "P-OPERADOR-PIVOTAR": 30,
-        "P-OPERADOR-SIN-SOPORTE": 1064,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 1077,
         "P-TIPO-DESCONOCIDO": 10839,
         "P-UNION-SIN-ESQUEMA": 609
       },
@@ -66415,8 +66212,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 128,
         "P-OPERADOR-PIVOTAR": 10,
-        "P-OPERADOR-SIN-SOPORTE": 2502,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 2515,
         "P-TIPO-DESCONOCIDO": 1573,
         "P-UNION-SIN-ESQUEMA": 354
       },
@@ -66435,8 +66231,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 4,
         "P-ESQUEMA-VACIO": 12,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 224,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 237,
         "P-UNION-SIN-ESQUEMA": 92
       },
       "proyecto": "b87f466295e1c07e",
@@ -66453,8 +66248,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 7,
         "P-ESQUEMA-VACIO": 1068,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 350,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 363,
         "P-UNION-SIN-ESQUEMA": 196
       },
       "proyecto": "3c197acd18d35657",
@@ -66471,8 +66265,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 19,
         "P-ESQUEMA-VACIO": 29,
         "P-OPERADOR-PIVOTAR": 5,
-        "P-OPERADOR-SIN-SOPORTE": 3680,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 3693,
         "P-TIPO-DESCONOCIDO": 1907,
         "P-UNION-SIN-ESQUEMA": 92
       },
@@ -66491,8 +66284,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 45,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 372,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 385,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "c9616b6c44a0c4a5",
@@ -66545,8 +66337,7 @@
         "P-ESQUEMA-VACIO": 68,
         "P-LIBNAME-BASE": 6,
         "P-OPERADOR-PIVOTAR": 20,
-        "P-OPERADOR-SIN-SOPORTE": 6168,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 6181,
         "P-TIPO-DESCONOCIDO": 4722,
         "P-UNION-SIN-ESQUEMA": 434
       },
@@ -66580,8 +66371,7 @@
         "P-ESCRITURA-SIN-COLUMNAS": 45,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 371,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 384,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "fbb6a992bff2859d",
@@ -66598,8 +66388,7 @@
         "P-CONFIGURACION-RESUELTA": 2309,
         "P-ESQUEMA-VACIO": 60,
         "P-OPERADOR-PIVOTAR": 25,
-        "P-OPERADOR-SIN-SOPORTE": 368,
-        "P-PASO-DIRECTO-MACRO": 13,
+        "P-OPERADOR-SIN-SOPORTE": 381,
         "P-UNION-SIN-ESQUEMA": 460
       },
       "proyecto": "191fe934b0f2044c",
@@ -67002,8 +66791,9 @@
       "pendiente": 707,
       "pendiente_codigos": {
         "P-CONFIGURACION-RESUELTA": 33,
+        "P-CONTROL-EXPR": 522,
         "P-ESQUEMA-VACIO": 6,
-        "P-OPERADOR-SIN-SOPORTE": 668
+        "P-OPERADOR-SIN-SOPORTE": 146
       },
       "proyecto": "da74bfe7cc3becf2",
       "traducido": 0
@@ -67778,9 +67568,9 @@
   ],
   "totales": {
     "origen": 9293003,
-    "parcial": 2128185,
-    "pendiente": 7128615,
-    "traducido": 36203
+    "parcial": 2127887,
+    "pendiente": 7128740,
+    "traducido": 36376
   },
   "version": 1
 }

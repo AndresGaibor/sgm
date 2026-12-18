@@ -970,6 +970,20 @@ independiente de agregado sin GROUP BY.
 de crédito (21,5 de 220 horas). Lo que más sube el porcentaje por hora es `MG-P5-02` a `P5-04`,
 `MG-P4-03` a `P4-05` y `MG-P9-03` (joblets, el mayor riesgo técnico, sin validar en Studio).
 
+**C8 medido (18 de diciembre de 2026, hito 438s).** Corpus real completo (4.424 proyectos, líneas
+ponderadas, sin biblioteca externa de macros), traducido / parcial / pendiente:
+
+| Destino | traducido | parcial | pendiente | traducido + parcial |
+|---|---:|---:|---:|---:|
+| `qlik-script` | 74,24 % | 18,99 % | 6,77 % | **93,23 %** |
+| `qlik-mixto` | 74,26 % | 18,81 % | 6,93 % | 93,07 % |
+| `qlik-dataflow` | 31,15 % | 6,65 % | 62,20 % | 37,80 % |
+| `talend` | 0,39 % | 22,90 % | 76,71 % | 23,29 % |
+
+`qlik-script` **no cumple** la meta de ≥ 95 % de traducido + parcial: le faltan 1,77 puntos (hoy
+93,23 %, antes 90,12 %). Es una medida estructural, no una equivalencia ejecutada en Qlik. Método,
+progreso por hito y lo que falta: `docs/avance-corpus-real.md`.
+
 ## 12. Riesgos y mitigaciones
 
 | Riesgo | Efecto | Mitigación |
