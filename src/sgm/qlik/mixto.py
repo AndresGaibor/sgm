@@ -12,10 +12,12 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from sgm.qlik.mixto_tramos import UMBRAL_POR_DEFECTO, tramos_dataflow
+from sgm.ir.models import Plan
+from sgm.qlik.mixto_tramos import MAXIMO_POR_DEFECTO, UMBRAL_POR_DEFECTO, Tramo, tramos_dataflow
 from sgm.qlik.script.emisor import ENTORNO, emitir_plan
 from sgm.qlik.script.escritor import escribir_con_traza
 from sgm.qlik.script.migrar import escribir_informes, plan_de
+from sgm.qlik.script.modelo import Programa
 from sgm.qlik.script.puentes import Puente
 from sgm.seguridad.compuerta_migracion import publicar_con_revision
 
@@ -93,6 +95,25 @@ def _escribir(destino: Path, nombre: str, programa, partes, cadena, dfw, traza) 
     escribir_informes(programa, traza, destino)
 
 
+def compilar_mixto(
+    texto: str,
+    nombre: str,
+    umbral: int = UMBRAL_POR_DEFECTO,
+    maximo: int = MAXIMO_POR_DEFECTO,
+    externos: dict[str, str] | None = None,
+    bloques: list[tuple[int, str]] | None = None,
+) -> tuple[Plan, Programa, list[Tramo], str, list[dict]]:
+    """Plan, programa Qlik, tramos aceptados para DataFlow, script con cortes y traza."""
+    plan, limpio = plan_de(texto, nombre, externos)
+    aceptados = [t for t in tramos_dataflow(plan, umbral, maximo) if t.motivo is None]
+    puentes = [Puente(i, frozenset(t.operadores), t.entradas, t.salidas)
+               for i, t in enumerate(aceptados, 1)]
+    programa = emitir_plan(plan, nombre, fuente=limpio, bloques=bloques,
+                           puentes=puentes or None)
+    script, traza = escribir_con_traza(programa)
+    return plan, programa, aceptados, script, traza
+
+
 def migrar_mixto(
     texto: str,
     nombre: str,
@@ -100,18 +121,14 @@ def migrar_mixto(
     umbral: int = UMBRAL_POR_DEFECTO,
     externos: dict[str, str] | None = None,
     bloques: list[tuple[int, str]] | None = None,
+    maximo: int = MAXIMO_POR_DEFECTO,
 ) -> ResultadoMixto:
     """Escribe `<out>/<nombre>/qlik-mixto/`. No lanza: el error queda en el resultado."""
     carpeta = out / nombre / "qlik-mixto"
     resultado = ResultadoMixto(carpeta)
     try:
-        plan, limpio = plan_de(texto, nombre, externos)
-        aceptados = [t for t in tramos_dataflow(plan, umbral) if t.motivo is None]
-        puentes = [Puente(i, frozenset(t.operadores), t.entradas, t.salidas)
-                   for i, t in enumerate(aceptados, 1)]
-        programa = emitir_plan(plan, nombre, fuente=limpio, bloques=bloques,
-                               puentes=puentes or None)
-        script, traza = escribir_con_traza(programa)
+        _, programa, aceptados, script, traza = compilar_mixto(
+            texto, nombre, umbral, maximo, externos, bloques)
     except Exception as error:  # noqa: BLE001 — el comando no falla nunca; la causa va al resultado
         resultado.error = f"{type(error).__name__}: {error}"
         return resultado

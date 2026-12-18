@@ -81,3 +81,17 @@ def test_medir_real_reutiliza_medidas_por_proyecto(monkeypatch, tmp_path) -> Non
     assert len(llamadas) == 4
     correr("4.json", huella="h2")
     assert len(llamadas) == 6
+
+
+def test_qlik_mixto_conserva_el_origen_y_cuenta_estados() -> None:
+    programa = "\n".join(
+        ["data work.w1; set lib.s; x = 1; run;"]
+        + [f"data work.w{n}; set work.w{n - 1}; x = {n}; run;" for n in range(2, 8)]
+    )
+
+    resultado = medir_textos([programa], "qlik-mixto")
+
+    totales = resultado["totales"]
+    assert resultado["errores"] == {}
+    assert totales["origen"] == totales["traducido"] + totales["parcial"] + totales["pendiente"]
+    assert totales["procesadores_max"] <= 15

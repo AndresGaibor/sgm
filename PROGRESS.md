@@ -1,5 +1,24 @@
 # PROGRESS
 
+## Hito 434s (2026-12-18). Medir el modo mixto, medir por muestra y tope de 15 procesadores por `.dfw`
+
+- `tools/medir_real.py` mide también `--destino qlik-mixto` (`compilar_mixto`, nueva en
+  `src/sgm/qlik/mixto.py`, es lo que `migrar_mixto` ya hacía antes de escribir). Informa las
+  líneas que cubre DataFlow (`dataflow`), el número de tramos y `procesadores_max`. Nuevo
+  `--muestra N`: un proyecto de cada N, entra en la clave de la caché de corrida.
+- `src/sgm/qlik/mixto_tramos.py`: tope `MAXIMO_POR_DEFECTO = 15` procesadores por `.dfw` (decisión
+  del usuario). `_partir` divide una secuencia larga en tramos encadenados por QVD (las fronteras
+  ya existían); un operador que por sí solo supera el tope se rechaza con su motivo y lo cubre el
+  script. Índices del grafo calculados una vez por plan: antes cada tramo recorría todo el grafo y
+  un proyecto de 5 MB no terminaba en 30 min; ahora tarda unos 25 s.
+- Muestra 1/8 (553 proyectos, líneas ponderadas), línea base de los hitos siguientes:
+  qlik-script 74,35 % traducido / 15,97 % parcial / 9,69 % pendiente;
+  qlik-mixto 74,14 % / 16,17 % / 9,69 %, con 1,12 % de las líneas en DataFlow, 543 tramos y
+  `procesadores_max` = 15.
+- Pruebas: cadena de 18 DATA steps partida en tramos de ≤ 15 procesadores; conservación de la
+  medida de qlik-mixto.
+- Sin OpenSpec ni tenant (decisión del usuario: cerrar hoy).
+
 ## Hito 433q (2026-12-18). Valores de carácter y actualizaciones condicionales
 
 - Se admiten constantes vacías con longitud SAS declarada y actualizaciones condicionales

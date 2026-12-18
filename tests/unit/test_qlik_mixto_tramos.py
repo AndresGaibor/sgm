@@ -77,3 +77,14 @@ def test_entry_into_a_processor_gets_a_boundary_source():
     tramo = tramos_dataflow(_acotado(_plan(PROGRAMA), ("op00005",)), umbral=1)[0]
     assert tramo.dfw is not None
     assert tramo.entradas == ("op00003",)
+
+
+def test_una_cadena_larga_se_parte_en_tramos_de_a_lo_sumo_quince_procesadores():
+    pasos = ["data work.w1; set lib.s; x=1; run;"]
+    pasos += [f"data work.w{n}; set work.w{n - 1}; x={n}; run;" for n in range(2, 19)]
+
+    tramos = tramos_dataflow(_plan("\n".join(pasos)))
+    aceptados = [t for t in tramos if t.motivo is None]
+
+    assert all(t.procesadores <= 15 for t in tramos)
+    assert len(aceptados) >= 2
