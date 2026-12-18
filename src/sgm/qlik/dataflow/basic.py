@@ -97,6 +97,7 @@ def _derive_nodes(
     evidence: list[Evidence],
     input_schema: list[Column] | None = None,
     sql_projection: bool = False,
+    sql_expressions: bool = False,
 ) -> list[DataFlowNode]:
     assignments = params.get("assignments")
     if not isinstance(assignments, list) or not assignments:
@@ -166,6 +167,17 @@ def _derive_nodes(
             ):
                 shared = render(expression, contexto="dataflow", valor=True)
                 if shared.texto is not None:
+                    translated = shared.texto, {field.casefold() for field in shared.columnas}
+            if (
+                translated is None
+                and sql_expressions
+                and assignment.get("origin") == "expresion"
+                and isinstance(expression, str)
+                and re.match(r"(?i)\s*(?:CASE\s+WHEN\b|ROUND\s*\()", expression)
+                and conditional is None
+            ):
+                shared = render(expression, contexto="dataflow", sql=True, valor=True)
+                if shared.texto is not None and shared.estado == "soportado":
                     translated = shared.texto, {field.casefold() for field in shared.columnas}
             if (
                 translated is None

@@ -1,5 +1,14 @@
 # PROGRESS
 
+## Hito 432q (2026-12-18). Expresiones SQL en proyecciones DataFlow
+
+- Se reutiliza el traductor compartido para CASE y ROUND en proyecciones PROC SQL,
+  exigiendo traducción soportada. Las funciones desconocidas siguen pendientes.
+- Pruebas de proyección y rechazo de funciones desconocidas.
+- Corpus fijo 369/388 (95,10%), 388/614 componentes. Sin cambio de programas completos.
+  La equivalencia de precisión y missing requiere validación en Qlik.
+- Sin OpenSpec ni conexión al tenant.
+
 ## Hito 431q (2026-12-18). Esquemas LIBNAME explícitos
 
 - DataFlow resuelve lecturas Impala y PostgreSQL con SCHEMA= literal inequívoco.

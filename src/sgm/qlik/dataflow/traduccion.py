@@ -344,6 +344,7 @@ def _nodes_for(
                 operator.evidence,
                 input_schema,
                 sql_projection=operator.origin == "proc_sql_work" and len(input_order) == 1,
+                sql_expressions=operator.origin == "proc_sql_work",
             )
         if operator.kind == "join":
             if operator.origin == "data_step" and operator.params.get("join_type") is None:
