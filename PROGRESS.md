@@ -1,5 +1,16 @@
 # PROGRESS
 
+## Hito 433q (2026-12-18). Valores de carácter y actualizaciones condicionales
+
+- Se admiten constantes vacías con longitud SAS declarada y actualizaciones condicionales
+  de texto que conservan el campo anterior. Se rechazan valores que exceden la longitud.
+- Referencia SAS sobre missing de carácter:
+  https://support.sas.com/documentation/cdl/en/basess/58133/HTML/default/a001336075.htm
+- Corpus fijo 369/388 (95,10%), componentes 388/614, cero errores de compilación.
+  Los programas restantes conservan otros bloqueos. El tratamiento de blancos y NULL
+  requiere validar el conector Qlik.
+- Sin OpenSpec ni conexión al tenant.
+
 ## Hito 432q (2026-12-18). Expresiones SQL en proyecciones DataFlow
 
 - Se reutiliza el traductor compartido para CASE y ROUND en proyecciones PROC SQL,

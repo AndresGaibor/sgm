@@ -17,6 +17,7 @@ from sgm.qlik.dataflow.expressions import (
     _PUT_Z2,
     _SIMPLE_FIELD,
     _qlik_expression,
+    _qlik_text_literal,
 )
 from sgm.qlik.dataflow.models import DataFlowNode
 from sgm.qlik.dataflow.substr_sas import substring_assignment
@@ -209,6 +210,17 @@ def _derive_nodes(
         elif trimn is not None:
             field = trimn.group(1)
             translated = f"RTrim([{field}])", {field.casefold()}
+        declared = params.get("declared") or {}
+        spec = declared.get(target.casefold()) if isinstance(declared, dict) and (
+            isinstance(target, str)
+        ) else None
+        blank_character = (
+            isinstance(expression, str) and expression.strip() in {"''", '\"\"'}
+            and conditional is None and isinstance(spec, list) and len(spec) == 2
+            and spec[0] == "String" and type(spec[1]) is int and 0 < spec[1] <= 32767
+        )
+        if blank_character:
+            translated = "''", set()
         extra_assignment_params = set(assignment) - {
             "target",
             "expression",
@@ -234,6 +246,21 @@ def _derive_nodes(
             and re.fullmatch(r"[+-]?\d+", expression.strip())
             and translated is not None
         )
+        # Una actualización condicional de carácter conserva el valor anterior.
+        # Exige longitud declarada suficiente y la misma variable como alternativa.
+        text_update = False
+        if (
+            isinstance(target, str) and isinstance(expression, str)
+            and isinstance(conditional, dict) and set(conditional) == {"condition", "otherwise"}
+            and str(conditional["otherwise"]).casefold() == target.casefold()
+            and isinstance(spec, list) and len(spec) == 2 and spec[0] == "String"
+            and type(spec[1]) is int and 0 < spec[1] <= 32767
+        ):
+            literal = _qlik_text_literal(expression) if expression not in {"''", '\"\"'} else "''"
+            candidate = conditional_qlik_expression(expression, conditional, text_fallback=True)
+            if literal is not None and len(literal[1:-1]) <= spec[1] and candidate is not None:
+                translated = candidate
+                text_update = True
         substring = substring_assignment(target, expression, params.get("declared"))
         if (
             substring
@@ -244,12 +271,12 @@ def _derive_nodes(
             translated = substring, {target.casefold()}
             update = True
         if (
-            (update or conditional_update)
+            (update or conditional_update or text_update)
             and not extra_assignment_params
             and not params.get("estado")
             and params.get("modo") in {None, "agrega"}
             and (
-                substring
+                substring or text_update
                 or not params.get("declared")
                 or target.casefold() not in params["declared"]
             )
@@ -298,7 +325,9 @@ def _derive_nodes(
         )
         if translated is not None:
             text_fit = text_assignment_fits(declared, target, expression, conditional)
-            if text_fit is not None:
+            if blank_character or text_update:
+                declared_matches_target = True
+            elif text_fit is not None:
                 declared_matches_target = text_fit
             elif (
                 isinstance(target, str)
@@ -325,11 +354,13 @@ def _derive_nodes(
             and (
                 target.casefold() not in translated[1]
                 or (
+                    text_update or (
                     isinstance(conditional, dict)
                     and isinstance(conditional.get("otherwise"), str)
                     and conditional["otherwise"].casefold() == target.casefold()
                     and isinstance(expression, str)
                     and re.fullmatch(r"[+-]?\d+", expression.strip())
+                    )
                 )
             )
             and not extra_assignment_params

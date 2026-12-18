@@ -213,6 +213,8 @@ def _condition(value: Any) -> tuple[str, set[str]] | None:
 def _literal(value: Any) -> tuple[str, str] | None:
     if not isinstance(value, str):
         return None
+    if value.strip() in {"''", '\"\"'}:
+        return "''", "text"
     translated = _qlik_expression(value)
     if translated is None or translated[1]:
         return None
@@ -224,7 +226,7 @@ def _literal(value: Any) -> tuple[str, str] | None:
 
 
 def conditional_qlik_expression(
-    expression: str, conditional: Any
+    expression: str, conditional: Any, *, text_fallback: bool = False
 ) -> tuple[str, set[str]] | None:
     if not isinstance(conditional, dict):
         return None
@@ -254,7 +256,10 @@ def conditional_qlik_expression(
         result = _literal(branch["expression"])
         if condition is None or result is None:
             return None
-        if result[1] != ("number" if otherwise[1] == "field" else otherwise[1]):
+        expected = otherwise[1]
+        if expected == "field":
+            expected = "text" if text_fallback else "number"
+        if result[1] != expected:
             return None
         conditions.append(condition)
         results.append(result[0])
