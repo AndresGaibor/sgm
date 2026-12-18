@@ -183,6 +183,7 @@ def compile_project(
     library_engines: dict[str, str] | None = None,
     env: Env | None = None,
     no_fusionar: frozenset[str] = frozenset(),
+    libname_decisions: dict[str, dict] | None = None,
 ) -> tuple[dict[str, Compiled], ProgramAnalysis]:
     """Compila todos los programas de un proyecto. `files` es {ruta relativa: texto}.
 
@@ -192,7 +193,10 @@ def compile_project(
     base = project_base(library_engines, env, no_fusionar)
     externals = {path: redact(text, path) for path, text in base["external_files"].items()}
     analysis = analyze_program(clean, externals)
-    compiled = {program: compile_file(analysis, program, base) for program in sorted(clean)}
+    compiled = {
+        program: compile_file(analysis, program, base, libname_decisions)
+        for program in sorted(clean)
+    }
     from sgm.lineage import fronteras  # import tardío: lineage importa Compiled de este módulo
 
     for program, lista in fronteras(compiled).items():

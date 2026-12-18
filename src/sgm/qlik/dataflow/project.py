@@ -19,6 +19,7 @@ from sgm.ingest.cpf_programa import program_from_cpf
 from sgm.ir.desplegar import plan_desplegado
 from sgm.qlik.dataflow.control import CODIGO, operadores_que_requieren_script
 from sgm.qlik.dataflow.dfw import serialize_local_dfw
+from sgm.qlik.dataflow.libnames import explicit_libnames
 from sgm.qlik.dataflow.models import DataFlowGraph
 from sgm.qlik.dataflow.passthrough import unwrap_impala_execute
 from sgm.qlik.dataflow.traduccion import map_graph
@@ -104,6 +105,22 @@ def translate_program(
             env = load_env()
             env.external_files.update(external_files)
         compiled, analysis = compile_project({name: unwrap_impala_execute(source)}, env=env)
+        decisions = explicit_libnames(analysis, name)
+        if decisions:
+            compiled, analysis = compile_project(
+                {name: unwrap_impala_execute(source)}, env=env, libname_decisions=decisions,
+            )
+            # El lowering conserva outputs de lectores DB para Talend. En DataFlow
+            # son fuentes y no deben convertirse en destinos de escritura.
+            graph = compiled[name].plan.graph
+            for operator in graph.operators():
+                if operator.kind == "read" and operator.params.get("engine"):
+                    for successor in graph.successors(operator.id):
+                        sink = graph.operator(successor)
+                        if (sink.kind == "write" and sink.id.startswith("w")
+                                and sink.params.get("dataset") == operator.params.get("dataset")):
+                            graph.remove_operator(successor)
+                    operator.params.pop("outputs", None)
         result.external_requirements = sorted({
             re.split(r"[/\\]", raw)[-1].strip("' \"")
             for _, raw, _ in analysis.unresolved_includes

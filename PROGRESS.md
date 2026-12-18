@@ -1,5 +1,17 @@
 # PROGRESS
 
+## Hito 431q (2026-12-18). Esquemas LIBNAME explícitos
+
+- DataFlow resuelve lecturas Impala y PostgreSQL con SCHEMA= literal inequívoco.
+  No se usan DSN como esquema ni se resuelven declaraciones dinámicas o contradictorias.
+- Se eliminan las escrituras sintéticas de las lecturas de biblioteca en la vista DataFlow.
+  La compilación Talend conserva su comportamiento.
+- Referencia SAS/ACCESS, LIBNAME Impala, SCHEMA=:
+  https://documentation.sas.com/api/collections/pgmsascdc/v_049/docsets/acreldb/content/acreldb.pdf?locale=cn#page=793
+- Corpus fijo 369/388 (95,10%), antes 368/388 (94,85%). Componentes 388/614,
+  cero errores de compilación. Falta validar conexiones y ejecución real en Qlik.
+- Sin OpenSpec ni conexión a tenant.
+
 ## Hito 430q (2026-12-17). PROC FREQ terminal unidimensional
 
 - DataFlow reconoce TABLES campo / OUT= y MISSING opcional sin pesos ni formatos explícitos.
